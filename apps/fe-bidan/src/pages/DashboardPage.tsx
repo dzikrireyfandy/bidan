@@ -3,12 +3,17 @@ import axios from 'axios';
 import { apiClient, session } from '../api/client';
 import { pesanErrorApi } from '../api/errors';
 import { KLINIK_INFO } from '../constants/klinik';
-import { AuditLogItem, HargaObatLogItem, NotifikasiEmailPasien } from '../api/types';
+import { NotifikasiEmailPasien } from '../api/types';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ReservationModal } from '../components/ReservationModal';
 import { DashboardInternalPanel } from '../components/dashboard/DashboardInternalPanel';
 import { LaporanOperasionalView } from '../components/dashboard/LaporanOperasionalView';
 import { RekapPendapatanView } from '../components/dashboard/RekapPendapatanView';
+import { SuperadminAuditView } from '../components/dashboard/SuperadminAuditView';
+import { DataPasienView } from '../components/dashboard/admin/DataPasienView';
+import { RiwayatHargaView } from '../components/dashboard/admin/RiwayatHargaView';
+import { DashboardSidebar } from '../components/dashboard/DashboardSidebar';
+import { DashboardTopbar } from '../components/dashboard/DashboardTopbar';
 import {
   renderOtpEmailHtml,
   renderPengingatEmailHtml,
@@ -56,29 +61,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   const isSuperAdmin = authenticatedRole === 'SUPERADMIN';
   const [currentRole, setCurrentRole] = useState<'SUPERADMIN' | 'ADMIN_LOKAL' | 'DOKTER' | 'PASIEN'>(authenticatedRole);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
-    () => localStorage.getItem('bidan_sidebar_collapsed') === '1'
-  );
-  const [navTooltip, setNavTooltip] = useState<{ label: string; top: number } | null>(null);
-
-  const toggleSidebarCollapse = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem('bidan_sidebar_collapsed', next ? '1' : '0');
-      if (!next) setNavTooltip(null);
-      return next;
-    });
-  };
-
-  const navHoverProps = (label: string) => ({
-    title: sidebarCollapsed ? label : undefined,
-    onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
-      if (!sidebarCollapsed) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      setNavTooltip({ label, top: rect.top + rect.height / 2 });
-    },
-    onMouseLeave: () => setNavTooltip(null)
-  });
 
   // Clean non-blocking toast notification (replaces all window.alert)
   const [toast, setToast] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
@@ -97,31 +79,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   const [rmeTab, setRmeTab] = useState<BidanTab>('beranda');
   const [pasienTab, setPasienTab] = useState<'tiket' | 'lokasi'>('tiket');
 
-  // Superadmin Audit State
-  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
-  const [totalAkunPengguna, setTotalAkunPengguna] = useState<number>(0);
-  const [auditPage, setAuditPage] = useState<number>(1);
-  const [auditFilter, setAuditFilter] = useState<string>('SEMUA');
-  const [auditSearch, setAuditSearch] = useState<string>('');
-  const [selectedAuditLog, setSelectedAuditLog] = useState<AuditLogItem | null>(null);
-  const [showDownloadConfirm, setShowDownloadConfirm] = useState(false);
-
   // Master Data & Harga
   const [reloadHarga, setReloadHarga] = useState(0);
   const [masterLayananList, setMasterLayananList] = useState<MasterLayananRow[]>([]);
   const [masterObatList, setMasterObatList] = useState<Array<{ obat_id: string; nama_generik: string; harga_jual: number; satuan?: string }>>([]);
-  const [hargaLogs, setHargaLogs] = useState<HargaObatLogItem[]>([]);
-  const [showAddHargaModal, setShowAddHargaModal] = useState<boolean>(false);
-  const [hargaSaving, setHargaSaving] = useState<boolean>(false);
-  const [hargaError, setHargaError] = useState<string | null>(null);
-  const [obatOptions, setObatOptions] = useState<Array<{ obat_id: string; nama_obat: string; kategori: string; kode: string }>>([]);
-  const [newHargaItem, setNewHargaItem] = useState({
-    obat_id: '',
-    nama_obat: '',
-    kategori: '',
-    harga_jual: 0,
-    alasan: ''
-  });
 
   // Antrean, Pasien, & Sesi
   const [queueList, setQueueList] = useState<any[]>([]);
@@ -140,7 +101,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     alamat: string;
     email?: string;
   }>>([]);
-  const [patientSearchTerm, setPatientSearchTerm] = useState<string>('');
   const [sesiList, setSesiList] = useState<any[]>([]);
   const [newSesiForm, setNewSesiForm] = useState({
     tanggal: new Date().toISOString().split('T')[0] || '',
@@ -181,18 +141,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   const [kirimEmailNotif, setKirimEmailNotif] = useState<boolean>(true);
   const [walkinSubmitting, setWalkinSubmitting] = useState<boolean>(false);
 
-  const [showAddPasienModal, setShowAddPasienModal] = useState<boolean>(false);
-  const [newPasienSubmitting, setNewPasienSubmitting] = useState<boolean>(false);
-  const [newPasienForm, setNewPasienForm] = useState({
-    nik: '',
-    nama: '',
-    jenis_kelamin: 'P' as 'L' | 'P',
-    tgl_lahir: '',
-    tempat_lahir: '',
-    no_telepon: '',
-    alamat: '',
-    email: ''
-  });
 
   // Kasir & Keuangan State
   const [tagihanList, setTagihanList] = useState<any[]>([]);
@@ -363,36 +311,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       .post('/harga/list', {})
       .then((res) => {
         const rawObat = res.data?.data?.obat;
-        const rawRiwayatObat = res.data?.data?.riwayat_obat;
         if (Array.isArray(rawObat)) {
-          const sourceHistory = Array.isArray(rawRiwayatObat)
-            ? rawRiwayatObat
-            : rawObat.filter((item: any) => item.harga_obat_id);
-
-          const mappedLogs: HargaObatLogItem[] = sourceHistory.map((item: any) => {
-            const jual = Number(item.harga_jual || item.harga || 0);
-            const beli = Number(item.hpp_beli || item.harga_beli || 0);
-            const marginRp = beli > 0 ? jual - beli : 0;
-            const marginPersen = beli > 0 ? Math.round((marginRp / beli) * 100) : 0;
-            const nd = String(item.nama_dagang || '').trim();
-            const ng = String(item.nama_generik || item.nama || 'Obat').trim();
-            return {
-              harga_obat_id: String(item.harga_obat_id ?? ''),
-              obat_id: String(item.obat_id ?? ''),
-              kode_obat: String(item.kode ?? item.kode_obat ?? ''),
-              nama_obat: nd && nd.toLowerCase() !== ng.toLowerCase() ? `${nd} (${ng})` : ng,
-              kategori: String(item.kategori || 'Farmasi'),
-              hpp_beli: beli,
-              harga_jual: jual,
-              margin_rp: marginRp,
-              margin_persen: marginPersen,
-              berlaku_dari: item.berlaku_dari ? new Date(item.berlaku_dari).toLocaleDateString('id-ID') : '-',
-              berlaku_sampai: item.berlaku_sampai ? new Date(item.berlaku_sampai).toLocaleDateString('id-ID') : null,
-              diubah_oleh: String(item.diubah_oleh || 'Staf Farmasi'),
-              alasan: String(item.alasan || '-')
-            };
-          });
-          setHargaLogs(mappedLogs);
           setMasterObatList(
             rawObat.map((o: any) => {
               const nd = String(o.nama_dagang || '').trim();
@@ -531,34 +450,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       })
       .catch(() => {});
 
-    if (isKasirRole) {
-      apiClient
-        .post('/audit-logs/list', { limit: 10000 })
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            const mapped: AuditLogItem[] = res.data.data.map((a: any, idx: number) => ({
-              log_id: Number(a.log_id || idx + 1),
-              waktu: a.waktu ? new Date(a.waktu).toLocaleString('id-ID') : '-',
-              user_ref: String(a.user_ref || a.akun_id || 'Sistem'),
-              peran: String(a.peran || 'STAF'),
-              aksi: String(a.aksi || 'UPDATE'),
-              tabel: String(a.tabel || '-'),
-              id_baris: String(a.id_baris || '-'),
-              ip_address: String(a.ip_address || '-'),
-              nilai_lama: String(a.keterangan || '-'),
-              nilai_baru: String(a.keterangan || '-')
-            }));
-            setAuditLogs(mapped);
-            if (res.data?.meta && typeof res.data.meta.total_pengguna === 'number') {
-              setTotalAkunPengguna(res.data.meta.total_pengguna);
-            } else {
-              const uniqueUsers = new Set(mapped.map((l) => l.user_ref).filter(Boolean)).size;
-              setTotalAkunPengguna(uniqueUsers);
-            }
-          }
-        })
-        .catch(() => setAuditLogs([]));
-    }
 
     if (isStaffInternalRole) {
       refreshReservasi();
@@ -615,20 +506,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
               };
             });
             setStokAlkes(mapped);
-            setObatOptions(
-              res.data.data
-                .filter((o: any) => typeof o.obat_id === 'string' && o.obat_id.length > 0)
-                .map((o: any) => {
-                  const nd = String(o.nama_dagang || '').trim();
-                  const ng = String(o.nama_generik || 'Obat').trim();
-                  return {
-                    obat_id: String(o.obat_id).trim(),
-                    nama_obat: nd && nd.toLowerCase() !== ng.toLowerCase() ? `${nd} (${ng})` : ng,
-                    kategori: String(o.kategori || 'OBAT'),
-                    kode: String(o.kode || '')
-                  };
-                })
-            );
           }
         })
         .catch(() => {});
@@ -781,6 +658,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     }
   };
 
+  // Handoff tunggal admin -> workspace RME
+  const openRme = (patient: any) => selectPatientForRme(patient, true);
+
   // Sinkronkan dan lengkapi otomatis data pasien terpilih begitu master pasien / antrean selesai dimuat
   useEffect(() => {
     if (selectedRmePatient) {
@@ -836,72 +716,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   }, [queueList, registeredPatients, selectedRmePatient]);
 
   // Human-readable audit description
-  const formatAktivitasManusia = (aksi: string, tabel: string, _user_ref?: string, keterangan?: string): string => {
-    const t = (tabel || '').toLowerCase();
-    const a = (aksi || '').toUpperCase();
-    if (t.includes('pasien')) {
-      if (a.includes('INSERT') || a.includes('CREATE')) return 'Mendaftarkan pasien baru';
-      if (a.includes('UPDATE')) return 'Memperbarui data identitas pasien';
-      if (a.includes('DELETE')) return 'Menghapus data pasien';
-    }
-    if (t.includes('reservasi') || t.includes('antrean')) {
-      if (a.includes('INSERT') || a.includes('CREATE')) return 'Membuat reservasi antrean kunjungan';
-      if (a.includes('UPDATE')) return 'Memperbarui status antrean pasien';
-      if (a.includes('BATAL')) return 'Membatalkan antrean pasien';
-    }
-    if (t.includes('jadwal') || t.includes('sesi')) {
-      if (a.includes('INSERT')) return 'Menambahkan jadwal sesi praktik';
-      if (a.includes('DELETE')) return 'Menghapus jadwal sesi praktik';
-      if (a.includes('UPDATE')) return 'Memperbarui jam, kuota, atau status sesi';
-    }
-    if (t.includes('pembayaran') || t.includes('tagihan')) {
-      if (a.includes('INSERT') || a.includes('BAYAR')) return 'Mencatat pembayaran kasir';
-      if (a.includes('UPDATE')) return 'Memperbarui status tagihan pasien';
-    }
-    if (t.includes('rekam_medis') || t.includes('rme') || t.includes('cppt') || t.includes('pemeriksaan')) {
-      return 'Menyimpan catatan pemeriksaan RME';
-    }
-    if (t.includes('obat') || t.includes('alkes') || t.includes('stok') || t.includes('mutasi')) {
-      if (a.includes('HARGA')) return 'Menyesuaikan tarif obat atau layanan';
-      return 'Mencatat perubahan stok inventaris';
-    }
-    if (t.includes('notifikasi') || t.includes('email')) {
-      return 'Mengirimkan email notifikasi pasien';
-    }
-    if (a.includes('LOGIN') || a.includes('AUTH')) {
-      return 'Masuk ke dalam sistem portal';
-    }
-    if (keterangan && keterangan !== '-' && keterangan.length > 5) {
-      return keterangan;
-    }
-    return `Aktivitas ${a} pada ${tabel.replace(/[dbo.[\]_]/g, ' ').trim()}`;
-  };
 
-  const handleDownloadCsv = () => {
-    const headers = ['Log ID', 'Waktu Aktivitas', 'Pengguna', 'Peran', 'Keterangan Aktivitas', 'Aksi', 'Target', 'ID Baris', 'Alamat IP'];
-    const rows = auditLogs.map((log) => [
-      log.log_id,
-      `"${log.waktu}"`,
-      `"${log.user_ref}"`,
-      `"${log.peran === 'DOKTER' ? 'BIDAN' : log.peran}"`,
-      `"${formatAktivitasManusia(log.aksi, log.tabel, log.user_ref, log.nilai_lama)}"`,
-      `"${log.aksi}"`,
-      `"${log.tabel}"`,
-      `"${log.id_baris}"`,
-      `"${log.ip_address}"`
-    ]);
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `audit_log_bidan_ria_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setShowDownloadConfirm(false);
-    notify('File CSV log audit berhasil diunduh.', 'success');
-  };
 
   // Queue handlers
   const handleCallQueue = (nomor: string, nama: string, reservasi_id?: string) => {
@@ -1483,27 +1298,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   };
 
   // Computed Data
-  const filteredAuditLogs = auditLogs.filter((log) => {
-    let matchFilter = true;
-    if (auditFilter === 'LOGIN') {
-      matchFilter = log.aksi === 'LOGIN' || log.aksi.toLowerCase().includes('login');
-    } else if (auditFilter === 'UPDATE') {
-      matchFilter = log.aksi === 'UPDATE' && !log.aksi.toLowerCase().includes('login');
-    } else if (auditFilter !== 'SEMUA') {
-      matchFilter = log.aksi.includes(auditFilter) || log.tabel.includes(auditFilter);
-    }
-    const matchSearch =
-      auditSearch === '' ||
-      log.user_ref.toLowerCase().includes(auditSearch.toLowerCase()) ||
-      log.aksi.toLowerCase().includes(auditSearch.toLowerCase()) ||
-      log.id_baris.toLowerCase().includes(auditSearch.toLowerCase()) ||
-      log.ip_address.includes(auditSearch);
-    return matchFilter && matchSearch;
-  });
-
-  const auditPerPage = 20;
-  const totalAuditPages = Math.ceil(filteredAuditLogs.length / auditPerPage) || 1;
-  const paginatedAuditLogs = filteredAuditLogs.slice((auditPage - 1) * auditPerPage, auditPage * auditPerPage);
 
   const unpaidCount = tagihanList.filter((t) => t.status !== 'LUNAS').length;
   const totalInflowKasir = rekapMetode.reduce((acc, item) => acc + (Number(item.total) || 0), 0);
@@ -1624,693 +1418,49 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
         </div>
       )}
 
-      {/* Mobile Sidebar Backdrop */}
-      <div
-        className={`dash-sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
-        onClick={() => setSidebarOpen(false)}
+      <DashboardSidebar
+        currentRole={currentRole}
+        authenticatedRole={authenticatedRole}
+        isSuperAdmin={isSuperAdmin}
+        roleDisplayLabel={roleDisplayLabel}
+        activeUserName={activeUserName}
+        adminTab={adminTab}
+        rmeTab={rmeTab}
+        pasienTab={pasienTab}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onChangeRole={setCurrentRole}
+        onBackToAdmin={() => {
+          setCurrentRole('ADMIN_LOKAL');
+          setAdminTab('pasien');
+          setSidebarOpen(false);
+          try {
+            window.history.pushState({}, '', '/app/dashboard');
+          } catch {
+            // ignore
+          }
+        }}
+        onSelectAdminTab={selectAdminMenu}
+        onSelectBidanTab={(tab) => { setRmeTab(tab); setSidebarOpen(false); }}
+        onSelectPasienTab={(tab) => { setPasienTab(tab); setSidebarOpen(false); }}
+        onOpenPatientReservation={() => { setSidebarOpen(false); setShowPatientReservationModal(true); }}
+        onGoToHome={onGoToHome}
+        onLogout={() => { session.bersihkan(); onLogout(); }}
       />
-
-      {/* Left Sidebar (Collapsible on Desktop, Slide-over Drawer on Mobile) */}
-      <aside className={`dash-sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}>
-        {/* Floating Round Toggle on Right Border Edge (Not aligned with top logo) */}
-        <button
-          type="button"
-          className="dash-sidebar-edge-toggle"
-          onClick={toggleSidebarCollapse}
-          aria-label={sidebarCollapsed ? 'Perbesar sidebar navigasi' : 'Perkecil sidebar navigasi'}
-          title={sidebarCollapsed ? 'Perbesar menu (Expand)' : 'Perkecil menu (Minimize)'}
-        >
-          {sidebarCollapsed ? (
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          ) : (
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          )}
-        </button>
-
-        {/* Unclipped Floating Tooltip when Sidebar is Minimized */}
-        {sidebarCollapsed && navTooltip && (
-          <div className="dash-sidebar-floating-tooltip" style={{ top: `${navTooltip.top}px` }}>
-            {navTooltip.label}
-          </div>
-        )}
-
-        <div className="dash-sidebar-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }} {...navHoverProps(`PMB Ria Indrasti — ${roleDisplayLabel}`)}>
-            <img
-              src="/logo-bidan.png"
-              alt="Logo PMB"
-              style={{ width: '36px', height: '36px', objectFit: 'contain', flexShrink: 0 }}
-              onError={(e) => {
-                const target = e.currentTarget;
-                if (!target.src.includes('public/logo-bidan.png')) target.src = './public/logo-bidan.png';
-              }}
-            />
-            <div className="dash-brand-meta" style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.875rem', fontWeight: 800, color: 'var(--color-primary-dark)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                PMB Ria Indrasti
-              </div>
-              <div style={{ fontSize: '0.72rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {roleDisplayLabel}
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="dash-sidebar-close"
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Tutup menu"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        <div className="dash-sidebar-body">
-          {/* Superadmin Mode Switcher */}
-          {isSuperAdmin && (
-            <div
-              style={{
-                marginBottom: '1rem',
-                background: '#f8fafc',
-                padding: '0.28rem',
-                borderRadius: '8px',
-                border: '1px solid #e2e8f0',
-                display: 'grid',
-                gridTemplateColumns: sidebarCollapsed ? '1fr' : '1fr 1fr 1fr',
-                gap: '0.2rem'
-              }}
-            >
-              {[
-                { key: 'SUPERADMIN', label: 'Audit', short: 'A', full: 'Mode Audit Superadmin' },
-                { key: 'ADMIN_LOKAL', label: 'Admin', short: 'L', full: 'Mode Operasional Admin' },
-                { key: 'DOKTER', label: 'Bidan', short: 'B', full: 'Mode Pemeriksaan Bidan' }
-              ].map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  onClick={() => setCurrentRole(m.key as any)}
-                  {...navHoverProps(m.full)}
-                  style={{
-                    padding: '0.35rem 0.25rem',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    borderRadius: '6px',
-                    background: currentRole === m.key ? 'var(--color-primary)' : 'transparent',
-                    color: currentRole === m.key ? '#ffffff' : '#64748b'
-                  }}
-                >
-                  {sidebarCollapsed ? m.short : m.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* MENU: ADMIN OPERASIONAL */}
-          {currentRole === 'ADMIN_LOKAL' && (
-            <>
-              <div className="dash-nav-section">
-                <div className="dash-nav-label">Ringkasan Utama</div>
-                <button type="button" className={`dash-nav-item ${adminTab === 'beranda' ? 'active' : ''}`} onClick={() => selectAdminMenu('beranda')} {...navHoverProps('Dashboard Internal')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                    <span>Dashboard Internal</span>
-                  </span>
-                </button>
-              </div>
-
-              <div className="dash-nav-section">
-                <div className="dash-nav-label">Pelayanan &amp; Loket</div>
-                <button type="button" className={`dash-nav-item ${adminTab === 'antrean' ? 'active' : ''}`} onClick={() => selectAdminMenu('antrean')} {...navHoverProps('Antrean Hari Ini')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span>Antrean Hari Ini</span>
-                  </span>
-                </button>
-                <button type="button" className={`dash-nav-item ${adminTab === 'pendaftaran' ? 'active' : ''}`} onClick={() => selectAdminMenu('pendaftaran')} {...navHoverProps('Pendaftaran Loket')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-                    <span>Pendaftaran Loket</span>
-                  </span>
-                </button>
-                <button type="button" className={`dash-nav-item ${adminTab === 'pasien' ? 'active' : ''}`} onClick={() => selectAdminMenu('pasien')} {...navHoverProps('Data Pasien')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                    <span>Data Pasien</span>
-                  </span>
-                </button>
-                <button type="button" className={`dash-nav-item ${adminTab === 'sesi' ? 'active' : ''}`} onClick={() => selectAdminMenu('sesi')} {...navHoverProps('Jadwal & Kuota')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                    <span>Jadwal &amp; Kuota</span>
-                  </span>
-                </button>
-              </div>
-
-              <div className="dash-nav-section">
-                <div className="dash-nav-label">Kasir &amp; Keuangan</div>
-                <button type="button" className={`dash-nav-item ${adminTab === 'kasir' ? 'active' : ''}`} onClick={() => selectAdminMenu('kasir')} {...navHoverProps(`Kasir & Tagihan${unpaidCount > 0 ? ` (${unpaidCount} belum lunas)` : ''}`)}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                    <span>Kasir &amp; Tagihan</span>
-                  </span>
-                  {unpaidCount > 0 && <span className="dash-nav-badge">{unpaidCount}</span>}
-                </button>
-                <button type="button" className={`dash-nav-item ${adminTab === 'keuangan' ? 'active' : ''}`} onClick={() => selectAdminMenu('keuangan')} {...navHoverProps('Rekap Pendapatan')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                    <span>Rekap Pendapatan</span>
-                  </span>
-                </button>
-              </div>
-
-              <div className="dash-nav-section">
-                <div className="dash-nav-label">Farmasi &amp; Notifikasi</div>
-                <button type="button" className={`dash-nav-item ${adminTab === 'stok' ? 'active' : ''}`} onClick={() => selectAdminMenu('stok')} {...navHoverProps('Inventaris Obat & Alkes')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                    <span>Inventaris Obat &amp; Alkes</span>
-                  </span>
-                </button>
-                <button type="button" className={`dash-nav-item ${adminTab === 'riwayat_harga' ? 'active' : ''}`} onClick={() => selectAdminMenu('riwayat_harga')} {...navHoverProps('Riwayat Harga Obat')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                    <span>Riwayat Harga Obat</span>
-                  </span>
-                </button>
-                <button type="button" className={`dash-nav-item ${adminTab === 'email' ? 'active' : ''}`} onClick={() => selectAdminMenu('email')} {...navHoverProps('Notifikasi Email')}>
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                    <span>Notifikasi Email</span>
-                  </span>
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* MENU: BIDAN (DASHBOARD, LAPORAN, REKAP BACA-SAJA, & RME) */}
-          {currentRole === 'DOKTER' && (
-            <>
-              <div className="dash-nav-section">
-                <div className="dash-nav-label">Dashboard &amp; Analitik</div>
-                {authenticatedRole === 'ADMIN_LOKAL' && (
-                  <button
-                    type="button"
-                    className="dash-nav-item"
-                    onClick={() => {
-                      setCurrentRole('ADMIN_LOKAL');
-                      setAdminTab('pasien');
-                      setSidebarOpen(false);
-                      try {
-                        window.history.pushState({}, '', '/app/dashboard');
-                      } catch {
-                        // ignore
-                      }
-                    }}
-                    {...navHoverProps('Kembali ke Panel Admin')}
-                  >
-                    <span className="dash-nav-item-left">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6"/></svg>
-                      <span>Kembali ke Admin</span>
-                    </span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`dash-nav-item ${rmeTab === 'beranda' ? 'active' : ''}`}
-                  onClick={() => { setRmeTab('beranda'); setSidebarOpen(false); }}
-                  {...navHoverProps('Dashboard Internal')}
-                >
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                    <span>Dashboard Internal</span>
-                  </span>
-                </button>
-                {authenticatedRole === 'DOKTER' && (
-                  <button
-                    type="button"
-                    className={`dash-nav-item ${rmeTab === 'laporan' ? 'active' : ''}`}
-                    onClick={() => { setRmeTab('laporan'); setSidebarOpen(false); }}
-                    {...navHoverProps('Laporan Operasional & Efek Harga')}
-                  >
-                    <span className="dash-nav-item-left">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-                      <span>Laporan Operasional</span>
-                    </span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`dash-nav-item ${rmeTab === 'rekap' ? 'active' : ''}`}
-                  onClick={() => { setRmeTab('rekap'); setSidebarOpen(false); }}
-                  {...navHoverProps('Rekap Pendapatan (Baca Saja)')}
-                >
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                    <span>Rekap Pendapatan</span>
-                  </span>
-                </button>
-              </div>
-
-              <div className="dash-nav-section">
-                <div className="dash-nav-label">Rekam Medis Bidan</div>
-                <button
-                  type="button"
-                  className={`dash-nav-item ${rmeTab === 'input' ? 'active' : ''}`}
-                  onClick={() => { setRmeTab('input'); setSidebarOpen(false); }}
-                  {...navHoverProps('Input Pemeriksaan (SOAP)')}
-                >
-                  <span className="dash-nav-item-left">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-                    <span>Input Pemeriksaan (SOAP)</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`dash-nav-item ${rmeTab === 'riwayat' ? 'active' : ''}`}
-                  onClick={() => { setRmeTab('riwayat'); setSidebarOpen(false); }}
-                  {...navHoverProps('Riwayat RME Pasien')}
-                >
-                  <span className="dash-nav-item-left">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                  <span>Riwayat RME Pasien</span>
-                </span>
-              </button>
-              </div>
-            </>
-          )}
-
-          {/* MENU: SUPERADMIN */}
-          {currentRole === 'SUPERADMIN' && (
-            <div className="dash-nav-section">
-              <div className="dash-nav-label">Pengawasan Sistem</div>
-              <button
-                type="button"
-                className="dash-nav-item active"
-                onClick={() => setSidebarOpen(false)}
-                {...navHoverProps('Log Audit Sistem')}
-              >
-                <span className="dash-nav-item-left">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                  <span>Log Audit Sistem</span>
-                </span>
-              </button>
-            </div>
-          )}
-
-          {/* MENU: PASIEN */}
-          {currentRole === 'PASIEN' && (
-            <div className="dash-nav-section">
-              <div className="dash-nav-label">Menu Pasien</div>
-              <button
-                type="button"
-                className={`dash-nav-item ${pasienTab === 'tiket' ? 'active' : ''}`}
-                onClick={() => { setPasienTab('tiket'); setSidebarOpen(false); }}
-                {...navHoverProps('Antrean & Jadwal Saya')}
-              >
-                <span className="dash-nav-item-left">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                  <span>Antrean &amp; Jadwal Saya</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="dash-nav-item"
-                onClick={() => { setSidebarOpen(false); setShowPatientReservationModal(true); }}
-                {...navHoverProps('Buat Reservasi Baru')}
-              >
-                <span className="dash-nav-item-left">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  <span>Buat Reservasi Baru</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`dash-nav-item ${pasienTab === 'lokasi' ? 'active' : ''}`}
-                onClick={() => { setPasienTab('lokasi'); setSidebarOpen(false); }}
-                {...navHoverProps('Lokasi Praktik')}
-              >
-                <span className="dash-nav-item-left">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                  <span>Lokasi Praktik</span>
-                </span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Sidebar Footer: User Profile + Web Publik (keeps session!) + Logout */}
-        <div className="dash-sidebar-footer">
-          {sidebarCollapsed ? (
-            <>
-              <div
-                {...navHoverProps(`${activeUserName} (${roleDisplayLabel})`)}
-                style={{
-                  width: '34px',
-                  height: '34px',
-                  borderRadius: '50%',
-                  background: 'var(--color-primary-tint)',
-                  color: 'var(--color-primary-dark)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  border: '1px solid var(--border-medium)'
-                }}
-              >
-                {activeUserName.charAt(0).toUpperCase()}
-              </div>
-              {onGoToHome && (
-                <button
-                  type="button"
-                  onClick={() => { setSidebarOpen(false); onGoToHome(); }}
-                  className="btn btn-secondary"
-                  style={{ width: '38px', height: '36px', padding: 0, borderRadius: '8px' }}
-                  aria-label="Web Publik"
-                  {...navHoverProps('Web Publik')}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSidebarOpen(false);
-                  session.bersihkan();
-                  onLogout();
-                }}
-                className="btn btn-secondary"
-                style={{ width: '38px', height: '36px', padding: 0, borderRadius: '8px', color: '#dc2626', background: '#fef2f2', borderColor: '#fecaca' }}
-                aria-label="Keluar"
-                {...navHoverProps('Keluar')}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              </button>
-            </>
-          ) : (
-            <>
-              <div style={{ marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9', width: '100%' }}>
-                <div style={{ fontSize: '0.825rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {activeUserName}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                  {currentRole === 'DOKTER' ? `SIPB: ${KLINIK_INFO.sipb}` : roleDisplayLabel}
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: onGoToHome ? '1fr 1fr' : '1fr', gap: '0.5rem', width: '100%' }}>
-                {onGoToHome && (
-                  <button
-                    type="button"
-                    onClick={() => { setSidebarOpen(false); onGoToHome(); }}
-                    className="btn btn-secondary"
-                    style={{ padding: '0.45rem 0.5rem', fontSize: '0.78rem' }}
-                  >
-                    Web Publik
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSidebarOpen(false);
-                    session.bersihkan();
-                    onLogout();
-                  }}
-                  className="btn btn-secondary"
-                  style={{ padding: '0.45rem 0.5rem', fontSize: '0.78rem', color: '#dc2626', background: '#fef2f2', borderColor: '#fecaca' }}
-                >
-                  Keluar
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </aside>
 
       {/* Main Content Area */}
       <div className="dash-main">
-        {/* Mobile Sticky Topbar */}
-        <header className="dash-mobile-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              style={{ width: '36px', height: '36px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#0f172a', flexShrink: 0 }}
-              aria-label="Buka menu navigasi"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="18" x2="21" y2="18" />
-              </svg>
-            </button>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '0.875rem', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {activeSectionTitle}
-              </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                PMB Bdn. Ria Indrasti
-              </div>
-            </div>
-          </div>
-
-          <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.25rem 0.55rem', borderRadius: '9999px', background: 'var(--color-primary-tint)', color: 'var(--color-primary-dark)', flexShrink: 0 }}>
-            {roleDisplayLabel}
-          </span>
-        </header>
-
-        {/* Desktop Sticky Topbar */}
-        <header className="dash-desktop-topbar">
-          <div>
-            <h1 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-              {activeSectionTitle}
-            </h1>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.8125rem', color: '#64748b' }}>
-            <span>
-              {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-        </header>
+        <DashboardTopbar
+          title={activeSectionTitle}
+          roleLabel={roleDisplayLabel}
+          onOpenSidebar={() => setSidebarOpen(true)}
+        />
 
         <main className="dash-content">
           {/* =========================================================================
               ROLE 1: SUPERADMIN — AUDIT LOG
               ========================================================================= */}
-          {currentRole === 'SUPERADMIN' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                <div>
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
-                    Riwayat Aktivitas &amp; Audit Sistem
-                  </h2>
-                  <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
-                    Catatan aktivitas autentikasi, pendaftaran, pemeriksaan, dan transaksi klinik.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowDownloadConfirm(true)}
-                  className="btn btn-secondary"
-                  style={{ fontSize: '0.8125rem', padding: '0.55rem 0.95rem' }}
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Ekspor CSV</span>
-                </button>
-              </div>
-
-              <div className="dash-grid-3" style={{ marginBottom: '1.25rem' }}>
-                <div className="dash-card">
-                  <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Total Aktivitas Tercatat</div>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--color-primary-dark)', marginTop: '0.25rem' }}>
-                    {auditLogs.length}
-                  </div>
-                </div>
-                <div className="dash-card">
-                  <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Akun Pengguna Terdaftar</div>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', marginTop: '0.25rem' }}>
-                    {totalAkunPengguna} Pengguna
-                  </div>
-                </div>
-                <div className="dash-card">
-                  <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Status Pencatatan</div>
-                  <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#16a34a', marginTop: '0.25rem' }}>
-                    Aktif
-                  </div>
-                </div>
-              </div>
-
-              <div className="dash-card" style={{ marginBottom: '1.25rem', padding: '1rem 1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  {['SEMUA', 'LOGIN', 'INSERT', 'UPDATE', 'DELETE'].map((f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => { setAuditFilter(f); setAuditPage(1); }}
-                      style={{
-                        padding: '0.4rem 0.75rem',
-                        borderRadius: '6px',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        border: '1px solid #cbd5e1',
-                        background: auditFilter === f ? 'var(--color-primary)' : '#ffffff',
-                        color: auditFilter === f ? '#ffffff' : '#475569'
-                      }}
-                    >
-                      {f}
-                    </button>
-                  ))}
-                </div>
-                <div style={{ minWidth: '240px', flex: '0 1 280px' }}>
-                  <input
-                    type="text"
-                    className="dash-input"
-                    placeholder="Cari pengguna, aksi, atau IP..."
-                    value={auditSearch}
-                    onChange={(e) => { setAuditSearch(e.target.value); setAuditPage(1); }}
-                  />
-                </div>
-              </div>
-
-              <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="dash-table-wrap">
-                  <table className="dash-table">
-                    <thead>
-                      <tr>
-                        <th>No.</th>
-                        <th>Waktu</th>
-                        <th>Pengguna</th>
-                        <th>Peran</th>
-                        <th>Keterangan</th>
-                        <th style={{ textAlign: 'right' }}>Detail</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedAuditLogs.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-                            Tidak ada catatan aktivitas yang sesuai filter.
-                          </td>
-                        </tr>
-                      ) : (
-                        paginatedAuditLogs.map((log) => (
-                          <tr key={log.log_id}>
-                            <td style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>#{log.log_id}</td>
-                            <td style={{ color: '#64748b', whiteSpace: 'nowrap' }}>{log.waktu}</td>
-                            <td style={{ fontWeight: 600 }}>{log.user_ref}</td>
-                            <td>
-                              <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '9999px', background: '#f1f5f9', color: '#334155' }}>
-                                {log.peran === 'DOKTER' ? 'BIDAN' : log.peran}
-                              </span>
-                            </td>
-                            <td>{formatAktivitasManusia(log.aksi, log.tabel, log.user_ref, log.nilai_lama)}</td>
-                            <td style={{ textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedAuditLog(log)}
-                                className="btn btn-secondary"
-                                style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem' }}
-                              >
-                                Detail
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {totalAuditPages > 1 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1.25rem', borderTop: '1px solid #e2e8f0', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.8rem', color: '#64748b' }}>
-                    <span>
-                      Menampilkan {Math.min((auditPage - 1) * auditPerPage + 1, filteredAuditLogs.length)}–{Math.min(auditPage * auditPerPage, filteredAuditLogs.length)} dari {filteredAuditLogs.length} baris
-                    </span>
-                    <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                      <button
-                        type="button"
-                        disabled={auditPage === 1}
-                        onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
-                        className="btn btn-secondary"
-                        style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
-                      >
-                        Sebelumnya
-                      </button>
-                      <span style={{ fontWeight: 700, color: '#0f172a', padding: '0 0.4rem' }}>
-                        {auditPage} / {totalAuditPages}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={auditPage === totalAuditPages}
-                        onClick={() => setAuditPage((p) => Math.min(totalAuditPages, p + 1))}
-                        className="btn btn-secondary"
-                        style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
-                      >
-                        Selanjutnya
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {selectedAuditLog && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                  <div className="dash-card" style={{ maxWidth: '600px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                      <h3 style={{ fontSize: '1.05rem', fontWeight: 800 }}>Detail Log #{selectedAuditLog.log_id}</h3>
-                      <button type="button" onClick={() => setSelectedAuditLog(null)} style={{ fontSize: '1.2rem', color: '#64748b' }}>&times;</button>
-                    </div>
-                    <pre style={{ background: '#0f172a', color: '#e2e8f0', padding: '1rem', borderRadius: '8px', fontSize: '0.78rem', overflowX: 'auto', lineHeight: 1.5, marginBottom: '1rem' }}>
-                      {JSON.stringify(
-                        {
-                          log_id: selectedAuditLog.log_id,
-                          waktu: selectedAuditLog.waktu,
-                          pengguna: selectedAuditLog.user_ref,
-                          peran: selectedAuditLog.peran === 'DOKTER' ? 'BIDAN' : selectedAuditLog.peran,
-                          aksi: selectedAuditLog.aksi,
-                          target: selectedAuditLog.tabel,
-                          id_baris: selectedAuditLog.id_baris,
-                          ip_address: selectedAuditLog.ip_address,
-                          keterangan: selectedAuditLog.nilai_baru
-                        },
-                        null,
-                        2
-                      )}
-                    </pre>
-                    <button type="button" onClick={() => setSelectedAuditLog(null)} className="btn btn-secondary" style={{ width: '100%' }}>
-                      Tutup
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {showDownloadConfirm && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                  <div className="dash-card" style={{ maxWidth: '460px', width: '100%' }}>
-                    <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '0.5rem' }}>Ekspor Log Audit (CSV)</h3>
-                    <p style={{ fontSize: '0.85rem', color: '#475569', marginBottom: '1.25rem' }}>
-                      Unduh {auditLogs.length} baris catatan aktivitas ke perangkat Anda dalam format CSV?
-                    </p>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                      <button type="button" onClick={() => setShowDownloadConfirm(false)} className="btn btn-secondary">
-                        Batal
-                      </button>
-                      <button type="button" onClick={handleDownloadCsv} className="btn btn-primary">
-                        Unduh CSV
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          {currentRole === 'SUPERADMIN' && <SuperadminAuditView notify={notify} />}
 
           {/* =========================================================================
               ROLE 2: ADMIN OPERASIONAL
@@ -2761,94 +1911,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
                 {/* 3. DATA PASIEN TERDAFTAR */}
                 {adminTab === 'pasien' && (
-                  <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-                    <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                      <div>
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Daftar Pasien Terdaftar</h3>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Total {registeredPatients.length} pasien tercatat.</p>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <input
-                          type="text"
-                          className="dash-input"
-                          placeholder="Cari nama, NIK, atau No. RM..."
-                          value={patientSearchTerm}
-                          onChange={(e) => setPatientSearchTerm(e.target.value)}
-                          style={{ width: '240px' }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowAddPasienModal(true)}
-                          className="btn btn-primary"
-                          style={{ fontSize: '0.8125rem', padding: '0.55rem 0.95rem' }}
-                        >
-                          + Pasien Baru
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="dash-table-wrap">
-                      <table className="dash-table">
-                        <thead>
-                          <tr>
-                            <th>No. RM</th>
-                            <th>NIK</th>
-                            <th>Nama Lengkap</th>
-                            <th>JK</th>
-                            <th>Tgl Lahir</th>
-                            <th>Telepon</th>
-                            <th>Alamat</th>
-                            <th style={{ textAlign: 'right' }}>Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {registeredPatients.length === 0 ? (
-                            <tr>
-                              <td colSpan={8} style={{ textAlign: 'center', padding: '2.25rem', color: '#64748b' }}>
-                                Belum ada data pasien terdaftar.
-                              </td>
-                            </tr>
-                          ) : (
-                            registeredPatients
-                              .filter(
-                                (p) =>
-                                  !patientSearchTerm ||
-                                  (p.nama && p.nama.toLowerCase().includes(patientSearchTerm.toLowerCase())) ||
-                                  (p.nik && p.nik.includes(patientSearchTerm)) ||
-                                  (p.no_rm && p.no_rm.includes(patientSearchTerm))
-                              )
-                              .map((p, idx) => (
-                                <tr key={p.pasien_id || idx}>
-                                  <td style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>
-                                    {p.no_rm || `RM-${String(idx + 1).padStart(4, '0')}`}
-                                  </td>
-                                  <td style={{ fontFamily: 'monospace' }}>{p.nik}</td>
-                                  <td style={{ fontWeight: 600 }}>{p.nama}</td>
-                                  <td>{p.jenis_kelamin === 'L' ? 'L' : 'P'}</td>
-                                  <td style={{ color: '#64748b', whiteSpace: 'nowrap' }}>
-                                    {p.tgl_lahir ? new Date(p.tgl_lahir).toLocaleDateString('id-ID') : '-'}
-                                  </td>
-                                  <td style={{ color: '#475569' }}>{p.no_telepon || '-'}</td>
-                                  <td style={{ color: '#64748b', maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {p.alamat || '-'}
-                                  </td>
-                                  <td style={{ textAlign: 'right' }}>
-                                    <button
-                                      type="button"
-                                      onClick={() => selectPatientForRme(p, true)}
-                                      className="btn btn-secondary"
-                                      style={{ fontSize: '0.75rem', padding: '0.3rem 0.65rem' }}
-                                    >
-                                      Pilih RME
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  <DataPasienView notify={notify} onOpenRme={openRme} />
                 )}
 
                 {/* 4. JADWAL SESI & KUOTA */}
@@ -3618,77 +2681,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
                 {/* 8. RIWAYAT HARGA OBAT */}
                 {adminTab === 'riwayat_harga' && (
-                  <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-                    <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                      <div>
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Daftar &amp; Riwayat Harga Obat</h3>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                          Tarif harga jual obat yang otomatis digunakan pada perhitungan tagihan pasien.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => { setHargaError(null); setShowAddHargaModal(true); }}
-                        className="btn btn-primary"
-                        style={{ fontSize: '0.8125rem', padding: '0.5rem 0.9rem' }}
-                      >
-                        + Sesuaikan Harga Obat
-                      </button>
-                    </div>
-
-                    <div className="dash-table-wrap">
-                      <table className="dash-table">
-                        <thead>
-                          <tr>
-                            <th>Nama Obat / Alkes</th>
-                            <th>Kategori</th>
-                            <th>Harga Jual</th>
-                            <th>Berlaku Mulai</th>
-                            <th>Status Tarif</th>
-                            <th>Keterangan Perubahan</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {hargaLogs.length === 0 ? (
-                            <tr>
-                              <td colSpan={6} style={{ padding: '2.25rem', textAlign: 'center', color: '#64748b' }}>
-                                Belum ada riwayat penyesuaian harga obat.
-                              </td>
-                            </tr>
-                          ) : (
-                            hargaLogs.map((h) => (
-                              <tr key={h.harga_obat_id}>
-                                <td>
-                                  <div style={{ fontWeight: 600 }}>{h.nama_obat}</div>
-                                  {h.kode_obat && <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{h.kode_obat}</div>}
-                                </td>
-                                <td style={{ color: '#475569' }}>{h.kategori}</td>
-                                <td className="tabular-nums" style={{ fontWeight: 700, color: h.berlaku_sampai ? '#64748b' : '#16a34a' }}>
-                                  Rp {(Number(h.harga_jual) || 0).toLocaleString('id-ID')}
-                                </td>
-                                <td style={{ color: '#64748b' }}>{h.berlaku_dari}</td>
-                                <td>
-                                  <span
-                                    style={{
-                                      fontSize: '0.72rem',
-                                      fontWeight: 700,
-                                      padding: '0.18rem 0.55rem',
-                                      borderRadius: '9999px',
-                                      background: h.berlaku_sampai ? '#f1f5f9' : '#dcfce7',
-                                      color: h.berlaku_sampai ? '#475569' : '#166534'
-                                    }}
-                                  >
-                                    {h.berlaku_sampai ? `Berakhir ${h.berlaku_sampai}` : 'Tarif Aktif'}
-                                  </span>
-                                </td>
-                                <td style={{ color: '#475569' }}>{h.alasan || '-'}</td>
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  <RiwayatHargaView notify={notify} />
                 )}
 
                 {/* 9. NOTIFIKASI EMAIL PASIEN */}
@@ -5021,306 +4014,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
           ========================================================================= */}
 
       {/* Modal: Penyesuaian Harga Obat */}
-      {showAddHargaModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="dash-card" style={{ maxWidth: '480px', width: '100%' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>
-              Penyesuaian Harga Jual Obat
-            </h3>
-            <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '1.15rem' }}>
-              Perbarui harga satuan obat untuk perhitungan tagihan pasien.
-            </p>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setHargaError(null);
-                if (!newHargaItem.obat_id) {
-                  setHargaError('Pilih obat terlebih dahulu.');
-                  return;
-                }
-                if (!Number.isFinite(newHargaItem.harga_jual) || newHargaItem.harga_jual <= 0) {
-                  setHargaError('Harga jual harus lebih dari Rp 0.');
-                  return;
-                }
-                if (newHargaItem.alasan.trim().length < 3) {
-                  setHargaError('Keterangan minimal 3 karakter.');
-                  return;
-                }
-                setHargaSaving(true);
-                try {
-                  await apiClient.put(`/harga/OBAT/${newHargaItem.obat_id}`, {
-                    harga: newHargaItem.harga_jual,
-                    alasan: newHargaItem.alasan.trim(),
-                    berlaku_dari: new Date().toISOString().split('T')[0] || undefined
-                  });
-                  setShowAddHargaModal(false);
-                  setNewHargaItem({ obat_id: '', nama_obat: '', kategori: '', harga_jual: 0, alasan: '' });
-                  setReloadHarga((v) => v + 1);
-                  notify('Harga jual obat berhasil diperbarui.', 'success');
-                } catch (err: unknown) {
-                  setHargaError(pesanErrorApi(err, 'Gagal menyimpan harga obat.'));
-                } finally {
-                  setHargaSaving(false);
-                }
-              }}
-            >
-              <div style={{ marginBottom: '0.85rem' }}>
-                <label className="dash-label">Pilih Obat / Alkes</label>
-                <select
-                  required
-                  className="dash-select"
-                  value={newHargaItem.obat_id}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    const found = obatOptions.find((o) => o.obat_id === id);
-                    setNewHargaItem({
-                      ...newHargaItem,
-                      obat_id: id,
-                      nama_obat: found?.nama_obat ?? '',
-                      kategori: found?.kategori ?? ''
-                    });
-                  }}
-                >
-                  <option value="">-- Pilih Obat --</option>
-                  {obatOptions.map((o) => (
-                    <option key={o.obat_id} value={o.obat_id}>
-                      {o.nama_obat}{o.kode ? ` (${o.kode})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ marginBottom: '0.85rem' }}>
-                <label className="dash-label">Harga Jual Baru (Rp)</label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  className="dash-input"
-                  value={newHargaItem.harga_jual || ''}
-                  onChange={(e) => setNewHargaItem({ ...newHargaItem, harga_jual: Number(e.target.value) })}
-                />
-              </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="dash-label">Alasan Penyesuaian</label>
-                <textarea
-                  rows={2}
-                  required
-                  className="dash-textarea"
-                  placeholder="Contoh: Penyesuaian harga pengadaan distributor"
-                  value={newHargaItem.alasan}
-                  onChange={(e) => setNewHargaItem({ ...newHargaItem, alasan: e.target.value })}
-                />
-              </div>
-
-              {hargaError && (
-                <div style={{ marginBottom: '0.85rem', padding: '0.65rem 0.85rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#991b1b', fontSize: '0.8rem', fontWeight: 600 }}>
-                  {hargaError}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                <button type="button" onClick={() => setShowAddHargaModal(false)} className="btn btn-secondary" disabled={hargaSaving}>
-                  Batal
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={hargaSaving}>
-                  {hargaSaving ? 'Menyimpan...' : 'Simpan Harga'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Modal: Tambah Pasien Baru (Master Data Pasien) */}
-      {showAddPasienModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="dash-card" style={{ maxWidth: '580px', width: '100%', maxHeight: '92vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
-              <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Tambah Pasien Baru</h3>
-                <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                  Simpan identitas rekam medis pasien baru ke dalam database klinik.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddPasienModal(false)}
-                style={{ fontSize: '1.25rem', color: '#64748b', lineHeight: 1 }}
-                aria-label="Tutup modal"
-              >
-                &times;
-              </button>
-            </div>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (newPasienForm.nik.trim().length !== 16) {
-                  notify('NIK wajib berjumlah 16 digit angka.', 'error');
-                  return;
-                }
-                setNewPasienSubmitting(true);
-                try {
-                  await apiClient.post('/pasien/walk-in', {
-                    nik: newPasienForm.nik.trim(),
-                    nama: newPasienForm.nama.trim(),
-                    jenis_kelamin: newPasienForm.jenis_kelamin,
-                    tgl_lahir: newPasienForm.tgl_lahir,
-                    tempat_lahir: newPasienForm.tempat_lahir.trim() || '-',
-                    alamat: newPasienForm.alamat.trim(),
-                    no_telepon: newPasienForm.no_telepon.trim(),
-                    gol_darah: 'O',
-                    status_pernikahan: 'MENIKAH',
-                    pekerjaan: 'Lainnya',
-                    email: newPasienForm.email.trim() || undefined,
-                    tanpa_kunjungan: true
-                  });
-
-                  const listRes = await apiClient.post('/pasien/identitas/list', { limit: 200 });
-                  if (listRes.data?.data && Array.isArray(listRes.data.data)) {
-                    setRegisteredPatients(
-                      listRes.data.data.map((p: any) => ({
-                        ...p,
-                        pasien_id: String(p.pasien_id || '').trim(),
-                        no_rm: String(p.no_rm || '').trim(),
-                        nik: String(p.nik || '').trim(),
-                        nama: String(p.nama || '').trim(),
-                        jenis_kelamin: String(p.jenis_kelamin || '').trim().toUpperCase().startsWith('L') ? 'L' : 'P'
-                      }))
-                    );
-                  }
-
-                  notify(`Data pasien "${newPasienForm.nama.trim()}" (${newPasienForm.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan'}) berhasil disimpan.`, 'success');
-                  setShowAddPasienModal(false);
-                  setNewPasienForm({
-                    nik: '',
-                    nama: '',
-                    jenis_kelamin: 'P',
-                    tgl_lahir: '',
-                    tempat_lahir: '',
-                    no_telepon: '',
-                    alamat: '',
-                    email: ''
-                  });
-                } catch (err) {
-                  notify(pesanErrorApi(err, 'Gagal menyimpan data pasien baru.'), 'error');
-                } finally {
-                  setNewPasienSubmitting(false);
-                }
-              }}
-            >
-              <div className="dash-grid-2" style={{ marginBottom: '0.85rem' }}>
-                <div>
-                  <label className="dash-label">NIK (16 Digit) *</label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={16}
-                    className="dash-input"
-                    placeholder="16 digit NIK KTP"
-                    value={newPasienForm.nik}
-                    onChange={(e) => setNewPasienForm({ ...newPasienForm, nik: e.target.value.replace(/\D/g, '') })}
-                  />
-                </div>
-                <div>
-                  <label className="dash-label">Nama Lengkap Pasien *</label>
-                  <input
-                    type="text"
-                    required
-                    className="dash-input"
-                    placeholder="Nama sesuai KTP"
-                    value={newPasienForm.nama}
-                    onChange={(e) => setNewPasienForm({ ...newPasienForm, nama: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div className="dash-grid-3" style={{ marginBottom: '0.85rem' }}>
-                <div>
-                  <label className="dash-label">Jenis Kelamin *</label>
-                  <select
-                    required
-                    className="dash-select"
-                    value={newPasienForm.jenis_kelamin}
-                    onChange={(e) => setNewPasienForm({ ...newPasienForm, jenis_kelamin: e.target.value as 'L' | 'P' })}
-                  >
-                    <option value="P">Perempuan (P)</option>
-                    <option value="L">Laki-laki (L)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="dash-label">Tanggal Lahir *</label>
-                  <input
-                    type="date"
-                    required
-                    className="dash-input"
-                    value={newPasienForm.tgl_lahir}
-                    onChange={(e) => setNewPasienForm({ ...newPasienForm, tgl_lahir: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="dash-label">Tempat Lahir</label>
-                  <input
-                    type="text"
-                    className="dash-input"
-                    placeholder="Kota Jambi"
-                    value={newPasienForm.tempat_lahir}
-                    onChange={(e) => setNewPasienForm({ ...newPasienForm, tempat_lahir: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div className="dash-grid-2" style={{ marginBottom: '0.85rem' }}>
-                <div>
-                  <label className="dash-label">Nomor Telepon / WhatsApp *</label>
-                  <input
-                    type="tel"
-                    required
-                    className="dash-input"
-                    placeholder="08xxxxxxxxxx"
-                    value={newPasienForm.no_telepon}
-                    onChange={(e) => setNewPasienForm({ ...newPasienForm, no_telepon: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="dash-label">Email (Opsional)</label>
-                  <input
-                    type="email"
-                    className="dash-input"
-                    placeholder="pasien@email.com"
-                    value={newPasienForm.email}
-                    onChange={(e) => setNewPasienForm({ ...newPasienForm, email: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '1.25rem' }}>
-                <label className="dash-label">Alamat Domisili *</label>
-                <input
-                  type="text"
-                  required
-                  className="dash-input"
-                  placeholder="Alamat lengkap pasien"
-                  value={newPasienForm.alamat}
-                  onChange={(e) => setNewPasienForm({ ...newPasienForm, alamat: e.target.value })}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                <button type="button" onClick={() => setShowAddPasienModal(false)} className="btn btn-secondary" disabled={newPasienSubmitting}>
-                  Batal
-                </button>
-                <button type="submit" disabled={newPasienSubmitting} className="btn btn-primary">
-                  {newPasienSubmitting ? 'Menyimpan...' : 'Simpan Pasien'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Modal: Tambah Item Inventaris (Obat / Alkes Baru) */}
       {showAddAlkesModal && (

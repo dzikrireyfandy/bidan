@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { PublicHomePage } from './pages/PublicHomePage';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { SmoothScrollProvider } from './components/SmoothScrollProvider';
 import { session } from './api/client';
 import './styles.css';
 
@@ -106,33 +107,35 @@ export function App() {
   };
 
   return (
-    <div className="app-root">
-      {currentView === 'home' && (
-        <PublicHomePage
-          onOpenLogin={handleGoToLogin}
-          isAuthenticated={isAuthenticated}
-          userName={userName}
-          onGoToDashboard={handleGoToDashboard}
-          onLogout={handleLogout}
-        />
-      )}
+    <SmoothScrollProvider activeViewKey={currentView}>
+      <div className="app-root">
+        {currentView === 'home' && (
+          <PublicHomePage
+            onOpenLogin={handleGoToLogin}
+            isAuthenticated={isAuthenticated}
+            userName={userName}
+            onGoToDashboard={handleGoToDashboard}
+            onLogout={handleLogout}
+          />
+        )}
 
-      {currentView === 'login' && (
-        <LoginPage
-          onLoginSuccess={handleLoginSuccess}
-          onBackToHome={handleGoToHome}
-          initialRole={initialLoginRole}
-        />
-      )}
+        {currentView === 'login' && (
+          <LoginPage
+            onLoginSuccess={handleLoginSuccess}
+            onBackToHome={handleGoToHome}
+            initialRole={initialLoginRole}
+          />
+        )}
 
-      {currentView === 'dashboard' && (
-        <DashboardPage
-          onLogout={handleLogout}
-          onGoToHome={handleGoToHome}
-          initialRole={activeRole}
-        />
-      )}
-    </div>
+        {currentView === 'dashboard' && (
+          <DashboardPage
+            onLogout={handleLogout}
+            onGoToHome={handleGoToHome}
+            initialRole={activeRole}
+          />
+        )}
+      </div>
+    </SmoothScrollProvider>
   );
 }
 

@@ -59,8 +59,12 @@
   padding: 0;
 }
 
-html {
+html:not(.lenis) {
   scroll-behavior: smooth;
+}
+
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
 }
 
 body {

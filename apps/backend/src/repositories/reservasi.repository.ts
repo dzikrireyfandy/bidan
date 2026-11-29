@@ -1,6 +1,13 @@
 import db from '../db/pool';
 
-const JADWAL_COLUMNS = ['jam_mulai', 'jam_selesai', 'kuota_maks', 'durasi_per_pasien', 'aktif'] as const;
+const JADWAL_COLUMNS = [
+  'tanggal',
+  'jam_mulai',
+  'jam_selesai',
+  'kuota_maks',
+  'durasi_per_pasien',
+  'aktif'
+] as const;
 
 export class ReservasiRepository {
   async list(limit: number, tanggal: string | null): Promise<Record<string, unknown>[]> {
@@ -196,6 +203,29 @@ export class ReservasiRepository {
     const result = await db.query<Record<string, unknown>>(
       `UPDATE [Jadwal_Praktik] SET ${assignments} OUTPUT INSERTED.* WHERE jadwal_id = @id`,
       { ...values, id }
+    );
+    return result.recordset[0];
+  }
+
+  async countReservasiAktif(jadwalId: string): Promise<number> {
+    const result = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total FROM [Reservasi]
+        WHERE jadwal_id = @id AND status NOT IN ('BATAL', 'TIDAK_HADIR')`,
+      { id: jadwalId }
+    );
+    return Number(result.recordset[0]?.total) || 0;
+  }
+
+  async findJadwalById(
+    jadwalId: string
+  ): Promise<{ jam_mulai: string; jam_selesai: string; kuota_maks: number } | undefined> {
+    const result = await db.query<{ jam_mulai: string; jam_selesai: string; kuota_maks: number }>(
+      `SELECT CONVERT(VARCHAR(8), jam_mulai, 108) AS jam_mulai,
+              CONVERT(VARCHAR(8), jam_selesai, 108) AS jam_selesai,
+              kuota_maks
+         FROM [Jadwal_Praktik]
+        WHERE jadwal_id = @id`,
+      { id: jadwalId }
     );
     return result.recordset[0];
   }

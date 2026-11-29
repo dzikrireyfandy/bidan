@@ -77,6 +77,27 @@ export class ReservasiService {
     if (Object.keys(body).length === 0) {
       throw ApiError.validation('Tidak ada perubahan');
     }
+
+    const existing = await this.repository.findJadwalById(id);
+    if (!existing) {
+      throw ApiError.notFound('Jadwal tidak ditemukan');
+    }
+
+    const jamMulai = body.jam_mulai ?? existing.jam_mulai;
+    const jamSelesai = body.jam_selesai ?? existing.jam_selesai;
+    if (jamSelesai <= jamMulai) {
+      throw ApiError.validation('Jam selesai harus lebih besar dari jam mulai');
+    }
+
+    if (body.kuota_maks !== undefined) {
+      const terisi = await this.repository.countReservasiAktif(id);
+      if (body.kuota_maks < terisi) {
+        throw ApiError.conflict(
+          `Kuota tidak boleh lebih kecil dari jumlah reservasi aktif saat ini (${terisi} pasien).`
+        );
+      }
+    }
+
     const row = await this.repository.updateJadwal(id, body as Record<string, unknown>);
     if (!row) {
       throw ApiError.notFound('Jadwal tidak ditemukan');

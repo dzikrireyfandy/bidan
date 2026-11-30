@@ -79,7 +79,7 @@ export class PublicRepository {
         BEGIN
           DECLARE @sid UNIQUEIDENTIFIER = (SELECT TOP 1 staf_id FROM [Staf] WHERE aktif = 1);
           DECLARE @uid UNIQUEIDENTIFIER = (SELECT TOP 1 unit_id FROM [Unit_Pelayanan] WHERE aktif = 1);
-          DECLARE @rid UNIQUEIDENTIFIER = (SELECT TOP 1 ruangan_id FROM [Ruangan] WHERE aktif = 1);
+          DECLARE @rid UNIQUEIDENTIFIER = (SELECT TOP 1 ruangan_id FROM [Ruangan] WHERE status = 'AKTIF');
           IF @sid IS NOT NULL AND @uid IS NOT NULL AND @rid IS NOT NULL
           BEGIN
             INSERT INTO [Jadwal_Praktik] (jadwal_id, staf_id, unit_id, ruangan_id, tanggal, jam_mulai, jam_selesai, kuota_maks, durasi_per_pasien, aktif)

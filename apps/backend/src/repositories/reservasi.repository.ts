@@ -160,6 +160,20 @@ export class ReservasiRepository {
     return result.recordset;
   }
 
+  async findDefaultJadwalRefs(): Promise<{
+    staf_id?: string;
+    unit_id?: string;
+    ruangan_id?: string;
+  }> {
+    const result = await db.query<{ staf_id?: string; unit_id?: string; ruangan_id?: string }>(
+      `SELECT
+         (SELECT TOP 1 staf_id FROM [Staf] WHERE aktif = 1) AS staf_id,
+         (SELECT TOP 1 unit_id FROM [Unit_Pelayanan] WHERE aktif = 1) AS unit_id,
+         (SELECT TOP 1 ruangan_id FROM [Ruangan] WHERE status = 'AKTIF') AS ruangan_id`
+    );
+    return result.recordset[0] ?? {};
+  }
+
   async createJadwal(input: {
     stafId: string;
     unitId: string;

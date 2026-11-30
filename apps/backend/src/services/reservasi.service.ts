@@ -53,14 +53,19 @@ export class ReservasiService {
   }
 
   async createJadwal(body: JadwalBody, stafDariToken: string | null): Promise<Record<string, unknown>> {
-    const stafId = body.staf_id ?? stafDariToken;
-    if (!stafId || !body.unit_id || !body.ruangan_id) {
+    // ponytail: frontend hanya mengirim staf/unit/ruangan bila daftar sesi tidak kosong;
+    // isi default dari DB agar "Tambah Sesi" tetap jalan saat daftar kosong.
+    const fallback = await this.repository.findDefaultJadwalRefs();
+    const stafId = body.staf_id ?? stafDariToken ?? fallback.staf_id;
+    const unitId = body.unit_id ?? fallback.unit_id;
+    const ruanganId = body.ruangan_id ?? fallback.ruangan_id;
+    if (!stafId || !unitId || !ruanganId) {
       throw ApiError.validation('staf_id, unit_id, dan ruangan_id wajib diisi');
     }
     const row = await this.repository.createJadwal({
       stafId,
-      unitId: body.unit_id,
-      ruanganId: body.ruangan_id,
+      unitId,
+      ruanganId,
       tanggal: body.tanggal,
       jamMulai: body.jam_mulai,
       jamSelesai: body.jam_selesai,

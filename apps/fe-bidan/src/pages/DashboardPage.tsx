@@ -16,6 +16,8 @@ import { AntreanView } from '../components/dashboard/admin/AntreanView';
 import { SesiView } from '../components/dashboard/admin/SesiView';
 import { StokView } from '../components/dashboard/admin/StokView';
 import { PendaftaranView } from '../components/dashboard/admin/PendaftaranView';
+import { KasirView } from '../components/dashboard/admin/KasirView';
+import { BillingManualModal } from '../components/dashboard/admin/BillingManualModal';
 import { PatientTicketView } from '../components/dashboard/PatientTicketView';
 import { PatientLocationView } from '../components/dashboard/PatientLocationView';
 import { RmeRiwayatView } from '../components/dashboard/bidan/RmeRiwayatView';
@@ -98,7 +100,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     alamat: string;
     email?: string;
   }>>([]);
-  const [sesiList, setSesiList] = useState<any[]>([]);
 
 
   // Walk-In Loket & Modal Tambah Pasien Baru State
@@ -106,36 +107,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
   // Kasir & Keuangan State
   const [tagihanList, setTagihanList] = useState<any[]>([]);
-  const [tagihanStatusFilter, setTagihanStatusFilter] = useState<'SEMUA' | 'BELUM_LUNAS' | 'LUNAS'>('SEMUA');
-  const [tagihanSearch, setTagihanSearch] = useState<string>('');
-  const [kasirDrawerTagihan, setKasirDrawerTagihan] = useState<any | null>(null);
-  const [kasirDrawerRincian, setKasirDrawerRincian] = useState<any[]>([]);
   const [rekapMetode, setRekapMetode] = useState<any[]>([]);
-  const [kasirForm, setKasirForm] = useState({
-    tagihan_id: '',
-    jumlah: '',
-    metode: 'TUNAI' as 'TUNAI' | 'QRIS' | 'TRANSFER' | 'BPJS',
-    jenis: 'PELUNASAN' as 'PELUNASAN' | 'CICILAN' | 'UANG_MUKA'
-  });
-  const [kasirSubmitting, setKasirSubmitting] = useState(false);
 
   // Optional Manual Adjustment Modal in Kasir
   const [showCreateBillingModal, setShowCreateBillingModal] = useState<boolean>(false);
   const [billingPatientId, setBillingPatientId] = useState<string>('');
   const [billingPatientNama, setBillingPatientNama] = useState<string>('');
-  const [billingItems, setBillingItems] = useState<Array<{
-    id: string;
-    tipe: 'LAYANAN' | 'OBAT';
-    ref_id: string;
-    nama: string;
-    qty: number;
-    harga_satuan: number;
-    subtotal: number;
-  }>>([]);
-  const [selectedLayananId, setSelectedLayananId] = useState<string>('');
-  const [selectedObatId, setSelectedObatId] = useState<string>('');
-  const [selectedObatQty, setSelectedObatQty] = useState<number>(1);
-  const [billingSubmitting, setBillingSubmitting] = useState<boolean>(false);
 
 
   // Notifikasi Email State
@@ -353,15 +330,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
         .catch(() => {});
     }
 
-    apiClient
-      .post('/public/sesi/list', {})
-      .then((res) => {
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          setSesiList(res.data.data);
-        }
-      })
-      .catch(() => {});
-
 
     if (isStaffInternalRole) {
       refreshReservasi();
@@ -542,183 +510,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   // Human-readable audit description
 
 
-  // Kasir Slide-Over Drawer & Payment Handlers
-  const openKasirDrawer = (tagihan: any) => {
-    const tot = Number(tagihan.total_tagihan !== undefined ? tagihan.total_tagihan : tagihan.total || 0);
-    const dibayar = Number(tagihan.total_dibayar !== undefined ? tagihan.total_dibayar : tagihan.terbayar || 0);
-    const sisaNominal = Math.max(0, Number(tagihan.sisa !== undefined ? tagihan.sisa : tot - dibayar));
-    const defaultNominal = sisaNominal > 0 ? sisaNominal : tot > 0 ? tot : 50000;
-    setKasirDrawerTagihan(tagihan);
-    setKasirDrawerRincian([]);
-    setKasirForm({
-      tagihan_id: String(tagihan.tagihan_id || '').trim(),
-      jumlah: String(defaultNominal),
-      metode: 'TUNAI',
-      jenis: 'PELUNASAN'
-    });
-    if (tagihan.kunjungan_id && GUID_CLIENT_REGEX.test(String(tagihan.kunjungan_id).trim())) {
-      apiClient
-        .post(`/kunjungan/${String(tagihan.kunjungan_id).trim()}/tagihan/detail`, {})
-        .then((res) => {
-          if (Array.isArray(res.data?.data?.rincian)) {
-            setKasirDrawerRincian(res.data.data.rincian);
-          }
-        })
-        .catch(() => {});
-    }
-  };
-
-  const closeKasirDrawer = () => {
-    setKasirDrawerTagihan(null);
-    setKasirDrawerRincian([]);
-  };
-
-  const handleKasirSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanTagihanId = String(kasirForm.tagihan_id || '').trim();
-    if (!cleanTagihanId || !GUID_CLIENT_REGEX.test(cleanTagihanId)) {
-      notify('Pilih tagihan pasien yang valid terlebih dahulu.', 'error');
-      return;
-    }
-    const jlh = Number(kasirForm.jumlah);
-    if (!jlh || jlh <= 0) {
-      notify('Nominal pembayaran harus lebih dari Rp 0.', 'error');
-      return;
-    }
-    const rawStaf = sesiList[0]?.staf_id ? String(sesiList[0].staf_id).trim() : '';
-    const validKasirStafId = GUID_CLIENT_REGEX.test(rawStaf) ? rawStaf : undefined;
-
-    setKasirSubmitting(true);
-    try {
-      await apiClient.post(`/tagihan/${cleanTagihanId}/pembayaran`, {
-        jumlah: jlh,
-        metode: kasirForm.metode,
-        jenis: kasirForm.metode === 'BPJS' ? 'PELUNASAN' : kasirForm.jenis,
-        ...(validKasirStafId ? { kasir_staf_id: validKasirStafId } : {})
-      });
-      notify(
-        kasirForm.metode === 'BPJS'
-          ? `Klaim penuh Penjamin BPJS sebesar Rp ${jlh.toLocaleString('id-ID')} berhasil dikonfirmasi.`
-          : `Pembayaran Rp ${jlh.toLocaleString('id-ID')} (${kasirForm.metode}) berhasil dikonfirmasi.`,
-        'success'
-      );
-      setKasirForm({ tagihan_id: '', jumlah: '', metode: 'TUNAI', jenis: 'PELUNASAN' });
-      closeKasirDrawer();
-      refreshKeuanganDanTagihan();
-    } catch (err) {
-      notify(pesanErrorApi(err, 'Gagal mencatat pembayaran kasir.'), 'error');
-    } finally {
-      setKasirSubmitting(false);
-    }
-  };
-
   // Optional Manual Adjustment Modal Handlers
   const handleOpenCreateBilling = (patientId?: string, patientNama?: string) => {
     setBillingPatientId(patientId || '');
     setBillingPatientNama(patientNama || '');
-    setBillingItems([]);
-    setSelectedLayananId('');
-    setSelectedObatId('');
-    setSelectedObatQty(1);
     setShowCreateBillingModal(true);
-  };
-
-  const handleAddLayananItem = () => {
-    if (!selectedLayananId) return;
-    const item = masterLayananList.find((l) => l.layanan_id === selectedLayananId);
-    if (!item) return;
-    setBillingItems((prev) => [
-      ...prev,
-      {
-        id: `lay-${Date.now()}-${Math.random()}`,
-        tipe: 'LAYANAN',
-        ref_id: item.layanan_id,
-        nama: item.nama,
-        qty: 1,
-        harga_satuan: item.harga,
-        subtotal: item.harga
-      }
-    ]);
-    setSelectedLayananId('');
-  };
-
-  const handleAddObatItem = () => {
-    if (!selectedObatId) return;
-    const item = masterObatList.find((o) => o.obat_id === selectedObatId);
-    if (!item) return;
-    const qty = Math.max(1, Number(selectedObatQty) || 1);
-    setBillingItems((prev) => [
-      ...prev,
-      {
-        id: `obt-${Date.now()}-${Math.random()}`,
-        tipe: 'OBAT',
-        ref_id: item.obat_id,
-        nama: item.nama_generik,
-        qty,
-        harga_satuan: item.harga_jual,
-        subtotal: item.harga_jual * qty
-      }
-    ]);
-    setSelectedObatId('');
-    setSelectedObatQty(1);
-  };
-
-  const handleSaveBilling = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanTargetId = billingPatientId.trim();
-    if (!cleanTargetId) {
-      notify('Pilih pasien terlebih dahulu.', 'error');
-      return;
-    }
-    if (!GUID_CLIENT_REGEX.test(cleanTargetId)) {
-      notify('Format ID pasien tidak valid. Silakan pilih ulang pasien dari daftar.', 'error');
-      return;
-    }
-    if (billingItems.length === 0) {
-      notify('Tambahkan minimal 1 layanan atau obat.', 'error');
-      return;
-    }
-
-    const rincian = billingItems
-      .filter((it) => GUID_CLIENT_REGEX.test(String(it.ref_id || '').trim()))
-      .map((it) => ({
-        layanan_id: it.tipe === 'LAYANAN' ? it.ref_id.trim() : null,
-        obat_id: it.tipe === 'OBAT' ? it.ref_id.trim() : null,
-        qty: Math.max(1, Number(it.qty) || 1),
-        harga_satuan: Number(it.harga_satuan) || 0,
-        subtotal: Number(it.subtotal) || 0
-      }));
-
-    if (rincian.length === 0) {
-      notify('Item layanan atau obat yang dipilih memiliki format ID tidak valid.', 'error');
-      return;
-    }
-
-    // Jika pasien sudah memiliki tagihan aktif dengan kunjungan_id valid, gunakan kunjungan_id tersebut
-    const existingUnpaid = tagihanList.find(
-      (t) =>
-        t.status !== 'LUNAS' &&
-        t.pasien_id === cleanTargetId &&
-        typeof t.kunjungan_id === 'string' &&
-        GUID_CLIENT_REGEX.test(t.kunjungan_id)
-    );
-    const endpointRefId = existingUnpaid?.kunjungan_id || cleanTargetId;
-
-    setBillingSubmitting(true);
-    try {
-      await apiClient.post(`/kunjungan/${endpointRefId}/tagihan/detail`, {
-        pasien_id: cleanTargetId,
-        rincian
-      });
-      refreshKeuanganDanTagihan();
-      notify(`Rincian tagihan untuk ${billingPatientNama || 'pasien'} berhasil disimpan.`, 'success');
-      setShowCreateBillingModal(false);
-      setBillingItems([]);
-    } catch (err) {
-      notify(pesanErrorApi(err, 'Gagal menyimpan rincian tagihan.'), 'error');
-    } finally {
-      setBillingSubmitting(false);
-    }
   };
 
   // RME Prescription Medicine helpers
@@ -923,19 +719,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       return acc + Math.max(0, sisa);
     }, 0);
 
-  const filteredTagihanList = tagihanList.filter((t) => {
-    if (tagihanStatusFilter === 'BELUM_LUNAS' && t.status === 'LUNAS') return false;
-    if (tagihanStatusFilter === 'LUNAS' && t.status !== 'LUNAS') return false;
-    if (tagihanSearch.trim()) {
-      const q = tagihanSearch.toLowerCase().trim();
-      const noTag = String(t.no_tagihan || `INV-${String(t.tagihan_id).slice(0, 6)}`).toLowerCase();
-      const nama = String(t.nama_pasien || '').toLowerCase();
-      const rincian = String(t.rincian_item || '').toLowerCase();
-      return noTag.includes(q) || nama.includes(q) || rincian.includes(q);
-    }
-    return true;
-  });
-
 
   const activeUserName =
     localStorage.getItem('bidan_user_nama') ||
@@ -1096,323 +879,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
                 {/* 5. KASIR & TAGIHAN OTOMATIS — SLIM STRIP + LEDGER TABLE + SLIDE-OVER DRAWER */}
                 {adminTab === 'kasir' && (
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                      <div>
-                        <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
-                          Kasir &amp; Tagihan Otomatis
-                        </h2>
-                      </div>
-
-                      <div className="dash-metric-strip">
-                        <span>
-                          <span style={{ color: '#6b7280' }}>Belum Lunas:</span>{' '}
-                          <strong style={{ color: '#b45309' }}>{unpaidCount} Pasien</strong>
-                        </span>
-                        <span className="dash-metric-divider" />
-                        <span>
-                          <span style={{ color: '#6b7280' }}>Piutang:</span>{' '}
-                          <strong style={{ color: '#111827' }}>Rp {totalPiutangBelumLunas.toLocaleString('id-ID')}</strong>
-                        </span>
-                        <span className="dash-metric-divider" />
-                        <span>
-                          <span style={{ color: '#6b7280' }}>Penerimaan Kasir:</span>{' '}
-                          <strong style={{ color: '#047857' }}>Rp {totalInflowKasir.toLocaleString('id-ID')}</strong>
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-                      <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                          {(
-                            [
-                              { key: 'SEMUA', label: `Semua (${tagihanList.length})` },
-                              { key: 'BELUM_LUNAS', label: `Belum Lunas (${unpaidCount})` },
-                              { key: 'LUNAS', label: `Lunas (${tagihanList.filter((t) => t.status === 'LUNAS').length})` }
-                            ] as const
-                          ).map((st) => (
-                            <button
-                              key={st.key}
-                              type="button"
-                              className={`dash-filter-pill ${tagihanStatusFilter === st.key ? 'active' : ''}`}
-                              onClick={() => setTagihanStatusFilter(st.key)}
-                            >
-                              {st.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <input
-                            type="text"
-                            className="dash-input"
-                            placeholder="Cari no. tagihan / nama..."
-                            value={tagihanSearch}
-                            onChange={(e) => setTagihanSearch(e.target.value)}
-                            style={{ width: '210px', padding: '0.38rem 0.65rem', fontSize: '0.78rem' }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleOpenCreateBilling()}
-                            className="btn btn-secondary"
-                            style={{ fontSize: '0.75rem', padding: '0.4rem 0.75rem', borderRadius: '7px' }}
-                          >
-                            Koreksi Manual
-                          </button>
-                          <button
-                            type="button"
-                            onClick={refreshKeuanganDanTagihan}
-                            className="btn btn-secondary"
-                            style={{ fontSize: '0.75rem', padding: '0.4rem 0.75rem', borderRadius: '7px' }}
-                          >
-                            Muat Ulang
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="dash-table-wrap">
-                        <table className="dash-table">
-                          <thead>
-                            <tr>
-                              <th>No. Tagihan</th>
-                              <th>Tanggal</th>
-                              <th>Pasien</th>
-                              <th>Rincian Otomatis (Layanan + Obat)</th>
-                              <th style={{ textAlign: 'right' }}>Total</th>
-                              <th style={{ textAlign: 'right' }}>Dibayar</th>
-                              <th style={{ textAlign: 'right' }}>Sisa</th>
-                              <th>Status</th>
-                              <th style={{ textAlign: 'right' }}>Aksi</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {filteredTagihanList.length === 0 ? (
-                              <tr>
-                                <td colSpan={9} style={{ padding: '2.25rem', textAlign: 'center', color: '#6b7280' }}>
-                                  Belum ada data tagihan pada kategori ini.
-                                </td>
-                              </tr>
-                            ) : (
-                              filteredTagihanList.map((tagihan, idx) => {
-                                const tot = Number(tagihan.total_tagihan !== undefined ? tagihan.total_tagihan : tagihan.total || 0);
-                                const dibayar = Number(tagihan.total_dibayar !== undefined ? tagihan.total_dibayar : tagihan.terbayar || 0);
-                                const sisaNominal = Math.max(0, Number(tagihan.sisa !== undefined ? tagihan.sisa : tot - dibayar));
-                                const noTag = tagihan.no_tagihan || `INV-${String(tagihan.tagihan_id).slice(0, 6).toUpperCase()}`;
-                                return (
-                                  <tr key={tagihan.tagihan_id || idx}>
-                                    <td style={{ fontFamily: 'monospace', fontWeight: 700, color: '#111827', whiteSpace: 'nowrap' }}>{noTag}</td>
-                                    <td style={{ color: '#6b7280', whiteSpace: 'nowrap' }}>
-                                      {tagihan.tgl_terbit ? new Date(tagihan.tgl_terbit).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-'}
-                                    </td>
-                                    <td style={{ fontWeight: 600, color: '#111827' }}>{tagihan.nama_pasien || 'Pasien'}</td>
-                                    <td style={{ color: '#4b5563', maxWidth: '280px', fontSize: '0.78rem' }}>
-                                      {tagihan.rincian_item || 'Layanan Pemeriksaan'}
-                                    </td>
-                                    <td style={{ textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                                      Rp {tot.toLocaleString('id-ID')}
-                                    </td>
-                                    <td style={{ textAlign: 'right', color: '#059669', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                                      Rp {dibayar.toLocaleString('id-ID')}
-                                    </td>
-                                    <td style={{ textAlign: 'right', color: sisaNominal > 0 ? '#dc2626' : '#6b7280', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                                      Rp {sisaNominal.toLocaleString('id-ID')}
-                                    </td>
-                                    <td>
-                                      <span
-                                        style={{
-                                          fontSize: '0.7rem',
-                                          fontWeight: 600,
-                                          padding: '0.18rem 0.5rem',
-                                          borderRadius: '5px',
-                                          whiteSpace: 'nowrap',
-                                          border: `1px solid ${tagihan.status === 'LUNAS' ? '#a7f3d0' : '#fde68a'}`,
-                                          background: tagihan.status === 'LUNAS' ? '#ecfdf5' : '#fffbeb',
-                                          color: tagihan.status === 'LUNAS' ? '#065f46' : '#92400e'
-                                        }}
-                                      >
-                                        {tagihan.status === 'LUNAS' ? 'LUNAS' : 'BELUM LUNAS'}
-                                      </span>
-                                    </td>
-                                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                      {tagihan.status !== 'LUNAS' ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => openKasirDrawer(tagihan)}
-                                          className="btn btn-primary"
-                                          style={{ padding: '0.3rem 0.75rem', fontSize: '0.75rem', borderRadius: '6px' }}
-                                        >
-                                          Lunasi
-                                        </button>
-                                      ) : (
-                                        <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>Terverifikasi</span>
-                                      )}
-                                    </td>
-                                  </tr>
-                                );
-                              })
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* Slide-Over Receipt & Payment Drawer */}
-                    {kasirDrawerTagihan && (() => {
-                      const tot = Number(kasirDrawerTagihan.total_tagihan !== undefined ? kasirDrawerTagihan.total_tagihan : kasirDrawerTagihan.total || 0);
-                      const dibayar = Number(kasirDrawerTagihan.total_dibayar !== undefined ? kasirDrawerTagihan.total_dibayar : kasirDrawerTagihan.terbayar || 0);
-                      const sisaNominal = Math.max(0, Number(kasirDrawerTagihan.sisa !== undefined ? kasirDrawerTagihan.sisa : tot - dibayar));
-                      const noTag = kasirDrawerTagihan.no_tagihan || `INV-${String(kasirDrawerTagihan.tagihan_id).slice(0, 6).toUpperCase()}`;
-
-                      return (
-                        <div className="dash-drawer-backdrop" onClick={closeKasirDrawer}>
-                          <div className="dash-drawer-panel" onClick={(e) => e.stopPropagation()}>
-                            <form onSubmit={handleKasirSubmit} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: '100%', padding: '1.5rem' }}>
-                              <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '1rem', marginBottom: '1rem', borderBottom: '1px solid #e5e7eb' }}>
-                                  <div>
-                                    <div style={{ fontFamily: 'monospace', fontSize: '0.85rem', fontWeight: 700, color: '#111827' }}>
-                                      {noTag}
-                                    </div>
-                                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--color-primary-dark)', marginTop: '0.15rem' }}>
-                                      {kasirDrawerTagihan.nama_pasien || 'Pasien'}
-                                    </div>
-                                    <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '0.1rem' }}>
-                                      Terbit: {kasirDrawerTagihan.tgl_terbit ? new Date(kasirDrawerTagihan.tgl_terbit).toLocaleDateString('id-ID') : '-'}
-                                    </div>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={closeKasirDrawer}
-                                    style={{ width: '30px', height: '30px', borderRadius: '6px', background: '#f3f4f6', color: '#4b5563', fontSize: '1.1rem', lineHeight: 1 }}
-                                    aria-label="Tutup panel pembayaran"
-                                  >
-                                    &times;
-                                  </button>
-                                </div>
-
-                                <div style={{ marginBottom: '1.15rem' }}>
-                                  <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#374151', marginBottom: '0.4rem' }}>
-                                    Rincian Layanan &amp; Obat
-                                  </div>
-                                  <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '0.75rem', fontSize: '0.8rem', color: '#374151' }}>
-                                    {kasirDrawerRincian.length > 0 ? (
-                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                        {kasirDrawerRincian.map((rItem: any, rIdx: number) => {
-                                          const layName = masterLayananList.find((l) => l.layanan_id === rItem.layanan_id)?.nama;
-                                          const obtName = masterObatList.find((o) => o.obat_id === rItem.obat_id)?.nama_generik;
-                                          const itemName = layName || obtName || 'Item Layanan / Obat';
-                                          return (
-                                            <div key={rItem.rincian_id || rIdx} className="tabular-nums" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                                              <span>{itemName} ({rItem.qty || 1}x)</span>
-                                              <span style={{ fontWeight: 600 }}>Rp {Number(rItem.subtotal || 0).toLocaleString('id-ID')}</span>
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                    ) : (
-                                      <div>{kasirDrawerTagihan.rincian_item || 'Layanan Pemeriksaan'}</div>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="tabular-nums" style={{ borderTop: '1px solid #f3f4f6', borderBottom: '1px solid #e5e7eb', padding: '0.75rem 0', marginBottom: '1.15rem', fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#6b7280' }}>
-                                    <span>Total Tagihan</span>
-                                    <span>Rp {tot.toLocaleString('id-ID')}</span>
-                                  </div>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#059669' }}>
-                                    <span>Sudah Dibayar</span>
-                                    <span>Rp {dibayar.toLocaleString('id-ID')}</span>
-                                  </div>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#111827', fontSize: '0.9rem', paddingTop: '0.25rem' }}>
-                                    <span>Sisa Pelunasan</span>
-                                    <span>Rp {sisaNominal.toLocaleString('id-ID')}</span>
-                                  </div>
-                                </div>
-
-                                <div style={{ marginBottom: '0.85rem' }}>
-                                  <label className="dash-label">Metode Pembayaran</label>
-                                  <select
-                                    className="dash-select"
-                                    value={kasirForm.metode}
-                                    onChange={(e) => {
-                                      const nextMetode = e.target.value as 'TUNAI' | 'QRIS' | 'TRANSFER' | 'BPJS';
-                                      if (nextMetode === 'BPJS') {
-                                        const klaimPenuh = sisaNominal > 0 ? sisaNominal : tot > 0 ? tot : Number(kasirForm.jumlah) || 50000;
-                                        setKasirForm({
-                                          ...kasirForm,
-                                          metode: 'BPJS',
-                                          jenis: 'PELUNASAN',
-                                          jumlah: String(klaimPenuh)
-                                        });
-                                      } else {
-                                        setKasirForm({ ...kasirForm, metode: nextMetode });
-                                      }
-                                    }}
-                                  >
-                                    <option value="TUNAI">Tunai (Cash)</option>
-                                    <option value="QRIS">QRIS</option>
-                                    <option value="TRANSFER">Transfer Bank</option>
-                                    <option value="BPJS">Penjamin BPJS (Klaim Penuh)</option>
-                                  </select>
-                                  {kasirForm.metode === 'BPJS' && (
-                                    <div style={{ marginTop: '0.45rem', padding: '0.5rem 0.65rem', borderRadius: '6px', background: '#f5f3ff', border: '1px solid #ddd6fe', fontSize: '0.75rem', color: '#4c1d95', lineHeight: 1.45 }}>
-                                      Seluruh rincian layanan &amp; obat pada tagihan ini diklaim penuh melalui Penjamin BPJS Kesehatan.
-                                    </div>
-                                  )}
-                                </div>
-
-                                <div style={{ marginBottom: '0.85rem' }}>
-                                  <label className="dash-label">Jenis Transaksi</label>
-                                  <select
-                                    className="dash-select"
-                                    value={kasirForm.jenis}
-                                    onChange={(e) => setKasirForm({ ...kasirForm, jenis: e.target.value as any })}
-                                  >
-                                    <option value="PELUNASAN">Pelunasan</option>
-                                    <option value="CICILAN">Cicilan / Bertahap</option>
-                                    <option value="UANG_MUKA">Uang Muka</option>
-                                  </select>
-                                </div>
-
-                                <div style={{ marginBottom: '1.25rem' }}>
-                                  <label className="dash-label">Nominal Dibayar (Rp)</label>
-                                  <input
-                                    type="number"
-                                    min="1"
-                                    required
-                                    className="dash-input tabular-nums"
-                                    value={kasirForm.jumlah}
-                                    onChange={(e) => setKasirForm({ ...kasirForm, jumlah: e.target.value })}
-                                  />
-                                </div>
-                              </div>
-
-                              <div style={{ display: 'flex', gap: '0.5rem', paddingTop: '1rem', borderTop: '1px solid #e5e7eb' }}>
-                                <button
-                                  type="button"
-                                  onClick={closeKasirDrawer}
-                                  className="btn btn-secondary"
-                                  style={{ flex: '0 0 auto', padding: '0.65rem 1rem', fontSize: '0.825rem' }}
-                                >
-                                  Batal
-                                </button>
-                                <button
-                                  type="submit"
-                                  disabled={kasirSubmitting}
-                                  className="btn btn-primary"
-                                  style={{ flex: 1, padding: '0.65rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}
-                                >
-                                  {kasirSubmitting ? 'Memproses...' : 'Konfirmasi Lunas'}
-                                </button>
-                              </div>
-                            </form>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
+                  <KasirView notify={notify} onOpenCreateBilling={handleOpenCreateBilling} masterLayananList={masterLayananList} masterObatList={masterObatList} />
                 )}
 
                 {/* 6. REKAPITULASI KEUANGAN (MURNI DATA DB TANPA KOLOM TERSINKRONISASI DB & TANPA HARGA/MARGIN FIKTIF) */}
@@ -2477,149 +1944,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       {/* Modal: Catat Mutasi Stok */}
 
       {/* Modal: Koreksi / Tagihan Manual (Opsional di Kasir) */}
-      {showCreateBillingModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div className="dash-card" style={{ maxWidth: '600px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
-              <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Koreksi / Tambah Tagihan Manual</h3>
-                <p style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                  Gunakan bila ada penyesuaian item layanan atau obat tambahan di luar tagihan otomatis.
-                </p>
-              </div>
-              <button type="button" onClick={() => setShowCreateBillingModal(false)} style={{ fontSize: '1.25rem', color: '#64748b' }}>&times;</button>
-            </div>
-
-            <form onSubmit={handleSaveBilling}>
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="dash-label">Pilih Pasien *</label>
-                <select
-                  required
-                  className="dash-select"
-                  value={billingPatientId}
-                  onChange={(e) => {
-                    const pid = e.target.value;
-                    setBillingPatientId(pid);
-                    const pMatch = registeredPatients.find((p) => p.pasien_id === pid);
-                    const qMatch = queueList.find((q) => q.pasien_id === pid);
-                    setBillingPatientNama(qMatch?.nama || pMatch?.nama || 'Pasien');
-                  }}
-                >
-                  <option value="">-- Pilih Pasien --</option>
-                  {registeredPatients
-                    .filter((p) => GUID_CLIENT_REGEX.test(String(p.pasien_id || '').trim()))
-                    .map((p) => (
-                      <option key={p.pasien_id} value={p.pasien_id}>
-                        {p.nama} (RM: {p.no_rm} | NIK: {p.nik})
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div style={{ marginBottom: '0.85rem' }}>
-                <label className="dash-label">Tambah Layanan Medis</label>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <select
-                    className="dash-select"
-                    style={{ flex: '1 1 200px' }}
-                    value={selectedLayananId}
-                    onChange={(e) => setSelectedLayananId(e.target.value)}
-                  >
-                    <option value="">-- Pilih Layanan --</option>
-                    {masterLayananList.map((l) => (
-                      <option key={l.layanan_id} value={l.layanan_id}>
-                        {l.nama} — Rp {Number(l.harga).toLocaleString('id-ID')}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="button" onClick={handleAddLayananItem} disabled={!selectedLayananId} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.5rem 0.9rem' }}>
-                    + Tambah
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '1rem' }}>
-                <label className="dash-label">Tambah Obat / Alkes</label>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <select
-                    className="dash-select"
-                    style={{ flex: '1 1 200px' }}
-                    value={selectedObatId}
-                    onChange={(e) => setSelectedObatId(e.target.value)}
-                  >
-                    <option value="">-- Pilih Obat --</option>
-                    {masterObatList.map((o) => (
-                      <option key={o.obat_id} value={o.obat_id}>
-                        {o.nama_generik} — Rp {Number(o.harga_jual).toLocaleString('id-ID')}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    min="1"
-                    className="dash-input"
-                    style={{ width: '80px' }}
-                    value={selectedObatQty}
-                    onChange={(e) => setSelectedObatQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  />
-                  <button type="button" onClick={handleAddObatItem} disabled={!selectedObatId} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.5rem 0.9rem' }}>
-                    + Tambah
-                  </button>
-                </div>
-              </div>
-
-              {billingItems.length > 0 && (
-                <div className="dash-table-wrap" style={{ marginBottom: '1rem', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-                  <table className="dash-table">
-                    <thead>
-                      <tr>
-                        <th>Item</th>
-                        <th>Qty</th>
-                        <th style={{ textAlign: 'right' }}>Subtotal</th>
-                        <th style={{ textAlign: 'center' }}>Hapus</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {billingItems.map((it) => (
-                        <tr key={it.id}>
-                          <td style={{ fontWeight: 600 }}>{it.nama}</td>
-                          <td>{it.qty}</td>
-                          <td style={{ textAlign: 'right', fontWeight: 700 }}>Rp {it.subtotal.toLocaleString('id-ID')}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              onClick={() => setBillingItems((prev) => prev.filter((x) => x.id !== it.id))}
-                              style={{ color: '#dc2626', fontWeight: 700 }}
-                            >
-                              &times;
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1rem', background: '#f8fafc', borderRadius: '8px', marginBottom: '1rem' }}>
-                <span style={{ fontWeight: 700, fontSize: '0.875rem' }}>Total Tambahan</span>
-                <span style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--color-primary-dark)' }}>
-                  Rp {billingItems.reduce((acc, it) => acc + it.subtotal, 0).toLocaleString('id-ID')}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                <button type="button" onClick={() => setShowCreateBillingModal(false)} className="btn btn-secondary" disabled={billingSubmitting}>
-                  Batal
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={billingSubmitting || billingItems.length === 0}>
-                  {billingSubmitting ? 'Menyimpan...' : 'Simpan Tagihan'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <BillingManualModal
+        open={showCreateBillingModal}
+        patientId={billingPatientId}
+        patientNama={billingPatientNama}
+        masterLayananList={masterLayananList}
+        masterObatList={masterObatList}
+        patients={registeredPatients}
+        onClose={() => setShowCreateBillingModal(false)}
+        onSaved={refreshKeuanganDanTagihan}
+        notify={notify}
+      />
 
 
     </div>

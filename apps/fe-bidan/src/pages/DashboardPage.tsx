@@ -14,11 +14,13 @@ import { SesiView } from '../components/dashboard/admin/SesiView';
 import { StokView } from '../components/dashboard/admin/StokView';
 import { PendaftaranView } from '../components/dashboard/admin/PendaftaranView';
 import { KasirView } from '../components/dashboard/admin/KasirView';
+import { KeuanganView } from '../components/dashboard/admin/KeuanganView';
 import { BillingManualModal } from '../components/dashboard/admin/BillingManualModal';
 import { PatientTicketView } from '../components/dashboard/PatientTicketView';
 import { PatientLocationView } from '../components/dashboard/PatientLocationView';
 import { RmeRiwayatView } from '../components/dashboard/bidan/RmeRiwayatView';
 import { RmeInputView } from '../components/dashboard/bidan/RmeInputView';
+import { mapReservasiRows } from '../components/dashboard/helpers';
 import type { RmeHandoff, RmeSavedRow } from '../components/dashboard/helpers';
 import { DashboardSidebar } from '../components/dashboard/DashboardSidebar';
 import { DashboardTopbar } from '../components/dashboard/DashboardTopbar';
@@ -52,7 +54,6 @@ interface MasterLayananRow {
   jumlah_tindakan: number;
   total_realisasi: number;
 }
-
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHome, initialRole }) => {
   const authenticatedRole =
@@ -98,19 +99,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     email?: string;
   }>>([]);
 
-
   // Walk-In Loket & Modal Tambah Pasien Baru State
 
-
   // Kasir & Keuangan State
-  const [tagihanList, setTagihanList] = useState<any[]>([]);
-  const [rekapMetode, setRekapMetode] = useState<any[]>([]);
 
   // Optional Manual Adjustment Modal in Kasir
   const [showCreateBillingModal, setShowCreateBillingModal] = useState<boolean>(false);
   const [billingPatientId, setBillingPatientId] = useState<string>('');
   const [billingPatientNama, setBillingPatientNama] = useState<string>('');
-
 
   // Notifikasi Email State
 
@@ -121,29 +117,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   const [showPatientReservationModal, setShowPatientReservationModal] = useState<boolean>(false);
 
   // Fetch helpers
-  const mapReservasiRows = (rows: any[]) =>
-    rows.map((r: any, idx: number) => {
-      const jMulai = r.jam_mulai ? String(r.jam_mulai).slice(0, 5) : '08:00';
-      const jSelesai = r.jam_selesai ? String(r.jam_selesai).slice(0, 5) : '12:00';
-      return {
-        reservasi_id: String(r.reservasi_id || '').trim(),
-        pasien_id: String(r.pasien_id || '').trim(),
-        layanan_id: String(r.layanan_id || '').trim(),
-        no_rm: String(r.no_rm || '').trim(),
-        nik: String(r.nik_pasien || r.nik || '').trim(),
-        jenis_kelamin: String(r.jenis_kelamin || '').trim().toUpperCase().startsWith('L') ? 'L' : 'P',
-        tgl_lahir: r.tgl_lahir ? String(r.tgl_lahir).split('T')[0] : '',
-        no_telepon: String(r.no_telepon || '').trim(),
-        alamat: String(r.alamat || '').trim(),
-        tanggal: r.tanggal ? String(r.tanggal).split('T')[0] : '',
-        no: r.nomor_antrean ? `A-${String(r.nomor_antrean).padStart(3, '0')}` : `A-${String(idx + 1).padStart(3, '0')}`,
-        nama: String(r.nama_pasien || 'Pasien').trim(),
-        layanan: String(r.nama_layanan || 'Pemeriksaan Kebidanan').replace(/Dokter\s+Umum/gi, 'Pemeriksaan Umum'),
-        sesi: `${jMulai} - ${jSelesai} WIB`,
-        jam: r.estimasi_jam ? `${String(r.estimasi_jam).slice(0, 5)} WIB` : `${jMulai} - ${jSelesai} WIB`,
-        status: r.status === 'SELESAI' ? 'SELESAI' : r.status === 'DIPANGGIL' ? 'DIPANGGIL' : 'MENUNGGU'
-      };
-    });
 
   const refreshReservasi = () => {
     apiClient
@@ -196,32 +169,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   const isKasirRole = authenticatedRole === 'ADMIN_LOKAL' || authenticatedRole === 'SUPERADMIN';
   const isStaffInternalRole = authenticatedRole !== 'PASIEN';
 
-  const refreshKeuanganDanTagihan = () => {
-    if (isKasirRole) {
-      apiClient
-        .post('/tagihan/list', { limit: 100 })
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            setTagihanList(res.data.data);
-          }
-        })
-        .catch(() => {});
-    }
-
-    if (isStaffInternalRole) {
-      apiClient
-        .post('/keuangan/rekap/list', {})
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            setRekapMetode(res.data.data);
-          }
-        })
-        .catch(() => {});
-
-      refreshHargaDanLayanan();
-    }
-  };
-
   useEffect(() => {
     if (isStaffInternalRole) {
       refreshHargaDanLayanan();
@@ -249,31 +196,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       .catch(() => {});
 
     if (isStaffInternalRole) {
-      apiClient
-        .post('/keuangan/rekap/list', {})
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            setRekapMetode(res.data.data);
-          }
-        })
-        .catch(() => {});
     }
 
     if (isKasirRole) {
-      apiClient
-        .post('/tagihan/list', { limit: 100 })
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            setTagihanList(res.data.data);
-          }
-        })
-        .catch(() => {});
     }
-
 
     if (isStaffInternalRole) {
       refreshReservasi();
-
 
       apiClient
         .post('/pasien/identitas/list', { limit: 200 })
@@ -295,7 +224,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     }
 
   }, []);
-
 
   // Handoff tunggal admin -> workspace RME
   const openRme = (patient: any) => {
@@ -350,36 +278,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registeredPatients]);
 
-  // Human-readable audit description
-
-
-  // Optional Manual Adjustment Modal Handlers
   const handleOpenCreateBilling = (patientId?: string, patientNama?: string) => {
     setBillingPatientId(patientId || '');
     setBillingPatientNama(patientNama || '');
     setShowCreateBillingModal(true);
   };
-
-  // RME Prescription Medicine helpers
-
-  // Computed Data
-
-  const unpaidCount = tagihanList.filter((t) => t.status !== 'LUNAS').length;
-  const totalInflowKasir = rekapMetode.reduce((acc, item) => acc + (Number(item.total) || 0), 0);
-  const totalTransaksiKasir = rekapMetode.reduce((acc, item) => acc + (Number(item.jumlah_transaksi) || 0), 0);
-  const totalNilaiTagihan = tagihanList.reduce(
-    (acc, t) => acc + Number(t.total_tagihan !== undefined ? t.total_tagihan : t.total || 0),
-    0
-  );
-  const totalPiutangBelumLunas = tagihanList
-    .filter((t) => t.status !== 'LUNAS')
-    .reduce((acc, t) => {
-      const tot = Number(t.total_tagihan !== undefined ? t.total_tagihan : t.total || 0);
-      const dibayar = Number(t.total_dibayar !== undefined ? t.total_dibayar : t.terbayar || 0);
-      const sisa = Number(t.sisa !== undefined ? t.sisa : tot - dibayar);
-      return acc + Math.max(0, sisa);
-    }, 0);
-
 
   const activeUserName =
     localStorage.getItem('bidan_user_nama') ||
@@ -426,9 +329,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
   const selectAdminMenu = (tab: AdminTab) => {
     setAdminTab(tab);
-    if (tab === 'kasir' || tab === 'keuangan') {
-      refreshKeuanganDanTagihan();
-    } else if (tab === 'antrean') {
+    if (tab === 'antrean') {
       refreshReservasi();
     }
     setSidebarOpen(false);
@@ -545,159 +446,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
                 {/* 6. REKAPITULASI KEUANGAN (MURNI DATA DB TANPA KOLOM TERSINKRONISASI DB & TANPA HARGA/MARGIN FIKTIF) */}
                 {adminTab === 'keuangan' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    <RekapPendapatanView
-                      readOnly={false}
-                      onNavigateKasir={() => selectAdminMenu('kasir')}
-                    />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                      <div>
-                        <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
-                          Rekapitulasi Penerimaan &amp; Layanan
-                        </h3>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={refreshKeuanganDanTagihan}
-                        className="btn btn-secondary"
-                        style={{ fontSize: '0.78rem', padding: '0.45rem 0.85rem' }}
-                      >
-                        Muat Ulang Data
-                      </button>
-                    </div>
-
-                    <div className="dash-grid-4">
-                      <div className="dash-card">
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Total Penerimaan Kasir</div>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#16a34a', marginTop: '0.25rem' }}>
-                          Rp {totalInflowKasir.toLocaleString('id-ID')}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>Pembayaran diterima</div>
-                      </div>
-                      <div className="dash-card">
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Total Belum Lunas (Piutang)</div>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#d97706', marginTop: '0.25rem' }}>
-                          Rp {totalPiutangBelumLunas.toLocaleString('id-ID')}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>{unpaidCount} Tagihan menunggu</div>
-                      </div>
-                      <div className="dash-card">
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Total Nilai Tagihan</div>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', marginTop: '0.25rem' }}>
-                          Rp {totalNilaiTagihan.toLocaleString('id-ID')}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>{tagihanList.length} Berkas tagihan</div>
-                      </div>
-                      <div className="dash-card">
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Frekuensi Pembayaran</div>
-                        <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-primary-dark)', marginTop: '0.25rem' }}>
-                          {totalTransaksiKasir} Transaksi
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>Seluruh metode bayar</div>
-                      </div>
-                    </div>
-
-                    {/* Tabel 1: Penerimaan Kasir per Metode Pembayaran (4 Kolom Bersih) */}
-                    <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-                      <div style={{ padding: '1.15rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
-                        <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
-                          Rekapitulasi Penerimaan Kasir per Metode Pembayaran
-                        </h4>
-                      </div>
-                      <div className="dash-table-wrap">
-                        <table className="dash-table">
-                          <thead>
-                            <tr>
-                              <th>Tanggal</th>
-                              <th>Metode Pembayaran</th>
-                              <th>Jumlah Transaksi</th>
-                              <th style={{ textAlign: 'right' }}>Total Penerimaan</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {rekapMetode.length === 0 ? (
-                              <tr>
-                                <td colSpan={4} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-                                  Belum ada riwayat transaksi pembayaran kasir.
-                                </td>
-                              </tr>
-                            ) : (
-                              rekapMetode.map((item, idx) => (
-                                <tr key={idx}>
-                                  <td style={{ fontWeight: 600 }}>
-                                    {item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-'}
-                                  </td>
-                                  <td style={{ fontWeight: 600, color: 'var(--color-primary-dark)' }}>
-                                    {item.metode === 'BPJS'
-                                      ? 'Penjamin BPJS'
-                                      : item.metode === 'QRIS'
-                                      ? 'QRIS'
-                                      : item.metode === 'TRANSFER'
-                                      ? 'Transfer Bank'
-                                      : 'Tunai (Cash)'}
-                                  </td>
-                                  <td>{item.jumlah_transaksi || 1} Transaksi</td>
-                                  <td style={{ textAlign: 'right', fontWeight: 700, color: '#16a34a' }}>
-                                    Rp {(Number(item.total) || 0).toLocaleString('id-ID')}
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* Tabel 2: Daftar Layanan Medis & Realisasi Tagihan Riil */}
-                    <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-                      <div style={{ padding: '1.15rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
-                        <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
-                          Daftar Layanan Medis &amp; Realisasi Tagihan
-                        </h4>
-                        {/* <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.15rem' }}>
-                          Menampilkan tarif resmi setiap layanan medis beserta jumlah tindakan yang benar-benar tercatat pada tagihan pasien.
-                        </p> */}
-                      </div>
-                      <div className="dash-table-wrap">
-                        <table className="dash-table">
-                          <thead>
-                            <tr>
-                              <th>Kode</th>
-                              <th>Nama Layanan Medis</th>
-                              <th>Kategori</th>
-                              <th>Tarif Layanan</th>
-                              <th>Jumlah Tindakan</th>
-                              <th style={{ textAlign: 'right' }}>Total Tagihan Tercatat</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {masterLayananList.length === 0 ? (
-                              <tr>
-                                <td colSpan={6} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-                                  Belum ada data layanan medis.
-                                </td>
-                              </tr>
-                            ) : (
-                              masterLayananList.map((lay, idx) => (
-                                <tr key={lay.layanan_id || idx}>
-                                  <td style={{ fontFamily: 'monospace', color: '#64748b' }}>{lay.kode}</td>
-                                  <td style={{ fontWeight: 600 }}>{lay.nama}</td>
-                                  <td style={{ color: '#475569' }}>{lay.kategori}</td>
-                                  <td style={{ fontWeight: 600 }}>
-                                    {lay.harga > 0 ? `Rp ${lay.harga.toLocaleString('id-ID')}` : 'Rp 0'}
-                                  </td>
-                                  <td>{lay.jumlah_tindakan} Tindakan</td>
-                                  <td style={{ textAlign: 'right', fontWeight: 700, color: lay.total_realisasi > 0 ? '#16a34a' : '#64748b' }}>
-                                    Rp {lay.total_realisasi.toLocaleString('id-ID')}
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
+                  <KeuanganView
+                    notify={notify}
+                    onNavigateKasir={() => selectAdminMenu('kasir')}
+                    masterLayananList={masterLayananList}
+                  />
                 )}
 
                 {/* 7. INVENTARIS OBAT & ALKES */}
@@ -798,7 +551,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                 onClose={() => {
                   setShowPatientReservationModal(false);
                   refreshReservasi();
-                  refreshKeuanganDanTagihan();
                 }}
               />
             </div>
@@ -810,14 +562,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
           MODALS
           ========================================================================= */}
 
-      {/* Modal: Penyesuaian Harga Obat */}
-
-      {/* Modal: Tambah Pasien Baru (Master Data Pasien) */}
-
-      {/* Modal: Tambah Item Inventaris (Obat / Alkes Baru) */}
-
-      {/* Modal: Catat Mutasi Stok */}
-
       {/* Modal: Koreksi / Tagihan Manual (Opsional di Kasir) */}
       <BillingManualModal
         open={showCreateBillingModal}
@@ -827,10 +571,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
         masterObatList={masterObatList}
         patients={registeredPatients}
         onClose={() => setShowCreateBillingModal(false)}
-        onSaved={refreshKeuanganDanTagihan}
+        onSaved={() => notify('Tagihan manual tersimpan.', 'success')}
         notify={notify}
       />
-
 
     </div>
   );

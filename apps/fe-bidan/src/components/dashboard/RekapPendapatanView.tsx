@@ -149,9 +149,6 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
               </span>
             )}
           </div>
-          <p style={{ fontSize: '0.825rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-            Total pendapatan dan rincian penerimaan per jalur pembayaran (MANDIRI, BPJS, ASURANSI) dari transaksi berstatus lunas.
-          </p>
         </div>
 
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -183,7 +180,7 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
           <div>
             <label className="dash-label">Jenis Periode</label>
             <select
-              className="dash-select"
+              className="dash-select appearance-none"
               value={jenisPeriode}
               onChange={(e) => handleModeChange(e.target.value as 'HARIAN' | 'BULANAN' | 'KUSTOM')}
             >
@@ -212,7 +209,10 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
 
           {jenisPeriode === 'BULANAN' && (
             <div>
-              <label className="dash-label">Bulan ({formatTanggalUI(dari)} &ndash; {formatTanggalUI(sampai)})</label>
+              <label className="dash-label">
+                  <span>Bulan</span>
+                  <span style={{ marginLeft: '4px' }}>({formatTanggalUI(dari)} &ndash; {formatTanggalUI(sampai)})</span>
+              </label>
               <input
                 type="month"
                 className="dash-input tabular-nums"
@@ -233,7 +233,10 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
           {jenisPeriode === 'KUSTOM' && (
             <>
               <div>
-                <label className="dash-label">Tanggal Awal ({formatTanggalUI(dari)})</label>
+                <label className="dash-label">
+                <span>Tanggal Awal</span>
+                <span style={{ marginLeft: '4px' }}>({formatTanggalUI(dari)})</span>
+              </label>
                 <input
                   type="date"
                   className="dash-input tabular-nums"
@@ -323,7 +326,7 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
                 {formatRupiahUI(data.total_pendapatan)}
               </div>
               <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                {data.total_transaksi} pembayaran ({data.periode.dari_tampil} &ndash; {data.periode.sampai_tampil})
+                {data.total_transaksi} Pembayaran
               </div>
             </div>
 
@@ -334,7 +337,7 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
                   {formatRupiahUI(j.total_pendapatan)}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                  {j.jumlah_transaksi} transaksi ({j.jumlah_tagihan} tagihan)
+                  {j.jumlah_transaksi} Transaksi ({j.jumlah_tagihan} Tagihan)
                 </div>
               </div>
             ))}

@@ -94,9 +94,6 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
         <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Daftar &amp; Riwayat Harga Obat</h3>
-            <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              Tarif harga jual obat yang otomatis digunakan pada perhitungan tagihan pasien.
-            </p>
           </div>
           <button
             type="button"

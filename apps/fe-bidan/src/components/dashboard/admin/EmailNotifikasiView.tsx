@@ -55,7 +55,7 @@ export const EmailNotifikasiView: React.FC<EmailNotifikasiViewProps> = ({ notify
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <div className="dash-grid-3">
+        <div className="dash-grid-2">
           <div className="dash-card">
             <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Email Terkirim</div>
             <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#16a34a', marginTop: '0.25rem' }}>
@@ -68,12 +68,6 @@ export const EmailNotifikasiView: React.FC<EmailNotifikasiViewProps> = ({ notify
               {emailLogs.filter((e) => e.status === 'MENUNGGU').length} Pesan
             </div>
           </div>
-          <div className="dash-card">
-            <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Status Layanan Email</div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--color-primary-dark)', marginTop: '0.35rem' }}>
-              Aktif (SMTP)
-            </div>
-          </div>
         </div>
 
         <div className="dash-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
@@ -81,9 +75,6 @@ export const EmailNotifikasiView: React.FC<EmailNotifikasiViewProps> = ({ notify
             <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0f172a' }}>
               Template Pesan Email Resmi Klinik
             </h3>
-            <p style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.15rem' }}>
-              Tampilan email HTML resmi yang dikirimkan otomatis untuk Kode Verifikasi (OTP) dan Pengingat Jadwal Kunjungan (H-1).
-            </p>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button

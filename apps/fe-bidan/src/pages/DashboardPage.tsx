@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { apiClient, session } from '../api/client';
 import { pesanErrorApi } from '../api/errors';
-import { KLINIK_INFO } from '../constants/klinik';
 import {  } from '../api/types';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ReservationModal } from '../components/ReservationModal';
@@ -13,6 +12,10 @@ import { SuperadminAuditView } from '../components/dashboard/SuperadminAuditView
 import { DataPasienView } from '../components/dashboard/admin/DataPasienView';
 import { RiwayatHargaView } from '../components/dashboard/admin/RiwayatHargaView';
 import { EmailNotifikasiView } from '../components/dashboard/admin/EmailNotifikasiView';
+import { PatientTicketView } from '../components/dashboard/PatientTicketView';
+import { PatientLocationView } from '../components/dashboard/PatientLocationView';
+import { RmeRiwayatView } from '../components/dashboard/bidan/RmeRiwayatView';
+import type { RmeSavedRow } from '../components/dashboard/helpers';
 import { DashboardSidebar } from '../components/dashboard/DashboardSidebar';
 import { DashboardTopbar } from '../components/dashboard/DashboardTopbar';
 
@@ -240,22 +243,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     catatan_edukasi: '',
     tgl_kontrol_ulang: ''
   });
-  const [rmeSearchTerm, setRmeSearchTerm] = useState<string>('');
-  const [rmeCurrentPage, setRmeCurrentPage] = useState<number>(1);
-  const [rmeSavedList, setRmeSavedList] = useState<Array<{
-    id: string;
-    kunjungan_id?: string;
-    pasien_id?: string;
-    sudah_dikoreksi?: boolean;
-    waktu: string;
-    pasien_nama: string;
-    nik: string;
-    no_rm: string;
-    diagnosa: string;
-    tindakan: string;
-    tekanan_darah: string;
-    djj: string;
-  }>>([]);
+  const [rmeHistoryRefresh, setRmeHistoryRefresh] = useState<number>(0);
 
   // Pasien Portal State
   const [showPatientReservationModal, setShowPatientReservationModal] = useState<boolean>(false);
@@ -447,29 +435,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     if (isStaffInternalRole) {
       refreshReservasi();
 
-      apiClient
-        .post('/klinis/rme/list', { limit: 100 })
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-            setRmeSavedList(
-              res.data.data.map((item: any) => ({
-                id: String(item.no_dokumen || item.id || `RME-${item.pemeriksaan_id || '001'}`),
-                kunjungan_id: item.kunjungan_id ? String(item.kunjungan_id) : undefined,
-                pasien_id: item.pasien_id ? String(item.pasien_id) : undefined,
-                sudah_dikoreksi: Boolean(item.sudah_dikoreksi),
-                waktu: item.waktu ? new Date(item.waktu).toLocaleString('id-ID') : '-',
-                pasien_nama: String(item.pasien_nama || 'Pasien'),
-                nik: String(item.nik || '-'),
-                no_rm: String(item.no_rm || '-'),
-                diagnosa: String(item.diagnosa || item.asesmen || '-'),
-                tindakan: String(item.tindakan || item.rencana || '-'),
-                tekanan_darah: String(item.tekanan_darah || '-'),
-                djj: String(item.djj || '-')
-              }))
-            );
-          }
-        })
-        .catch(() => {});
 
       apiClient
         .post('/inventaris/list', {})
@@ -594,26 +559,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
         // ignore history error
       }
       // Refresh RME history list when entering Bidan RME workspace from Admin
-      apiClient
-        .post('/klinis/rme/list', { limit: 100 })
-        .then((res) => {
-          if (res.data?.data && Array.isArray(res.data.data)) {
-            setRmeSavedList(
-              res.data.data.map((item: any) => ({
-                id: String(item.no_dokumen || item.id || `RME-${item.pemeriksaan_id || '001'}`),
-                waktu: item.waktu ? new Date(item.waktu).toLocaleString('id-ID') : '-',
-                pasien_nama: String(item.pasien_nama || 'Pasien'),
-                nik: String(item.nik || '-').trim(),
-                no_rm: String(item.no_rm || '-').trim(),
-                diagnosa: String(item.diagnosa || item.asesmen || '-'),
-                tindakan: String(item.tindakan || item.rencana || '-'),
-                tekanan_darah: String(item.tekanan_darah || '-'),
-                djj: String(item.djj || '-')
-              }))
-            );
-          }
-        })
-        .catch(() => {});
 
       notify(
         `Membuka pemeriksaan RME: ${resolved.nama}${resolved.no_rm ? ` (RM: ${resolved.no_rm})` : ''}.`,
@@ -624,6 +569,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
   // Handoff tunggal admin -> workspace RME
   const openRme = (patient: any) => selectPatientForRme(patient, true);
+
+  // Handoff riwayat RME -> form koreksi
+  const startKoreksi = (item: RmeSavedRow) => {
+    selectPatientForRme(
+      { pasien_id: item.pasien_id || '', nama: item.pasien_nama, nik: item.nik, no_rm: item.no_rm },
+      false
+    );
+    setRmeKoreksiDariId(item.kunjungan_id || null);
+    setRmeKoreksiLabel(item.id);
+    setRmeForm((prev) => ({
+      ...prev,
+      diagnosa: item.diagnosa !== '-' ? item.diagnosa : '',
+      tindakan_resep: item.tindakan !== '-' ? item.tindakan : ''
+    }));
+    setRmeTab('input');
+  };
 
   // Sinkronkan dan lengkapi otomatis data pasien terpilih begitu master pasien / antrean selesai dimuat
   useEffect(() => {
@@ -1139,8 +1100,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
     setIsSavingRme(true);
     const pasienNama = activePatient.nama;
-    const pasienNik = activePatient.nik;
-    const pasienRm = activePatient.no_rm || '-';
     const validLayananId =
       rmeLayananId && GUID_CLIENT_REGEX.test(rmeLayananId.trim()) ? rmeLayananId.trim() : undefined;
     const validDiagnosaId =
@@ -1186,25 +1145,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
           }))
       });
 
-      const rmeRes = await apiClient.post('/klinis/rme/list', { limit: 100 });
-      if (rmeRes.data?.data && Array.isArray(rmeRes.data.data)) {
-        setRmeSavedList(
-          rmeRes.data.data.map((item: any) => ({
-            id: String(item.no_dokumen || item.id || `RME-${item.pemeriksaan_id || '001'}`),
-            kunjungan_id: item.kunjungan_id ? String(item.kunjungan_id) : undefined,
-            pasien_id: item.pasien_id ? String(item.pasien_id) : undefined,
-            sudah_dikoreksi: Boolean(item.sudah_dikoreksi),
-            waktu: item.waktu ? new Date(item.waktu).toLocaleString('id-ID') : new Date().toLocaleString('id-ID'),
-            pasien_nama: String(item.pasien_nama || pasienNama),
-            nik: String(item.nik || pasienNik),
-            no_rm: String(item.no_rm || pasienRm),
-            diagnosa: String(item.diagnosa || item.asesmen || rmeForm.diagnosa),
-            tindakan: String(item.tindakan || item.rencana || combinedPlan),
-            tekanan_darah: String(item.tekanan_darah || `${sistolik}/${diastolik} mmHg`),
-            djj: item.djj ? String(item.djj) : rmeForm.djj ? `${rmeForm.djj} dpm` : '-'
-          }))
-        );
-      }
+      setRmeHistoryRefresh((v) => v + 1);
 
       refreshReservasi();
       refreshKeuanganDanTagihan();
@@ -2070,9 +2011,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                         <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
                           Kasir &amp; Tagihan Otomatis
                         </h2>
-                        <p style={{ fontSize: '0.78rem', color: '#6b7280' }}>
-                          Tagihan ditarik otomatis dari layanan pendaftaran dan obat RME Bidan. Klik &ldquo;Lunasi&rdquo; untuk mencatat pembayaran.
-                        </p>
                       </div>
 
                       <div className="dash-metric-strip">
@@ -2398,9 +2336,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                         <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
                           Rekapitulasi Penerimaan &amp; Layanan
                         </h3>
-                        <p style={{ fontSize: '0.825rem', color: '#64748b' }}>
-                          Ringkasan transaksi pembayaran kasir dan realisasi pemakaian layanan medis.
-                        </p>
                       </div>
                       <button
                         type="button"
@@ -2425,14 +2360,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                         <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#d97706', marginTop: '0.25rem' }}>
                           Rp {totalPiutangBelumLunas.toLocaleString('id-ID')}
                         </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>{unpaidCount} tagihan menunggu</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>{unpaidCount} Tagihan menunggu</div>
                       </div>
                       <div className="dash-card">
                         <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Total Nilai Tagihan</div>
                         <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', marginTop: '0.25rem' }}>
                           Rp {totalNilaiTagihan.toLocaleString('id-ID')}
                         </div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>{tagihanList.length} berkas tagihan</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>{tagihanList.length} Berkas tagihan</div>
                       </div>
                       <div className="dash-card">
                         <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Frekuensi Pembayaran</div>
@@ -2500,9 +2435,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                         <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
                           Daftar Layanan Medis &amp; Realisasi Tagihan
                         </h4>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.15rem' }}>
+                        {/* <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.15rem' }}>
                           Menampilkan tarif resmi setiap layanan medis beserta jumlah tindakan yang benar-benar tercatat pada tagihan pasien.
-                        </p>
+                        </p> */}
                       </div>
                       <div className="dash-table-wrap">
                         <table className="dash-table">
@@ -2554,9 +2489,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                         <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
                           Inventaris Obat &amp; Alat Kesehatan
                         </h3>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                          Pemantauan stok fisik dan batas minimum persediaan farmasi klinik.
-                        </p>
                       </div>
                       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                         <button
@@ -3495,144 +3427,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
               })()}
 
               {rmeTab === 'riwayat' && (
-                <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-                  <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                    <div>
-                      <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Riwayat Pemeriksaan RME</h3>
-                      <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Catatan pemeriksaan yang telah tersimpan.</p>
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', minWidth: '260px' }}>
-                      <input
-                        type="text"
-                        className="dash-input"
-                        placeholder="Cari nama, NIK, diagnosa..."
-                        value={rmeSearchTerm}
-                        onChange={(e) => { setRmeSearchTerm(e.target.value); setRmeCurrentPage(1); }}
-                      />
-                    </div>
-                  </div>
-
-                  {(() => {
-                    const filteredRme = rmeSavedList.filter((item) => {
-                      if (!rmeSearchTerm.trim()) return true;
-                      const q = rmeSearchTerm.toLowerCase();
-                      return (
-                        item.id.toLowerCase().includes(q) ||
-                        item.pasien_nama.toLowerCase().includes(q) ||
-                        item.nik.toLowerCase().includes(q) ||
-                        item.diagnosa.toLowerCase().includes(q) ||
-                        item.tindakan.toLowerCase().includes(q)
-                      );
-                    });
-                    const rmeTotalPages = Math.max(1, Math.ceil(filteredRme.length / 10));
-                    const pagedRme = filteredRme.slice((rmeCurrentPage - 1) * 10, rmeCurrentPage * 10);
-
-                    return (
-                      <>
-                        <div className="dash-table-wrap">
-                          <table className="dash-table">
-                            <thead>
-                              <tr>
-                                <th>No. Dokumen</th>
-                                <th>Waktu</th>
-                                <th>Nama Pasien</th>
-                                <th>NIK</th>
-                                <th>Tanda Vital</th>
-                                <th>Diagnosa</th>
-                                <th>Tindakan &amp; Resep</th>
-                                <th style={{ textAlign: 'right' }}>Koreksi</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {pagedRme.length === 0 ? (
-                                <tr>
-                                  <td colSpan={8} style={{ textAlign: 'center', padding: '2.25rem', color: '#64748b' }}>
-                                    Belum ada riwayat pemeriksaan tercatat.
-                                  </td>
-                                </tr>
-                              ) : (
-                                pagedRme.map((item) => (
-                                  <tr key={item.id}>
-                                    <td style={{ fontWeight: 700, color: 'var(--color-primary-dark)', whiteSpace: 'nowrap' }}>{item.id}</td>
-                                    <td style={{ color: '#64748b', whiteSpace: 'nowrap' }}>{item.waktu}</td>
-                                    <td style={{ fontWeight: 600 }}>{item.pasien_nama}</td>
-                                    <td style={{ fontFamily: 'monospace' }}>{item.nik}</td>
-                                    <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
-                                      TD: <strong>{item.tekanan_darah}</strong>
-                                      {item.djj && item.djj !== '-' ? ` | DJJ: ${item.djj}` : ''}
-                                    </td>
-                                    <td style={{ fontWeight: 600 }}>{item.diagnosa}</td>
-                                    <td style={{ color: '#475569' }}>{item.tindakan}</td>
-                                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                      {item.sudah_dikoreksi ? (
-                                        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b' }}>Telah Dikoreksi</span>
-                                      ) : item.kunjungan_id ? (
-                                        <button
-                                          type="button"
-                                          className="btn btn-secondary"
-                                          style={{ padding: '0.26rem 0.6rem', fontSize: '0.73rem' }}
-                                          onClick={() => {
-                                            selectPatientForRme(
-                                              {
-                                                pasien_id: item.pasien_id || '',
-                                                nama: item.pasien_nama,
-                                                nik: item.nik,
-                                                no_rm: item.no_rm
-                                              },
-                                              false
-                                            );
-                                            setRmeKoreksiDariId(item.kunjungan_id || null);
-                                            setRmeKoreksiLabel(item.id);
-                                            setRmeForm((prev) => ({
-                                              ...prev,
-                                              diagnosa: item.diagnosa !== '-' ? item.diagnosa : '',
-                                              tindakan_resep: item.tindakan !== '-' ? item.tindakan : ''
-                                            }));
-                                            setRmeTab('input');
-                                          }}
-                                        >
-                                          Buat Koreksi
-                                        </button>
-                                      ) : (
-                                        '-'
-                                      )}
-                                    </td>
-                                  </tr>
-                                ))
-                              )}
-                            </tbody>
-                          </table>
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1.25rem', borderTop: '1px solid #e2e8f0', fontSize: '0.8rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          <span>
-                            Halaman {rmeCurrentPage} dari {rmeTotalPages} ({filteredRme.length} catatan)
-                          </span>
-                          <div style={{ display: 'flex', gap: '0.4rem' }}>
-                            <button
-                              type="button"
-                              disabled={rmeCurrentPage <= 1}
-                              onClick={() => setRmeCurrentPage((p) => Math.max(1, p - 1))}
-                              className="btn btn-secondary"
-                              style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
-                            >
-                              Sebelumnya
-                            </button>
-                            <button
-                              type="button"
-                              disabled={rmeCurrentPage >= rmeTotalPages}
-                              onClick={() => setRmeCurrentPage((p) => Math.min(rmeTotalPages, p + 1))}
-                              className="btn btn-secondary"
-                              style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
-                            >
-                              Selanjutnya
-                            </button>
-                          </div>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
+                <RmeRiwayatView
+                  onStartKoreksi={startKoreksi}
+                  refreshToken={rmeHistoryRefresh}
+                />
               )}
             </div>
           )}
@@ -3643,178 +3441,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
           {currentRole === 'PASIEN' && (
             <div style={{ maxWidth: '860px', margin: '0 auto' }}>
               {pasienTab === 'tiket' && (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-                    <div>
-                      <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a' }}>
-                        Halo, {localStorage.getItem('bidan_user_nama') || localStorage.getItem('bidan_pasien_nama') || 'Pasien'}
-                      </h2>
-                      <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
-                        Pantau nomor antrean aktif dan jadwal kunjungan pemeriksaan Anda.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowPatientReservationModal(true)}
-                      className="btn btn-primary"
-                      style={{ padding: '0.65rem 1.25rem', fontSize: '0.875rem' }}
-                    >
-                      + Buat Reservasi Baru
-                    </button>
-                  </div>
-
-                  {(() => {
-                    const loggedInNama = (localStorage.getItem('bidan_user_nama') || localStorage.getItem('bidan_pasien_nama') || '').toLowerCase().trim();
-                    const loggedInUser = (localStorage.getItem('bidan_user_identifier') || '').toLowerCase().trim();
-                    const loggedInPasienId = (localStorage.getItem('bidan_user_pasien_id') || '').trim();
-                    const loggedInNik = (localStorage.getItem('bidan_user_nik') || '').trim();
-
-                    let patientTicket = queueList.find((q) => {
-                      const qNama = (q.nama || '').toLowerCase().trim();
-                      const qPasienId = (q.pasien_id || '').trim();
-                      const qNik = (q.nik || '').trim();
-                      return (
-                        (loggedInPasienId && qPasienId && qPasienId === loggedInPasienId) ||
-                        (loggedInNik && qNik && qNik === loggedInNik) ||
-                        (loggedInNama && (qNama.includes(loggedInNama) || loggedInNama.includes(qNama))) ||
-                        (loggedInUser && (qNama.includes(loggedInUser) || loggedInUser.includes(qNama)))
-                      );
-                    });
-
-                    if (!patientTicket) {
-                      try {
-                        const lastTicketRaw = localStorage.getItem('bidan_last_ticket');
-                        if (lastTicketRaw) {
-                          const parsed = JSON.parse(lastTicketRaw);
-                          if (parsed && (parsed.nomorAntrean || parsed.no)) {
-                            patientTicket = {
-                              no: parsed.nomorAntrean || parsed.no,
-                              nama: parsed.nama || loggedInNama,
-                              layanan: parsed.layananNama || 'Pemeriksaan Kebidanan',
-                              jam: parsed.estimasiJam || parsed.jam || '08:00 - 12:00 WIB',
-                              tanggal: parsed.tanggal || '',
-                              status: 'MENUNGGU'
-                            };
-                          }
-                        }
-                      } catch {
-                        // ignore
-                      }
-                    }
-
-                    if (patientTicket) {
-                      return (
-                        <div style={{ background: 'linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)', color: '#ffffff', borderRadius: '16px', padding: '1.75rem', marginBottom: '1.25rem' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.15)', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                            <div>
-                              <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.9 }}>
-                                Tiket Antrean Pemeriksaan
-                              </div>
-                              {patientTicket.tanggal && (
-                                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#fef3c7', marginTop: '0.15rem' }}>
-                                  {new Date(patientTicket.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                                </div>
-                              )}
-                            </div>
-                            <span style={{ fontSize: '0.72rem', background: '#fef3c7', color: '#92400e', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontWeight: 800 }}>
-                              {patientTicket.status || 'MENUNGGU'}
-                            </span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-                            <div>
-                              <div style={{ fontSize: '0.8rem', opacity: 0.85 }}>Nomor Antrean</div>
-                              <div style={{ fontSize: '2.75rem', fontWeight: 900, lineHeight: 1.05 }}>{patientTicket.no}</div>
-                              <div style={{ fontSize: '0.85rem', marginTop: '0.35rem', opacity: 0.92 }}>
-                                Layanan: {patientTicket.layanan}
-                              </div>
-                            </div>
-                            <div>
-                              <div style={{ fontSize: '0.8rem', opacity: 0.85 }}>Estimasi Sesi</div>
-                              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{patientTicket.jam}</div>
-                              <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>{KLINIK_INFO.bidan}</div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    return (
-                      <div className="dash-card" style={{ textAlign: 'center', padding: '2.5rem 1.5rem', marginBottom: '1.25rem' }}>
-                        <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.35rem' }}>
-                          Belum Ada Antrean Aktif
-                        </h3>
-                        <p style={{ fontSize: '0.85rem', color: '#64748b', maxWidth: '440px', margin: '0 auto 1.25rem' }}>
-                          Buat reservasi kunjungan terlebih dahulu untuk mendapatkan nomor antrean terjadwal.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setShowPatientReservationModal(true)}
-                          className="btn btn-primary"
-                          style={{ padding: '0.65rem 1.35rem', fontSize: '0.875rem' }}
-                        >
-                          Buat Reservasi Sekarang
-                        </button>
-                      </div>
-                    );
-                  })()}
-
-                  <div className="dash-card">
-                    <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.85rem' }}>
-                      Informasi Kunjungan Klinik
-                    </h3>
-                    <div className="dash-grid-3" style={{ marginBottom: '1rem' }}>
-                      <div style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '8px' }}>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Status Akun</div>
-                        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginTop: '0.15rem' }}>Pasien Terdaftar</div>
-                      </div>
-                      <div style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '8px' }}>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Jam Praktik Reguler</div>
-                        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#16a34a', marginTop: '0.15rem' }}>08:00 - 12:00 &amp; 16:00 - 20:00</div>
-                      </div>
-                      <div style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '8px' }}>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Bidan Praktik</div>
-                        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginTop: '0.15rem' }}>{KLINIK_INFO.bidan}</div>
-                      </div>
-                    </div>
-                    <p style={{ fontSize: '0.8rem', color: '#64748b', lineHeight: 1.6 }}>
-                      Demi kerahasiaan medis, dokumen rekam medis pemeriksaan hanya diakses oleh tenaga kesehatan berwenang di klinik. Harap hadir 15 menit sebelum sesi dimulai.
-                    </p>
-                  </div>
-                </div>
+                <PatientTicketView
+                  queue={queueList}
+                  onOpenReservation={() => setShowPatientReservationModal(true)}
+                />
               )}
 
-              {(pasienTab === 'lokasi' || pasienTab === 'tiket') && (
-                <div className="dash-card" style={{ marginTop: '1.25rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-                    <div>
-                      <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>Lokasi Praktik &amp; Petunjuk Arah</h3>
-                      <p style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '0.2rem', maxWidth: '520px' }}>
-                        {KLINIK_INFO.alamat}
-                      </p>
-                    </div>
-                    <a
-                      href={KLINIK_INFO.googleMapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-primary"
-                      style={{ padding: '0.5rem 0.95rem', fontSize: '0.8125rem' }}
-                    >
-                      Buka Rute Google Maps &rarr;
-                    </a>
-                  </div>
-                  <div style={{ width: '100%', height: '220px', borderRadius: '10px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-                    <iframe
-                      title="Peta Lokasi Praktik Mandiri Bidan Ria Indrasti"
-                      src={KLINIK_INFO.embedMapsUrl}
-                      width="100%"
-                      height="100%"
-                      style={{ border: 0 }}
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                    />
-                  </div>
-                </div>
-              )}
+              {(pasienTab === 'lokasi' || pasienTab === 'tiket') && <PatientLocationView />}
 
               <ReservationModal
                 isOpen={showPatientReservationModal}

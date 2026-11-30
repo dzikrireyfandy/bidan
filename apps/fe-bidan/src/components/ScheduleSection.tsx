@@ -95,9 +95,6 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({ onOpenBooking,
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Pelayanan Persalinan &amp; Gawat Darurat Kebidanan</h3>
-                <span style={{ fontSize: '0.75rem', fontWeight: 800, background: '#ef4444', color: '#ffffff', padding: '0.2rem 0.6rem', borderRadius: '9999px' }}>
-                  24 JAM NON-STOP
-                </span>
               </div>
               <p style={{ color: '#e2e8f0', fontSize: '0.875rem', marginTop: '0.25rem' }}>
                 Siap siaga melayani persalinan normal dan tindakan darurat kebidanan sewaktu-waktu.
@@ -107,7 +104,7 @@ export const ScheduleSection: React.FC<ScheduleSectionProps> = ({ onOpenBooking,
 
           <a 
             href={`tel:${KLINIK_INFO.telepon}`}
-            className="btn btn-outline-white btn-shimmer"
+            className="btn btn-secondary"
             style={{ padding: '0.75rem 1.4rem' }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

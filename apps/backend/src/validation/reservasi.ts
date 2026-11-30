@@ -28,6 +28,7 @@ export const jadwalSchema = z.object({
 });
 
 export const jadwalUpdateSchema = z.object({
+  tanggal: dateSchema.optional(),
   jam_mulai: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Format jam tidak valid').optional(),
   jam_selesai: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Format jam tidak valid').optional(),
   kuota_maks: z.number().int().min(1).max(500).optional(),

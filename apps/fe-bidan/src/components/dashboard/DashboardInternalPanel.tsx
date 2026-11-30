@@ -137,8 +137,7 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
             Dashboard Internal Praktik Mandiri Bidan
           </h2>
           <p style={{ fontSize: '0.825rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-            Ringkasan operasional kunjungan hari ini{data?.tanggal_tampil ? ` (${data.tanggal_tampil} WIB)` : ''}, status stok farmasi,
-            {isAdmin ? ' dan daftar tagihan belum lunas.' : ' dalam mode baca saja.'}
+            Ringkasan operasional kunjungan hari ini{data?.tanggal_tampil ? ` (${data.tanggal_tampil} WIB)` : ''}
           </p>
         </div>
         <button
@@ -198,19 +197,19 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
           {/* Kartu Ringkasan Kunjungan Hari Ini & Status Stok */}
           <div className="dash-grid-4">
             <div className="dash-card" data-testid="card-kunjungan-hari-ini">
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.03em' }}>
                 Kunjungan Hari Ini
               </div>
               <div className="tabular-nums" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0f172a', margin: '0.25rem 0' }}>
                 {data.kunjungan_hari_ini.total}
               </div>
               <div style={{ fontSize: '0.76rem', color: '#475569' }}>
-                {data.kunjungan_hari_ini.selesai} selesai &bull; {data.kunjungan_hari_ini.berjalan} berjalan
+                {data.kunjungan_hari_ini.selesai} selesai &bull; {data.kunjungan_hari_ini.berjalan} Berjalan
               </div>
             </div>
 
             <div className="dash-card">
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.03em' }}>
                 Stok Menipis
               </div>
               <div
@@ -228,7 +227,7 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
             </div>
 
             <div className="dash-card">
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.03em' }}>
                 Mendekati Kedaluwarsa
               </div>
               <div
@@ -249,11 +248,11 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                 Status Stok Lainnya
               </div>
-              <div className="tabular-nums" style={{ fontSize: '1.35rem', fontWeight: 800, color: '#059669', margin: '0.35rem 0 0.2rem' }}>
-                {data.ringkasan_stok.aman} AMAN
+              <div className="tabular-nums" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#059669', margin: '0.35rem 0 0.2rem' }}>
+                {data.ringkasan_stok.aman} Aman
               </div>
-              <div style={{ fontSize: '0.76rem', color: data.ringkasan_stok.kedaluwarsa > 0 ? '#b91c1c' : '#64748b', fontWeight: 600 }}>
-                {data.ringkasan_stok.kedaluwarsa} item memiliki batch KEDALUWARSA
+              <div style={{ fontSize: '0.76rem', color: data.ringkasan_stok.kedaluwarsa > 0 ? '#b91c1c' : '#64748b'}}>
+                {data.ringkasan_stok.kedaluwarsa} item stok kadaluarsa
               </div>
             </div>
           </div>
@@ -275,14 +274,11 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
                 <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                   Daftar Peringatan Stok Obat &amp; Alkes
                 </h3>
-                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.15rem 0 0' }}>
-                  Menampilkan item berstatus MENIPIS (stok aktif &lt; stok minimum) atau MENDEKATI_KEDALUWARSA (&le; 3 bulan).
-                </p>
               </div>
               {isAdmin && onNavigateStok && (
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn btn-primary"
                   onClick={onNavigateStok}
                   style={{ padding: '0.38rem 0.75rem', fontSize: '0.76rem' }}
                 >
@@ -383,7 +379,7 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
               >
                 <div>
                   <h3 style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                    Daftar Tagihan Belum Lunas (Khusus Admin)
+                    Daftar Tagihan Belum Lunas
                   </h3>
                   <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.15rem 0 0' }}>
                     {data.tagihan_belum_lunas.total_berkas} berkas menunggu pelunasan &bull; Total sisa piutang:{' '}
@@ -415,7 +411,7 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
                       <th style={{ textAlign: 'right' }}>Total Tagihan</th>
                       <th style={{ textAlign: 'right' }}>Sudah Dibayar</th>
                       <th style={{ textAlign: 'right' }}>Sisa Tagihan</th>
-                      {onNavigateKasir && <th style={{ textAlign: 'right' }}>Aksi</th>}
+                      {onNavigateKasir && <th style={{ textAlign: 'center' }}>Aksi</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -444,7 +440,7 @@ export const DashboardInternalPanel: React.FC<DashboardInternalPanelProps> = ({
                             {formatRupiahUI(t.sisa_tagihan)}
                           </td>
                           {onNavigateKasir && (
-                            <td style={{ textAlign: 'right' }}>
+                            <td style={{ textAlign: 'center' }}>
                               <button
                                 type="button"
                                 className="btn btn-secondary"

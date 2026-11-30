@@ -32,6 +32,25 @@ Build seluruh workspace:
 npm run build:all          # backend + fe-bidan + fe-rs
 ```
 
+### Menyiapkan database (SSMS)
+
+Gunakan **satu** skrip all-in-one:
+
+```
+database/00_reset_dan_buat_ulang.sql
+```
+
+Buka di SQL Server Management Studio (tanpa SQLCMD mode), lalu **Execute (F5) satu kali**.
+Skrip ini akan:
+
+1. Menghapus database lama `PraktikBidan` (jika ada).
+2. Menghapus lalu membuat ulang `MiniWorldRS` dari nol.
+3. Membuat 97 tabel, 18 view, 5 function, 9 stored procedure, 28 trigger audit,
+   sequence No. RM, serta seluruh data seed/demo (akun, pasien, layanan, jadwal).
+
+Setelah selesai, `DB_NAME=MiniWorldRS` pada `.env` langsung siap dipakai backend.
+**Perhatian:** seluruh data lama di `MiniWorldRS` akan hilang.
+
 ## 3. Arsitektur
 
 ```

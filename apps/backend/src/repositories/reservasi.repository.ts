@@ -1,6 +1,13 @@
 import db from '../db/pool';
 
-const JADWAL_COLUMNS = ['jam_mulai', 'jam_selesai', 'kuota_maks', 'durasi_per_pasien', 'aktif'] as const;
+const JADWAL_COLUMNS = [
+  'tanggal',
+  'jam_mulai',
+  'jam_selesai',
+  'kuota_maks',
+  'durasi_per_pasien',
+  'aktif'
+] as const;
 
 export class ReservasiRepository {
   async list(limit: number, tanggal: string | null): Promise<Record<string, unknown>[]> {
@@ -153,6 +160,20 @@ export class ReservasiRepository {
     return result.recordset;
   }
 
+  async findDefaultJadwalRefs(): Promise<{
+    staf_id?: string;
+    unit_id?: string;
+    ruangan_id?: string;
+  }> {
+    const result = await db.query<{ staf_id?: string; unit_id?: string; ruangan_id?: string }>(
+      `SELECT
+         (SELECT TOP 1 staf_id FROM [Staf] WHERE aktif = 1) AS staf_id,
+         (SELECT TOP 1 unit_id FROM [Unit_Pelayanan] WHERE aktif = 1) AS unit_id,
+         (SELECT TOP 1 ruangan_id FROM [Ruangan] WHERE status = 'AKTIF') AS ruangan_id`
+    );
+    return result.recordset[0] ?? {};
+  }
+
   async createJadwal(input: {
     stafId: string;
     unitId: string;
@@ -196,6 +217,29 @@ export class ReservasiRepository {
     const result = await db.query<Record<string, unknown>>(
       `UPDATE [Jadwal_Praktik] SET ${assignments} OUTPUT INSERTED.* WHERE jadwal_id = @id`,
       { ...values, id }
+    );
+    return result.recordset[0];
+  }
+
+  async countReservasiAktif(jadwalId: string): Promise<number> {
+    const result = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total FROM [Reservasi]
+        WHERE jadwal_id = @id AND status NOT IN ('BATAL', 'TIDAK_HADIR')`,
+      { id: jadwalId }
+    );
+    return Number(result.recordset[0]?.total) || 0;
+  }
+
+  async findJadwalById(
+    jadwalId: string
+  ): Promise<{ jam_mulai: string; jam_selesai: string; kuota_maks: number } | undefined> {
+    const result = await db.query<{ jam_mulai: string; jam_selesai: string; kuota_maks: number }>(
+      `SELECT CONVERT(VARCHAR(8), jam_mulai, 108) AS jam_mulai,
+              CONVERT(VARCHAR(8), jam_selesai, 108) AS jam_selesai,
+              kuota_maks
+         FROM [Jadwal_Praktik]
+        WHERE jadwal_id = @id`,
+      { id: jadwalId }
     );
     return result.recordset[0];
   }

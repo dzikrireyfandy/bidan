@@ -258,7 +258,7 @@ BEGIN
   DECLARE @unit_bdn_jdwl UNIQUEIDENTIFIER = (SELECT TOP 1 unit_id FROM dbo.Unit_Pelayanan WHERE kode = 'UNIT_BIDAN');
   IF @unit_bdn_jdwl IS NULL SET @unit_bdn_jdwl = (SELECT TOP 1 unit_id FROM dbo.Unit_Pelayanan WHERE aktif = 1);
   DECLARE @rg_kia_jdwl   UNIQUEIDENTIFIER = (SELECT TOP 1 ruangan_id FROM dbo.Ruangan WHERE kode = 'RG-KIA');
-  IF @rg_kia_jdwl IS NULL SET @rg_kia_jdwl = (SELECT TOP 1 ruangan_id FROM dbo.Ruangan WHERE aktif = 1);
+  IF @rg_kia_jdwl IS NULL SET @rg_kia_jdwl = (SELECT TOP 1 ruangan_id FROM dbo.Ruangan WHERE status = 'AKTIF');
 
   IF @staf_bdn_jdwl IS NOT NULL AND @unit_bdn_jdwl IS NOT NULL AND @rg_kia_jdwl IS NOT NULL
   BEGIN

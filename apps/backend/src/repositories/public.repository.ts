@@ -72,13 +72,14 @@ export class PublicRepository {
 
     let result = await db.query<Record<string, unknown>>(queryStr, { limit, unit_id: unitId });
     if (result.recordset.length === 0) {
-      // Auto-injeksi jadwal praktik default (Sesi Pagi & Sore) jika database belum memiliki jadwal aktif
+      // Auto-injeksi jadwal praktik default hanya jika tabel benar-benar kosong.
+      // Sesi yang sudah dinonaktifkan admin tidak boleh muncul kembali otomatis.
       await db.query(`
-        IF NOT EXISTS (SELECT 1 FROM [Jadwal_Praktik] WHERE aktif = 1 AND tanggal >= CAST(SYSDATETIME() AS DATE))
+        IF NOT EXISTS (SELECT 1 FROM [Jadwal_Praktik])
         BEGIN
           DECLARE @sid UNIQUEIDENTIFIER = (SELECT TOP 1 staf_id FROM [Staf] WHERE aktif = 1);
           DECLARE @uid UNIQUEIDENTIFIER = (SELECT TOP 1 unit_id FROM [Unit_Pelayanan] WHERE aktif = 1);
-          DECLARE @rid UNIQUEIDENTIFIER = (SELECT TOP 1 ruangan_id FROM [Ruangan] WHERE aktif = 1);
+          DECLARE @rid UNIQUEIDENTIFIER = (SELECT TOP 1 ruangan_id FROM [Ruangan] WHERE status = 'AKTIF');
           IF @sid IS NOT NULL AND @uid IS NOT NULL AND @rid IS NOT NULL
           BEGIN
             INSERT INTO [Jadwal_Praktik] (jadwal_id, staf_id, unit_id, ruangan_id, tanggal, jam_mulai, jam_selesai, kuota_maks, durasi_per_pasien, aktif)

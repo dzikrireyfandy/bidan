@@ -61,7 +61,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, isLoading = false }) 
             <p className="hero-description">
               Dedikasi pelayanan kesehatan ibu, kehamilan, persalinan normal yang nyaman, 
               serta perawatan bayi baru lahir secara menyeluruh di bawah asuhan langsung{' '}
-              <strong>{KLINIK_INFO.bidan}</strong>.
+              <strong>{KLINIK_INFO.bidan}</strong>
             </p>
 
             {/* CTAs */}

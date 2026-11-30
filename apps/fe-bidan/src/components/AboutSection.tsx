@@ -55,7 +55,7 @@ export const AboutSection: React.FC = () => {
             </h2>
 
             <p style={{ fontSize: '1rem', color: 'var(--color-slate-600)', lineHeight: '1.7', marginBottom: '2rem' }}>
-              Praktik Mandiri Bidan Ria Indrasti berfokus pada asuhan kebidanan yang berpusat pada ibu dan keluarga (*family-centered maternity care*). Setiap ibu hamil dan bayi baru lahir berhak mendapatkan pelayanan medis yang bermartabat, higienis, dan terencana dengan baik.
+              Praktik Mandiri Bidan Ria Indrasti berfokus pada asuhan kebidanan yang berpusat pada ibu dan keluarga (<strong>family-centered maternity care</strong>). Setiap ibu hamil dan bayi baru lahir berhak mendapatkan pelayanan medis yang bermartabat, higienis, dan terencana dengan baik.
             </p>
 
             {/* 3 Pillars */}

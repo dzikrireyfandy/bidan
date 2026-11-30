@@ -32,9 +32,6 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
                   <div style={{ fontSize: '0.825rem', fontWeight: 800, color: '#0f172a' }}>
                     3. Resep Obat, Protokol Kebidanan &amp; Jadwal Kontrol
                   </div>
-                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                    Otomatis masuk ke rincian tagihan Kasir
-                  </span>
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
@@ -67,7 +64,7 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
                     className="btn btn-secondary"
                     style={{ padding: '0.45rem 0.85rem', fontSize: '0.78rem', borderRadius: '7px' }}
                   >
-                    + Tambah Obat
+                    Tambah Obat
                   </button>
                 </div>
 

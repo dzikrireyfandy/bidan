@@ -33,7 +33,7 @@ export const DataPasienView: React.FC<DataPasienViewProps> = ({ notify, onOpenRm
       <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Daftar Pasien Terdaftar</h3>
-          <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Total {registeredPatients.length} pasien tercatat.</p>
+          <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Total {registeredPatients.length} pasien tercatat</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <input
@@ -50,7 +50,7 @@ export const DataPasienView: React.FC<DataPasienViewProps> = ({ notify, onOpenRm
             className="btn btn-primary"
             style={{ fontSize: '0.8125rem', padding: '0.55rem 0.95rem' }}
           >
-            + Pasien Baru
+            Pasien Baru
           </button>
         </div>
       </div>

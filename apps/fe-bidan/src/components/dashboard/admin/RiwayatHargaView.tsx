@@ -101,7 +101,7 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
             className="btn btn-primary"
             style={{ fontSize: '0.8125rem', padding: '0.5rem 0.9rem' }}
           >
-            + Sesuaikan Harga Obat
+            Sesuaikan Harga Obat
           </button>
         </div>
 

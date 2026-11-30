@@ -179,7 +179,8 @@ export const KasirView: React.FC<KasirViewProps> = ({ notify, onOpenCreateBillin
               <button
                 key={st.key}
                 type="button"
-                className={`dash-filter-pill ${tagihanStatusFilter === st.key ? 'active' : ''}`}
+                className={`btn ${tagihanStatusFilter === st.key ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '0.4rem 0.75rem', fontSize: '0.75rem', borderRadius: '7px' }}
                 onClick={() => setTagihanStatusFilter(st.key)}
               >
                 {st.label}

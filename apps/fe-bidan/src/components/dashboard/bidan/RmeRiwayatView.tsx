@@ -42,7 +42,6 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
       <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Riwayat Pemeriksaan RME</h3>
-          <p style={{ fontSize: '0.8rem', color: '#64748b' }}>Catatan pemeriksaan yang telah tersimpan.</p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', minWidth: '260px' }}>
           <input

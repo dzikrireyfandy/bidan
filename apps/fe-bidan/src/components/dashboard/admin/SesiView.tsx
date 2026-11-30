@@ -119,7 +119,7 @@ export const SesiView: React.FC<SesiViewProps> = ({ notify }) => {
             Tambah Jadwal Sesi Praktik
           </h3>
           <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '1rem' }}>
-            Atur tanggal, jam operasional, dan kuota kunjungan pasien.
+            Atur tanggal, jam operasional, dan kuota kunjungan pasien
           </p>
 
           <form onSubmit={handleCreateSesi} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.85rem', alignItems: 'flex-end' }}>
@@ -179,7 +179,7 @@ export const SesiView: React.FC<SesiViewProps> = ({ notify }) => {
             </div>
             <div>
               <button type="submit" disabled={isSavingSesi} className="btn btn-primary" style={{ width: '100%', padding: '0.62rem' }}>
-                {isSavingSesi ? 'Menyimpan...' : '+ Tambah Sesi'}
+                {isSavingSesi ? 'Menyimpan...' : 'Tambah Sesi'}
               </button>
             </div>
           </form>
@@ -210,7 +210,7 @@ export const SesiView: React.FC<SesiViewProps> = ({ notify }) => {
                 {sesiList.length === 0 ? (
                   <tr>
                     <td colSpan={8} style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-                      Belum ada sesi praktik terjadwal.
+                      Belum ada sesi praktik terjadwal
                     </td>
                   </tr>
                 ) : (

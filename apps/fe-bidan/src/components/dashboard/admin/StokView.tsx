@@ -51,7 +51,7 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
               className="btn btn-primary"
               style={{ fontSize: '0.8125rem', padding: '0.5rem 0.9rem' }}
             >
-              + Tambah Item Baru
+              Tambah Item Baru
             </button>
             <button
               type="button"

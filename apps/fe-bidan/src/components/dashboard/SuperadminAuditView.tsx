@@ -100,9 +100,6 @@ export const SuperadminAuditView: React.FC<SuperadminAuditViewProps> = ({ notify
           <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
             Riwayat Aktivitas &amp; Audit Sistem
           </h2>
-          <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
-            Catatan aktivitas autentikasi, pendaftaran, pemeriksaan, dan transaksi klinik.
-          </p>
         </div>
         <button
           type="button"
@@ -142,15 +139,12 @@ export const SuperadminAuditView: React.FC<SuperadminAuditViewProps> = ({ notify
             <button
               key={f}
               type="button"
+              className={`btn ${auditFilter === f ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => { setAuditFilter(f); setAuditPage(1); }}
               style={{
                 padding: '0.4rem 0.75rem',
-                borderRadius: '6px',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                border: '1px solid #cbd5e1',
-                background: auditFilter === f ? 'var(--color-primary)' : '#ffffff',
-                color: auditFilter === f ? '#ffffff' : '#475569'
+                fontSize: '0.75rem',
+                borderRadius: '7px'
               }}
             >
               {f}

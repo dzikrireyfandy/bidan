@@ -56,7 +56,7 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
           Formulir Pendaftaran Pasien Loket (Walk-In)
         </h3>
         <p style={{ fontSize: '0.825rem', color: '#64748b' }}>
-          Masukkan identitas pasien dan pilih layanan yang dituju. Nomor antrean dan draf tagihan layanan akan dibuat secara otomatis.
+          Masukkan identitas pasien dan pilih layanan yang dituju
         </p>
       </div>
 

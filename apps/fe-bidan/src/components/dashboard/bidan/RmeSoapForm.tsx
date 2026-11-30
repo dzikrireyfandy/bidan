@@ -96,7 +96,7 @@ export const RmeSoapForm: React.FC<RmeSoapFormProps> = ({
                       </div>
                     ) : (
                       <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem' }}>
-                        Klik nama pasien pada daftar antrean atau direktori di sebelah kiri untuk memulai pemeriksaan SOAP.
+                        Klik nama pasien pada daftar antrean atau direktori di sebelah kiri untuk memulai pemeriksaan.
                       </div>
                     )}
                   </div>
@@ -236,7 +236,6 @@ export const RmeSoapForm: React.FC<RmeSoapFormProps> = ({
                   <div style={{ fontSize: '0.825rem', fontWeight: 800, color: '#0f172a' }}>
                     2. Catatan Pemeriksaan Klinis (SOAP)
                   </div>
-                  <span style={{ fontSize: '0.72rem', color: '#64748b' }}>Standar Rekam Medis Kebidanan</span>
                 </div>
 
                 <datalist id="rekomendasi-diagnosa-icd10">

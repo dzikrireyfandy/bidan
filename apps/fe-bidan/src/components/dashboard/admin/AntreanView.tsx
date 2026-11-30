@@ -89,9 +89,6 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>Antrean Ruang Periksa</h2>
-            <p style={{ fontSize: '0.78rem', color: '#6b7280' }}>
-              Tagihan dibuat otomatis saat pendaftaran dan diperbarui saat pemeriksaan selesai.
-            </p>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
@@ -150,7 +147,8 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                 <button
                   key={tab.key}
                   type="button"
-                  className={`dash-filter-pill ${queueStatusFilter === tab.key ? 'active' : ''}`}
+                  className={`btn ${queueStatusFilter === tab.key ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '0.4rem 0.75rem', fontSize: '0.75rem', borderRadius: '7px' }}
                   onClick={() => setQueueStatusFilter(tab.key)}
                 >
                   {tab.label}
@@ -173,7 +171,7 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                 className="btn btn-secondary"
                 style={{ padding: '0.4rem 0.75rem', fontSize: '0.75rem', borderRadius: '7px' }}
               >
-                + Walk-In Loket
+                Walk-In Loket
               </button>
             </div>
           </div>

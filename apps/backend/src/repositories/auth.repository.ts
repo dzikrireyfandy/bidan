@@ -45,26 +45,34 @@ export class AuthRepository {
   }
 
   async findAkunIdByEmail(email: string): Promise<string | null> {
+    const cleanEmail = email.trim();
     const result = await db.query<{ akun_id: string }>(
       `SELECT a.akun_id FROM [Akun_Pengguna] a
          LEFT JOIN [Pasien] p ON p.pasien_id = a.pasien_id
          LEFT JOIN [Staf] s ON s.staf_id = a.staf_id
-        WHERE a.email = @email OR p.email = @email OR s.email = @email`,
-      { email }
+        WHERE LOWER(a.email) = LOWER(@email)
+           OR LOWER(p.email) = LOWER(@email)
+           OR LOWER(s.email) = LOWER(@email)`,
+      { email: cleanEmail }
     );
     return result.recordset[0]?.akun_id ?? null;
   }
 
-  async recordFailedAttempt(akunId: string, username: string): Promise<void> {
-    await db.query(
+  async recordFailedAttempt(
+    akunId: string,
+    username: string
+  ): Promise<{ percobaan_gagal: number; terkunci_sampai: Date | null } | undefined> {
+    const result = await db.query<{ percobaan_gagal: number; terkunci_sampai: Date | null }>(
       `UPDATE [Akun_Pengguna]
           SET percobaan_gagal = percobaan_gagal + 1,
               terkunci_sampai = CASE WHEN percobaan_gagal + 1 >= 5
                                      THEN DATEADD(MINUTE, 15, SYSDATETIME()) ELSE terkunci_sampai END
+        OUTPUT INSERTED.percobaan_gagal, INSERTED.terkunci_sampai
         WHERE akun_id = @id`,
       { id: akunId },
       { akunId, userRef: username, keterangan: 'Login Gagal' }
     );
+    return result.recordset[0];
   }
 
   async recordLoginSuccess(akunId: string, username: string): Promise<void> {

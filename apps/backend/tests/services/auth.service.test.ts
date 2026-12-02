@@ -92,6 +92,25 @@ describe('AuthService', () => {
     const err = await ambilError(service.login('perawat', 'rahasia123'));
 
     expect(err).toMatchObject({ statusCode: 403, errorId: 'ERR-LOCK-01' });
+    const details = err.details as { sisa_detik: number; sisa_menit: number };
+    expect(details.sisa_detik).toBeGreaterThan(0);
+    expect(details.sisa_detik).toBeLessThanOrEqual(60);
+    expect(details.sisa_menit).toBe(1);
+  });
+
+  test('percobaan gagal kelima langsung mengunci akun dengan sisa waktu', async () => {
+    repo.findAkunByUsername.mockResolvedValue(await akun());
+    repo.recordFailedAttempt.mockResolvedValue({
+      percobaan_gagal: 5,
+      terkunci_sampai: new Date(Date.now() + 15 * 60_000)
+    });
+
+    const err = await ambilError(service.login('perawat', 'salah-sekali'));
+
+    expect(err).toMatchObject({ statusCode: 403, errorId: 'ERR-LOCK-01' });
+    const details = err.details as { sisa_detik: number };
+    expect(details.sisa_detik).toBeGreaterThan(840);
+    expect(details.sisa_detik).toBeLessThanOrEqual(900);
   });
 
   test('login dengan kata sandi salah mencatat percobaan gagal', async () => {
@@ -142,12 +161,15 @@ describe('AuthService', () => {
     expect(hasil.token.split('.')).toHaveLength(3);
   });
 
-  test('requestReset untuk email tidak terdaftar tetap memberi pesan generik', async () => {
+  test('requestReset menolak email yang belum terdaftar', async () => {
     repo.findAkunIdByEmail.mockResolvedValue(null);
 
-    const hasil = await service.requestReset('tidak-ada@example.com');
+    const err = await ambilError(service.requestReset('tidak-ada@example.com'));
 
-    expect(hasil.message).toContain('Jika email terdaftar');
+    expect(err).toMatchObject({
+      statusCode: 404,
+      message: 'Email belum terdaftar. Silakan buat akun terlebih dahulu.'
+    });
     expect(repo.createOtp).not.toHaveBeenCalled();
     expect(repo.recordNotification).not.toHaveBeenCalled();
     expect(sendMailMock).not.toHaveBeenCalled();
@@ -157,8 +179,10 @@ describe('AuthService', () => {
     repo.findAkunIdByEmail.mockResolvedValue('akun-1');
     sendMailMock.mockResolvedValue(true);
 
-    await service.requestReset('perawat@example.com');
+    const hasil = await service.requestReset(' perawat@example.com ');
 
+    expect(hasil.message).toBe('Kode OTP telah dikirim ke email Anda.');
+    expect(repo.findAkunIdByEmail).toHaveBeenCalledWith('perawat@example.com');
     expect(repo.createOtp).toHaveBeenCalledWith('akun-1', expect.any(String));
     expect(sendMailMock).toHaveBeenCalledWith(
       'perawat@example.com',

@@ -19,6 +19,20 @@ export interface LoginResult {
 export class AuthService {
   constructor(private readonly repository: AuthRepository = new AuthRepository()) {}
 
+  private lockError(terkunciSampai: Date): ApiError {
+    const sisaDetik = Math.max(1, Math.ceil((terkunciSampai.getTime() - Date.now()) / 1000));
+    const sisaMenit = Math.ceil(sisaDetik / 60);
+    return ApiError.fromCode(
+      'ERR-LOCK-01',
+      {
+        terkunci_sampai: terkunciSampai.toISOString(),
+        sisa_detik: sisaDetik,
+        sisa_menit: sisaMenit
+      },
+      `Akun dikunci. Coba lagi dalam ${sisaMenit} menit`
+    );
+  }
+
   async login(username: string, password: string): Promise<LoginResult> {
     const cleanUsername = username.trim();
     const akun = await this.repository.findAkunByUsername(cleanUsername);
@@ -35,12 +49,15 @@ export class AuthService {
       throw ApiError.fromCode('ERR-AUTH-02');
     }
     if (akun.terkunci_sampai && akun.terkunci_sampai > new Date()) {
-      throw ApiError.fromCode('ERR-LOCK-01');
+      throw this.lockError(akun.terkunci_sampai);
     }
 
     const cocok = await bcrypt.compare(password, akun.password_hash);
     if (!cocok) {
-      await this.repository.recordFailedAttempt(akun.akun_id, username);
+      const gagal = await this.repository.recordFailedAttempt(akun.akun_id, username);
+      if (gagal?.terkunci_sampai && gagal.terkunci_sampai > new Date()) {
+        throw this.lockError(gagal.terkunci_sampai);
+      }
       throw ApiError.fromCode('ERR-AUTH-02');
     }
 

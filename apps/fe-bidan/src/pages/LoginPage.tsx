@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { apiClient, session } from '../api/client';
 import { authApi } from '../api/endpoints';
@@ -9,6 +9,18 @@ interface LoginPageProps {
   onLoginSuccess: (role: 'SUPERADMIN' | 'ADMIN_LOKAL' | 'DOKTER' | 'PASIEN') => void;
   onBackToHome: () => void;
   initialRole?: 'superadmin' | 'admin' | 'bidan' | 'pasien';
+}
+
+interface LockDetails {
+  sisa_detik?: number;
+  terkunci_sampai?: string;
+}
+
+interface LoginErrorBody {
+  error?: {
+    errorId?: string;
+    details?: LockDetails;
+  };
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHome }) => {
@@ -40,6 +52,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [lockUntil, setLockUntil] = useState<number | null>(null);
+  const [lockRemaining, setLockRemaining] = useState(0);
+
+  useEffect(() => {
+    if (!lockUntil) return;
+    const tick = () => {
+      const sisa = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+      setLockRemaining(sisa);
+      if (sisa === 0) setLockUntil(null);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockUntil]);
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,9 +101,28 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         onLoginSuccess(roleType);
         return;
       }
-    } catch {
-      // Point 7 & Point 3: Pesan kesalahan ramah dan standar
-      setError('Kata sandi atau username/NIK salah');
+    } catch (err) {
+      const apiError = axios.isAxiosError(err)
+        ? (err.response?.data as LoginErrorBody | undefined)?.error
+        : undefined;
+
+      if (apiError?.errorId === 'ERR-LOCK-01') {
+        const sisaDetik = Number(apiError.details?.sisa_detik);
+        const dariServer = apiError.details?.terkunci_sampai
+          ? new Date(apiError.details.terkunci_sampai).getTime()
+          : Number.NaN;
+        const until =
+          Number.isFinite(sisaDetik) && sisaDetik > 0
+            ? Date.now() + sisaDetik * 1000
+            : Number.isFinite(dariServer) && dariServer > Date.now()
+            ? dariServer
+            : Date.now() + 15 * 60 * 1000;
+        setLockRemaining(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
+        setLockUntil(until);
+        setError(null);
+      } else {
+        setError('Kata sandi atau username/NIK salah');
+      }
     } finally {
       setLoading(false);
     }
@@ -208,6 +253,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
             Praktik Mandiri Bidan Ria Indrasti J., S.Keb. — Kota Jambi
           </p>
         </div>
+
+        {/* Lock Alert */}
+        {lockUntil !== null && lockRemaining > 0 && (
+          <div style={{ marginBottom: '1.25rem', padding: '0.85rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', color: '#991b1b', fontSize: '0.875rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ flexShrink: 0 }}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>
+              Akun terkunci karena 5 kali percobaan login gagal. Coba lagi dalam{' '}
+              {Math.floor(lockRemaining / 60)} menit {lockRemaining % 60} detik.
+            </span>
+          </div>
+        )}
 
         {/* Error Alert */}
         {error && (

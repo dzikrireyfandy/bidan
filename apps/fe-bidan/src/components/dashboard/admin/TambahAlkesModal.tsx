@@ -10,6 +10,21 @@ interface TambahAlkesModalProps {
   notify: NotifyFn;
 }
 
+const BENTUK_SEDIAAN = [
+  'TABLET',
+  'KAPSUL',
+  'SERBUK',
+  'SIRUP',
+  'OBAT TETES',
+  'OBAT KUMUR',
+  'LARUTAN',
+  'SALEP',
+  'KRIM',
+  'PERALATAN'
+];
+
+const SATUAN_ITEM = ['TABLET', 'KAPSUL', 'BUNGKUS', 'BOTOL', 'PCS', 'POT', 'BOX', 'PACK', 'ROL'];
+
 export const TambahAlkesModal: React.FC<TambahAlkesModalProps> = ({ open, onClose, onSaved, notify }) => {
   const [alkesSaving, setAlkesSaving] = useState<boolean>(false);
   const [newAlkesItem, setNewAlkesItem] = useState({
@@ -135,8 +150,8 @@ export const TambahAlkesModal: React.FC<TambahAlkesModalProps> = ({ open, onClos
                   setNewAlkesItem({
                     ...newAlkesItem,
                     kategori_pilihan: val,
-                    bentuk: isAlk ? 'PCS' : val === 'VAKSIN' ? 'VIAL' : 'TABLET',
-                    satuan: isAlk ? 'PCS' : val === 'VAKSIN' ? 'VIAL' : 'TABLET'
+                    bentuk: isAlk ? 'PERALATAN' : val === 'VAKSIN' ? 'LARUTAN' : 'TABLET',
+                    satuan: isAlk ? 'PCS' : val === 'VAKSIN' ? 'BOTOL' : 'TABLET'
                   });
                 }}
               >
@@ -190,25 +205,33 @@ export const TambahAlkesModal: React.FC<TambahAlkesModalProps> = ({ open, onClos
             </div>
             <div>
               <label className="dash-label">Bentuk Sediaan *</label>
-              <input
-                type="text"
+              <select
+                className="dash-select"
                 required
-                maxLength={20}
-                className="dash-input"
                 value={newAlkesItem.bentuk}
                 onChange={(e) => setNewAlkesItem({ ...newAlkesItem, bentuk: e.target.value })}
-              />
+              >
+                {BENTUK_SEDIAAN.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="dash-label">Satuan *</label>
-              <input
-                type="text"
+              <select
+                className="dash-select"
                 required
-                maxLength={20}
-                className="dash-input"
                 value={newAlkesItem.satuan}
                 onChange={(e) => setNewAlkesItem({ ...newAlkesItem, satuan: e.target.value })}
-              />
+              >
+                {SATUAN_ITEM.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

@@ -58,16 +58,21 @@ export class AuthRepository {
     return result.recordset[0]?.akun_id ?? null;
   }
 
-  async recordFailedAttempt(akunId: string, username: string): Promise<void> {
-    await db.query(
+  async recordFailedAttempt(
+    akunId: string,
+    username: string
+  ): Promise<{ percobaan_gagal: number; terkunci_sampai: Date | null } | undefined> {
+    const result = await db.query<{ percobaan_gagal: number; terkunci_sampai: Date | null }>(
       `UPDATE [Akun_Pengguna]
           SET percobaan_gagal = percobaan_gagal + 1,
               terkunci_sampai = CASE WHEN percobaan_gagal + 1 >= 5
                                      THEN DATEADD(MINUTE, 15, SYSDATETIME()) ELSE terkunci_sampai END
+        OUTPUT INSERTED.percobaan_gagal, INSERTED.terkunci_sampai
         WHERE akun_id = @id`,
       { id: akunId },
       { akunId, userRef: username, keterangan: 'Login Gagal' }
     );
+    return result.recordset[0];
   }
 
   async recordLoginSuccess(akunId: string, username: string): Promise<void> {

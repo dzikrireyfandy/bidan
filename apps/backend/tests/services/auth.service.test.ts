@@ -92,6 +92,25 @@ describe('AuthService', () => {
     const err = await ambilError(service.login('perawat', 'rahasia123'));
 
     expect(err).toMatchObject({ statusCode: 403, errorId: 'ERR-LOCK-01' });
+    const details = err.details as { sisa_detik: number; sisa_menit: number };
+    expect(details.sisa_detik).toBeGreaterThan(0);
+    expect(details.sisa_detik).toBeLessThanOrEqual(60);
+    expect(details.sisa_menit).toBe(1);
+  });
+
+  test('percobaan gagal kelima langsung mengunci akun dengan sisa waktu', async () => {
+    repo.findAkunByUsername.mockResolvedValue(await akun());
+    repo.recordFailedAttempt.mockResolvedValue({
+      percobaan_gagal: 5,
+      terkunci_sampai: new Date(Date.now() + 15 * 60_000)
+    });
+
+    const err = await ambilError(service.login('perawat', 'salah-sekali'));
+
+    expect(err).toMatchObject({ statusCode: 403, errorId: 'ERR-LOCK-01' });
+    const details = err.details as { sisa_detik: number };
+    expect(details.sisa_detik).toBeGreaterThan(840);
+    expect(details.sisa_detik).toBeLessThanOrEqual(900);
   });
 
   test('login dengan kata sandi salah mencatat percobaan gagal', async () => {

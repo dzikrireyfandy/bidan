@@ -36,9 +36,12 @@ export interface RmeFormValues {
 
 export interface RmeSavedRow {
   id: string;
+  pemeriksaan_id?: string;
   kunjungan_id?: string;
   pasien_id?: string;
   sudah_dikoreksi?: boolean;
+  status_kelengkapan?: 'LENGKAP' | 'BELUM_LENGKAP' | string;
+  dokter_nama?: string;
   waktu: string;
   pasien_nama: string;
   nik: string;
@@ -102,22 +105,29 @@ export const mapRmeRow = (
     djj?: string;
     waktu?: string;
   }
-) => ({
-  id: String(item.no_dokumen || item.id || `RME-${item.pemeriksaan_id || '001'}`),
-  kunjungan_id: item.kunjungan_id ? String(item.kunjungan_id) : undefined,
-  pasien_id: item.pasien_id ? String(item.pasien_id) : undefined,
-  sudah_dikoreksi: Boolean(item.sudah_dikoreksi),
-  waktu: item.waktu ? new Date(item.waktu).toLocaleString('id-ID') : fallback?.waktu || '-',
-  pasien_nama: String(item.pasien_nama || fallback?.pasien_nama || 'Pasien'),
-  nik: String(item.nik || fallback?.nik || '-'),
-  no_rm: String(item.no_rm || fallback?.no_rm || '-'),
-  diagnosa: String(item.diagnosa || item.asesmen || fallback?.diagnosa || '-'),
-  tindakan: String(item.tindakan || item.rencana || fallback?.plan || '-'),
-  tekanan_darah: String(
-    item.tekanan_darah || (fallback ? `${fallback.sistolik}/${fallback.diastolik} mmHg` : '-')
-  ),
-  djj: item.djj ? String(item.djj) : fallback?.djj ? `${fallback.djj} dpm` : '-'
-});
+) => {
+  const rawId = item.pemeriksaan_id || item.id;
+  const isUuid = typeof rawId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId.trim());
+  return {
+    id: String(item.no_dokumen || item.id || `RME-${item.pemeriksaan_id || '001'}`),
+    pemeriksaan_id: isUuid ? String(rawId).trim() : undefined,
+    kunjungan_id: item.kunjungan_id ? String(item.kunjungan_id) : undefined,
+    pasien_id: item.pasien_id ? String(item.pasien_id) : undefined,
+    sudah_dikoreksi: Boolean(item.sudah_dikoreksi),
+    status_kelengkapan: item.status_kelengkapan ? String(item.status_kelengkapan) : undefined,
+    dokter_nama: item.dokter_nama ? String(item.dokter_nama) : undefined,
+    waktu: item.waktu ? new Date(item.waktu).toLocaleString('id-ID') : fallback?.waktu || '-',
+    pasien_nama: String(item.pasien_nama || fallback?.pasien_nama || 'Pasien'),
+    nik: String(item.nik || fallback?.nik || '-'),
+    no_rm: String(item.no_rm || fallback?.no_rm || '-'),
+    diagnosa: String(item.diagnosa || item.asesmen || fallback?.diagnosa || '-'),
+    tindakan: String(item.tindakan || item.rencana || fallback?.plan || '-'),
+    tekanan_darah: String(
+      item.tekanan_darah || (fallback ? `${fallback.sistolik}/${fallback.diastolik} mmHg` : '-')
+    ),
+    djj: item.djj ? String(item.djj) : fallback?.djj ? `${fallback.djj} dpm` : '-'
+  };
+};
 
 // ponytail: menipisInclusive keeps the two pre-existing stock thresholds
 // (< on the inventory page, <= on the RME prescription panel) instead of

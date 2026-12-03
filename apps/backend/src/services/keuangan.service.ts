@@ -33,6 +33,10 @@ export class KeuanganService {
         subtotal?: number;
       }>;
       pasien_id?: string;
+      biaya_administrasi?: number;
+      biaya_tambahan?: number;
+      diskon?: number;
+      catatan_penyesuaian?: string | null;
     }
   ): Promise<Record<string, unknown>> {
     let targetKunjunganId = kunjunganId;
@@ -55,22 +59,39 @@ export class KeuanganService {
       throw ApiError.internal('Gagal membuat tagihan');
     }
 
-    if (payload?.rincian && Array.isArray(payload.rincian) && payload.rincian.length > 0) {
+    const hasPenyesuaian =
+      payload?.biaya_administrasi !== undefined ||
+      payload?.biaya_tambahan !== undefined ||
+      payload?.diskon !== undefined ||
+      payload?.catatan_penyesuaian !== undefined;
+
+    if (
+      (payload?.rincian && Array.isArray(payload.rincian) && payload.rincian.length > 0) ||
+      hasPenyesuaian
+    ) {
       if (typeof this.repository.saveRincian === 'function') {
-        await this.repository.saveRincian(tagihanId, payload.rincian);
+        await this.repository.saveRincian(tagihanId, payload?.rincian ?? [], {
+          biaya_administrasi: payload?.biaya_administrasi,
+          biaya_tambahan: payload?.biaya_tambahan,
+          diskon: payload?.diskon,
+          catatan_penyesuaian: payload?.catatan_penyesuaian
+        });
       }
     }
 
-    const [rincian, header] = await Promise.all([
+    const [rincian, header, riwayatPembayaran] = await Promise.all([
       this.repository.listRincian(tagihanId),
-      this.repository.findTagihan(tagihanId)
+      this.repository.findTagihan(tagihanId),
+      typeof this.repository.listPembayaranTagihan === 'function'
+        ? this.repository.listPembayaranTagihan(tagihanId)
+        : Promise.resolve([])
     ]);
-    return { ...header, rincian };
+    return { ...header, rincian, riwayat_pembayaran: riwayatPembayaran };
   }
 
   async bayar(id: string, body: BayarBody, stafId: string | null): Promise<Record<string, unknown>> {
     let resolvedStaf = stafId ?? body.kasir_staf_id ?? null;
-    if (!resolvedStaf && body.metode === 'BPJS' && typeof this.repository.findAnyActiveStaf === 'function') {
+    if (!resolvedStaf && (body.metode === 'BPJS' || body.metode === 'ASURANSI') && typeof this.repository.findAnyActiveStaf === 'function') {
       resolvedStaf = await this.repository.findAnyActiveStaf();
     }
     const kasir = this.pastikanStaf(resolvedStaf);
@@ -79,19 +100,20 @@ export class KeuanganService {
       throw ApiError.fromCode('ERR-FIN-02');
     }
 
-    if (body.metode === 'BPJS' && typeof this.repository.ensureBpjsSupport === 'function') {
+    if ((body.metode === 'BPJS' || body.metode === 'ASURANSI') && typeof this.repository.ensureBpjsSupport === 'function') {
       await this.repository.ensureBpjsSupport();
     }
 
-    let totalTagihan = Number(tagihan['total_tagihan'] ?? 0);
-    const totalDibayar = Number(tagihan['total_dibayar'] ?? 0);
+    let totalTagihan = Math.round(Number(tagihan['total_tagihan'] ?? 0) * 100) / 100;
+    const totalDibayar = Math.round(Number(tagihan['total_dibayar'] ?? 0) * 100) / 100;
     if (totalTagihan <= 0 && totalDibayar === 0 && body.jumlah > 0 && typeof this.repository.syncTotalTagihanIfZero === 'function') {
       await this.repository.syncTotalTagihanIfZero(id, body.jumlah);
-      totalTagihan = body.jumlah;
+      totalTagihan = Math.round(body.jumlah * 100) / 100;
     }
 
-    const sisa = totalTagihan - totalDibayar;
-    if (body.jumlah > sisa) {
+    const sisa = Math.round((totalTagihan - totalDibayar) * 100) / 100;
+    const jumlahBayar = Math.round(Number(body.jumlah) * 100) / 100;
+    if (jumlahBayar > sisa) {
       throw ApiError.fromCode('ERR-FIN-01', { sisa_tagihan: sisa });
     }
 
@@ -100,6 +122,11 @@ export class KeuanganService {
       if (body.metode === 'BPJS') {
         penjaminId =
           (typeof this.repository.findPenjaminBpjs === 'function' ? await this.repository.findPenjaminBpjs() : null) ??
+          (await this.repository.findPenjaminMandiri()) ??
+          (typeof this.repository.findAnyPenjamin === 'function' ? await this.repository.findAnyPenjamin() : null);
+      } else if (body.metode === 'ASURANSI') {
+        penjaminId =
+          (typeof this.repository.findPenjaminAsuransi === 'function' ? await this.repository.findPenjaminAsuransi() : null) ??
           (await this.repository.findPenjaminMandiri()) ??
           (typeof this.repository.findAnyPenjamin === 'function' ? await this.repository.findAnyPenjamin() : null);
       } else {
@@ -118,12 +145,12 @@ export class KeuanganService {
       tagihanId: id,
       penjaminId,
       kasirStafId: kasir,
-      jumlah: body.jumlah,
+      jumlah: jumlahBayar,
       metode: body.metode,
       jenis: body.jenis
     });
 
-    const dibayarBaru = totalDibayar + body.jumlah;
+    const dibayarBaru = Math.round((totalDibayar + jumlahBayar) * 100) / 100;
     const status = dibayarBaru >= totalTagihan ? 'LUNAS' : 'BELUM_LUNAS';
     const row = await this.repository.updatePembayaranTagihan(id, dibayarBaru, status);
     if (!row) {

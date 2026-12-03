@@ -3,7 +3,15 @@ import db from '../db/pool';
 export interface PasienRingkas {
   pasien_id: string;
   no_rm: string;
+  nik?: string;
   nama: string;
+  jenis_kelamin?: string;
+  tgl_lahir?: string;
+  tempat_lahir?: string;
+  alamat?: string;
+  no_telepon?: string;
+  email?: string | null;
+  jenis_pembayaran?: string;
 }
 
 export interface JadwalSlot {
@@ -98,9 +106,27 @@ export class PublicRepository {
 
   async findPasien(nik: string | null, noRm: string | null): Promise<PasienRingkas | undefined> {
     const result = await db.query<PasienRingkas>(
-      `SELECT TOP 1 pasien_id, no_rm, nama FROM [Pasien]
-        WHERE nik = @nik OR no_rm = @no_rm`,
+      `SELECT TOP 1 pasien_id, no_rm, RTRIM(nik) AS nik, nama, jenis_kelamin,
+              CONVERT(VARCHAR(10), tgl_lahir, 23) AS tgl_lahir,
+              tempat_lahir, alamat, no_telepon, email,
+              ISNULL(jenis_pembayaran, 'MANDIRI') AS jenis_pembayaran
+         FROM [Pasien]
+        WHERE (@nik IS NOT NULL AND RTRIM(nik) = @nik)
+           OR (@no_rm IS NOT NULL AND no_rm = @no_rm)`,
       { nik, no_rm: noRm }
+    );
+    return result.recordset[0];
+  }
+
+  async findPasienById(pasienId: string): Promise<PasienRingkas | undefined> {
+    const result = await db.query<PasienRingkas>(
+      `SELECT TOP 1 pasien_id, no_rm, RTRIM(nik) AS nik, nama, jenis_kelamin,
+              CONVERT(VARCHAR(10), tgl_lahir, 23) AS tgl_lahir,
+              tempat_lahir, alamat, no_telepon, email,
+              ISNULL(jenis_pembayaran, 'MANDIRI') AS jenis_pembayaran
+         FROM [Pasien]
+        WHERE pasien_id = @id`,
+      { id: pasienId }
     );
     return result.recordset[0];
   }
@@ -165,7 +191,12 @@ export class PublicRepository {
            IF @uid IS NULL SET @uid = (SELECT TOP 1 unit_id FROM [Unit_Pelayanan] WHERE aktif = 1);
            DECLARE @sid UNIQUEIDENTIFIER = (SELECT TOP 1 staf_id FROM [Jadwal_Praktik] WHERE jadwal_id = @jadwal_id);
            IF @sid IS NULL SET @sid = (SELECT TOP 1 staf_id FROM [Staf] WHERE aktif = 1);
-           DECLARE @penid UNIQUEIDENTIFIER = (SELECT TOP 1 penjamin_id FROM [Penjamin] WHERE aktif = 1 ORDER BY CASE WHEN jenis = 'MANDIRI' THEN 0 ELSE 1 END, nama ASC);
+           DECLARE @pJenisBayar VARCHAR(20) = ISNULL((SELECT TOP 1 jenis_pembayaran FROM [Pasien] WHERE pasien_id = @pasien_id), 'MANDIRI');
+           DECLARE @penid UNIQUEIDENTIFIER = (
+             SELECT TOP 1 penjamin_id FROM [Penjamin]
+              WHERE aktif = 1
+              ORDER BY CASE WHEN jenis = @pJenisBayar THEN 0 WHEN jenis = 'MANDIRI' THEN 1 ELSE 2 END, nama ASC
+           );
            IF @uid IS NOT NULL AND @sid IS NOT NULL AND @penid IS NOT NULL
            BEGIN
              DECLARE @kOut TABLE (kunjungan_id UNIQUEIDENTIFIER);

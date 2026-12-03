@@ -15,7 +15,7 @@ const optionalUuidSchema = z.preprocess(
 
 export const bayarSchema = z.object({
   jumlah: z.coerce.number().positive(),
-  metode: z.enum(['TUNAI', 'TRANSFER', 'KARTU', 'QRIS', 'BPJS']),
+  metode: z.enum(['TUNAI', 'TRANSFER', 'KARTU', 'QRIS', 'BPJS', 'ASURANSI']),
   jenis: z.enum(['UANG_MUKA', 'CICILAN', 'PELUNASAN']).default('PELUNASAN'),
   penjamin_id: optionalUuidSchema,
   kasir_staf_id: optionalUuidSchema

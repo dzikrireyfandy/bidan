@@ -58,7 +58,12 @@ describe('KeuanganService', () => {
     const hasil = await service.detailTagihan('kunjungan-1');
 
     expect(repo.createTagihan).not.toHaveBeenCalled();
-    expect(hasil).toEqual({ tagihan_id: 'tagihan-1', total_tagihan: 100, rincian: [] });
+    expect(hasil).toEqual({
+      tagihan_id: 'tagihan-1',
+      total_tagihan: 100,
+      rincian: [],
+      riwayat_pembayaran: []
+    });
   });
 
   test('detailTagihan membuat tagihan baru bila belum ada', async () => {

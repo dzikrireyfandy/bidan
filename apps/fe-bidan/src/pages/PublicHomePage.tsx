@@ -11,6 +11,7 @@ import { EducationSection } from '../components/EducationSection';
 import { Footer } from '../components/Footer';
 import { ReservationModal } from '../components/ReservationModal';
 import { MobileBottomNav } from '../components/MobileBottomNav';
+import { session } from '../api/client';
 import { LayananItem } from '../api/types';
 
 interface PublicHomePageProps {
@@ -19,6 +20,10 @@ interface PublicHomePageProps {
   userName?: string;
   onGoToDashboard?: () => void;
   onLogout?: () => void;
+  onRequireLoginForBooking?: (layanan: LayananItem | null) => void;
+  autoOpenBooking?: boolean;
+  initialSelectedLayanan?: LayananItem | null;
+  onAutoOpenHandled?: () => void;
 }
 
 export const PublicHomePage: React.FC<PublicHomePageProps> = ({
@@ -26,7 +31,11 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({
   isAuthenticated = false,
   userName = '',
   onGoToDashboard,
-  onLogout
+  onLogout,
+  onRequireLoginForBooking,
+  autoOpenBooking = false,
+  initialSelectedLayanan = null,
+  onAutoOpenHandled
 }) => {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [selectedLayanan, setSelectedLayanan] = useState<LayananItem | null>(null);
@@ -41,12 +50,36 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (autoOpenBooking && session.bacaToken()) {
+      setSelectedLayanan(initialSelectedLayanan || null);
+      setIsBookingOpen(true);
+      onAutoOpenHandled?.();
+    }
+  }, [autoOpenBooking, initialSelectedLayanan, onAutoOpenHandled]);
+
   const handleOpenBooking = () => {
+    if (!session.bacaToken()) {
+      if (onRequireLoginForBooking) {
+        onRequireLoginForBooking(null);
+      } else {
+        onOpenLogin('pasien');
+      }
+      return;
+    }
     setSelectedLayanan(null);
     setIsBookingOpen(true);
   };
 
   const handleSelectService = (layanan: LayananItem) => {
+    if (!session.bacaToken()) {
+      if (onRequireLoginForBooking) {
+        onRequireLoginForBooking(layanan);
+      } else {
+        onOpenLogin('pasien');
+      }
+      return;
+    }
     setSelectedLayanan(layanan);
     setIsBookingOpen(true);
   };

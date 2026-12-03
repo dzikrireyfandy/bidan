@@ -4,9 +4,11 @@ import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SmoothScrollProvider } from './components/SmoothScrollProvider';
 import { session } from './api/client';
+import type { LayananItem } from './api/types';
 import './styles.css';
 
 type AppView = 'home' | 'login' | 'dashboard';
+const POST_LOGIN_INTENT_KEY = 'bidan_post_login_intent';
 
 export function App() {
   const [currentView, setCurrentView] = useState<AppView>('home');
@@ -14,6 +16,8 @@ export function App() {
   const [initialLoginRole, setInitialLoginRole] = useState<'superadmin' | 'admin' | 'bidan' | 'pasien'>('admin');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => Boolean(session.bacaToken()));
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('bidan_user_nama') || '');
+  const [pendingBookingLayanan, setPendingBookingLayanan] = useState<LayananItem | null>(null);
+  const [autoOpenBooking, setAutoOpenBooking] = useState<boolean>(false);
 
   useEffect(() => {
     const syncRouteAndSession = () => {
@@ -64,8 +68,26 @@ export function App() {
     setActiveRole(role);
     setIsAuthenticated(true);
     setUserName(localStorage.getItem('bidan_user_nama') || '');
+
+    const rawIntent = sessionStorage.getItem(POST_LOGIN_INTENT_KEY);
+    sessionStorage.removeItem(POST_LOGIN_INTENT_KEY);
+    if (rawIntent === 'reservasi') {
+      setAutoOpenBooking(true);
+      setCurrentView('home');
+      window.history.pushState({}, '', '/');
+      return;
+    }
+
     setCurrentView('dashboard');
     window.history.pushState({}, '', '/app/dashboard');
+  };
+
+  const handleRequireLoginForBooking = (layanan: LayananItem | null) => {
+    sessionStorage.setItem(POST_LOGIN_INTENT_KEY, 'reservasi');
+    setPendingBookingLayanan(layanan);
+    setInitialLoginRole('pasien');
+    setCurrentView('login');
+    window.history.pushState({}, '', '/login');
   };
 
   const handleLogout = async () => {
@@ -116,6 +138,10 @@ export function App() {
             userName={userName}
             onGoToDashboard={handleGoToDashboard}
             onLogout={handleLogout}
+            onRequireLoginForBooking={handleRequireLoginForBooking}
+            autoOpenBooking={autoOpenBooking}
+            initialSelectedLayanan={pendingBookingLayanan}
+            onAutoOpenHandled={() => setAutoOpenBooking(false)}
           />
         )}
 

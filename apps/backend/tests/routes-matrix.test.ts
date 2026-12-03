@@ -58,8 +58,8 @@ describe('Inventaris endpoint /api/v1', () => {
 
   test('seluruh endpoint bisnis terdaftar sinkron dengan registry', () => {
     const bisnis = routes.filter((rute) => rute.path !== '/');
-    expect(bisnis.length).toBe(133);
-    expect(registry.length).toBe(133);
+    expect(bisnis.length).toBe(135);
+    expect(registry.length).toBe(135);
   });
 
   test('tidak ada duplikat method+path', () => {

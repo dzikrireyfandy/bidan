@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { apiClient, session } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { pesanErrorApi } from '../api/errors';
 import type { ApiSuccess, LoginResponse } from '../api/types';
+import { normalizeEmail, sanitizePhoneInput, validateEmail, validatePhone } from '../utils/validators';
 
 interface LoginPageProps {
   onLoginSuccess: (role: 'SUPERADMIN' | 'ADMIN_LOKAL' | 'DOKTER' | 'PASIEN') => void;
@@ -11,61 +11,61 @@ interface LoginPageProps {
   initialRole?: 'superadmin' | 'admin' | 'bidan' | 'pasien';
 }
 
-interface LockDetails {
-  sisa_detik?: number;
-  terkunci_sampai?: string;
-}
+type JenisPembayaran = 'MANDIRI' | 'BPJS' | 'ASURANSI';
 
-interface LoginErrorBody {
-  error?: {
-    errorId?: string;
-    details?: LockDetails;
-  };
-}
+const formatCountdown = (totalSeconds: number) => {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+};
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHome }) => {
-  // Mode: login, register, request_otp, verify_otp
   const [authMode, setAuthMode] = useState<'login' | 'register' | 'request_otp' | 'verify_otp'>('login');
-  
+
   // Login State
   const [identifier, setIdentifier] = useState('');
   const [secret, setSecret] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  
-  // Register State
+
+  // Register State (tanpa username untuk pasien; login pakai NIK)
   const [regForm, setRegForm] = useState({
     nama: '',
-    username: '',
     nik: '',
     email: '',
     password: '',
     no_hp: '',
-    jenis_kelamin: 'P'
+    jenis_kelamin: 'P',
+    jenis_pembayaran: 'MANDIRI' as JenisPembayaran,
+    no_bpjs: '',
+    no_asuransi: '',
+    nama_asuransi: ''
   });
+  const [regEmailError, setRegEmailError] = useState<string>('');
+  const [regPhoneError, setRegPhoneError] = useState<string>('');
 
   // Reset OTP State
   const [resetEmail, setResetEmail] = useState('');
+  const [resetEmailError, setResetEmailError] = useState<string>('');
+  const [unregisteredEmailCta, setUnregisteredEmailCta] = useState<boolean>(false);
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [emailNotRegistered, setEmailNotRegistered] = useState(false);
+  const [remainingResends, setRemainingResends] = useState<number | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = useState<number>(0);
+  const [otpExpiresSeconds, setOtpExpiresSeconds] = useState<number>(0);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [lockUntil, setLockUntil] = useState<number | null>(null);
-  const [lockRemaining, setLockRemaining] = useState(0);
 
   useEffect(() => {
-    if (!lockUntil) return;
-    const tick = () => {
-      const sisa = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
-      setLockRemaining(sisa);
-      if (sisa === 0) setLockUntil(null);
-    };
-    tick();
-    const timer = window.setInterval(tick, 1000);
+    if (cooldownSeconds <= 0 && otpExpiresSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      setOtpExpiresSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
     return () => window.clearInterval(timer);
-  }, [lockUntil]);
+  }, [cooldownSeconds, otpExpiresSeconds]);
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +73,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
     setError(null);
 
     try {
-      // 1 Pintu: Login menggunakan Username, NIK terdaftar, atau Email
       const response = await apiClient.post<ApiSuccess<LoginResponse>>('/auth/login', {
         username: identifier.trim(),
         password: secret,
@@ -84,7 +83,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         const { token, peran } = resData;
         const displayName = resData.nama || identifier.trim();
         session.simpanToken(token);
-        
+
         let roleType: 'SUPERADMIN' | 'ADMIN_LOKAL' | 'DOKTER' | 'PASIEN' = 'ADMIN_LOKAL';
         if (peran === 'SUPERADMIN') roleType = 'SUPERADMIN';
         else if (peran === 'DOKTER') roleType = 'DOKTER';
@@ -101,106 +100,181 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         onLoginSuccess(roleType);
         return;
       }
-    } catch (err) {
-      const apiError = axios.isAxiosError(err)
-        ? (err.response?.data as LoginErrorBody | undefined)?.error
-        : undefined;
-
-      if (apiError?.errorId === 'ERR-LOCK-01') {
-        const sisaDetik = Number(apiError.details?.sisa_detik);
-        const dariServer = apiError.details?.terkunci_sampai
-          ? new Date(apiError.details.terkunci_sampai).getTime()
-          : Number.NaN;
-        const until =
-          Number.isFinite(sisaDetik) && sisaDetik > 0
-            ? Date.now() + sisaDetik * 1000
-            : Number.isFinite(dariServer) && dariServer > Date.now()
-            ? dariServer
-            : Date.now() + 15 * 60 * 1000;
-        setLockRemaining(Math.max(1, Math.ceil((until - Date.now()) / 1000)));
-        setLockUntil(until);
-        setError(null);
-      } else {
-        setError('Kata sandi atau username/NIK salah');
-      }
+    } catch {
+      setError('Kata sandi atau NIK/identitas akun salah.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleJenisPembayaranChange = (val: JenisPembayaran) => {
+    if (val === 'MANDIRI') {
+      setRegForm((prev) => ({
+        ...prev,
+        jenis_pembayaran: 'MANDIRI',
+        no_bpjs: '',
+        no_asuransi: '',
+        nama_asuransi: ''
+      }));
+    } else if (val === 'BPJS') {
+      setRegForm((prev) => ({
+        ...prev,
+        jenis_pembayaran: 'BPJS',
+        no_asuransi: '',
+        nama_asuransi: ''
+      }));
+    } else {
+      setRegForm((prev) => ({
+        ...prev,
+        jenis_pembayaran: 'ASURANSI',
+        no_bpjs: ''
+      }));
     }
   };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
     setNotice(null);
 
-    if (regForm.nik.length !== 16) {
-      setError('NIK harus terdiri dari 16 digit angka');
-      setLoading(false);
+    if (regForm.nik.trim().length !== 16) {
+      setError('NIK harus terdiri dari 16 digit angka.');
+      return;
+    }
+
+    const emailErr = validateEmail(regForm.email, true);
+    const phoneErr = validatePhone(regForm.no_hp, true);
+    setRegEmailError(emailErr || '');
+    setRegPhoneError(phoneErr || '');
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
+    if (phoneErr) {
+      setError(phoneErr);
       return;
     }
     if (regForm.password.length < 8) {
-      setError('Kata sandi minimal 8 karakter');
-      setLoading(false);
+      setError('Kata sandi minimal 8 karakter.');
       return;
     }
+    if (regForm.jenis_pembayaran === 'BPJS' && !/^\d{13}$/.test(regForm.no_bpjs.trim())) {
+      setError('Nomor BPJS Kesehatan wajib terdiri dari 13 digit angka.');
+      return;
+    }
+    if (regForm.jenis_pembayaran === 'ASURANSI') {
+      if (!regForm.nama_asuransi.trim()) {
+        setError('Nama perusahaan asuransi wajib diisi.');
+        return;
+      }
+      if (regForm.no_asuransi.trim().length < 5) {
+        setError('Nomor polis/kartu asuransi wajib diisi minimal 5 karakter.');
+        return;
+      }
+    }
 
+    setLoading(true);
     try {
-      const res = await apiClient.post<ApiSuccess<{ token: string; peran: string }>>('/auth/register-pasien', {
+      const normalizedEmail = normalizeEmail(regForm.email);
+      const payload: Record<string, unknown> = {
         nama: regForm.nama.trim(),
-        username: regForm.username.trim(),
         nik: regForm.nik.trim(),
-        email: regForm.email.trim(),
+        email: normalizedEmail,
         password: regForm.password,
         no_hp: regForm.no_hp.trim(),
-        jenis_kelamin: regForm.jenis_kelamin
-      });
+        jenis_kelamin: regForm.jenis_kelamin,
+        jenis_pembayaran: regForm.jenis_pembayaran,
+        no_bpjs: regForm.jenis_pembayaran === 'BPJS' ? regForm.no_bpjs.trim() : undefined,
+        no_asuransi: regForm.jenis_pembayaran === 'ASURANSI' ? regForm.no_asuransi.trim() : undefined,
+        nama_asuransi: regForm.jenis_pembayaran === 'ASURANSI' ? regForm.nama_asuransi.trim() : undefined
+      };
+
+      const res = await apiClient.post<ApiSuccess<{ token: string; peran: string }>>('/auth/register-pasien', payload);
 
       if (res.data && res.data.success) {
-        // Simpan info identitas pasien, namun JANGAN langsung login/masuk (Poin 1)
-        localStorage.setItem('bidan_user_identifier', regForm.username.trim());
+        localStorage.setItem('bidan_user_identifier', regForm.nik.trim());
         localStorage.setItem('bidan_user_nama', regForm.nama.trim());
         localStorage.setItem('bidan_pasien_nama', regForm.nama.trim());
         localStorage.setItem('bidan_user_nik', regForm.nik.trim());
-        localStorage.setItem('bidan_user_email', regForm.email.trim());
+        localStorage.setItem('bidan_user_email', normalizedEmail);
         localStorage.setItem('bidan_user_no_hp', regForm.no_hp.trim());
 
-        // Arahkan ke laman login biasa dengan notifikasi sukses (Poin 1)
         setAuthMode('login');
-        setIdentifier(regForm.username.trim());
+        setIdentifier(regForm.nik.trim());
         setSecret('');
-        setNotice(`Akun ${regForm.nama.trim()} berhasil dibuat! Silakan masuk dengan kata sandi Anda.`);
+        setNotice(`Akun ${regForm.nama.trim()} berhasil dibuat! Silakan masuk menggunakan NIK (${regForm.nik.trim()}) dan kata sandi Anda.`);
         setRegForm({
           nama: '',
-          username: '',
           nik: '',
           email: '',
           password: '',
           no_hp: '',
-          jenis_kelamin: 'PEREMPUAN'
+          jenis_kelamin: 'P',
+          jenis_pembayaran: 'MANDIRI',
+          no_bpjs: '',
+          no_asuransi: '',
+          nama_asuransi: ''
         });
+        setRegEmailError('');
+        setRegPhoneError('');
       }
     } catch (err: unknown) {
-      setError(pesanErrorApi(err, 'Gagal membuat akun pasien. Pastikan username dan NIK belum terdaftar.'));
+      setError(pesanErrorApi(err, 'Gagal membuat akun pasien. Pastikan NIK dan email belum terdaftar.'));
     } finally {
       setLoading(false);
     }
   };
 
+  const applyOtpResponseMeta = (data: any) => {
+    if (typeof data?.remaining_resends === 'number') {
+      setRemainingResends(data.remaining_resends);
+    }
+    if (typeof data?.expires_in_seconds === 'number') {
+      setOtpExpiresSeconds(data.expires_in_seconds);
+    } else {
+      setOtpExpiresSeconds(600);
+    }
+  };
+
+  const parseCooldownFromError = (err: any) => {
+    const details = err?.response?.data?.error?.details;
+    const secs = Number(details?.cooldown_seconds || details?.retry_after_seconds || 0);
+    if (secs > 0) {
+      setCooldownSeconds(secs);
+      setRemainingResends(0);
+    } else if (err?.response?.status === 429) {
+      setCooldownSeconds(15 * 60);
+      setRemainingResends(0);
+    }
+  };
+
   const handleResetRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
     setNotice(null);
-    setEmailNotRegistered(false);
+    setUnregisteredEmailCta(false);
 
+    const emailErr = validateEmail(resetEmail, true);
+    setResetEmailError(emailErr || '');
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
+
+    setLoading(true);
     try {
-      const response = await authApi.requestReset(resetEmail.trim());
+      const normalized = normalizeEmail(resetEmail);
+      setResetEmail(normalized);
+      const response = await authApi.requestReset(normalized);
+      applyOtpResponseMeta(response.data.data);
+      setCooldownSeconds(0);
       setNotice(response.data.data.message || 'Kode OTP telah dikirim ke email Anda.');
       setAuthMode('verify_otp');
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err) && err.response?.status === 404) {
-        setEmailNotRegistered(true);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      parseCooldownFromError(err);
+      if (status === 404) {
+        setUnregisteredEmailCta(true);
       }
       setError(pesanErrorApi(err, 'Gagal mengirim kode OTP. Periksa kembali email Anda.'));
     } finally {
@@ -208,22 +282,53 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
     }
   };
 
+  const handleResendOtp = async () => {
+    if (cooldownSeconds > 0 || loading) return;
+    setError(null);
+    setNotice(null);
+    setLoading(true);
+    try {
+      const normalized = normalizeEmail(resetEmail);
+      const response = await authApi.requestReset(normalized);
+      applyOtpResponseMeta(response.data.data);
+      setOtp('');
+      setNotice(response.data.data.message || 'Kode OTP baru telah dikirim ke email Anda.');
+    } catch (err: any) {
+      parseCooldownFromError(err);
+      setError(pesanErrorApi(err, 'Gagal mengirim ulang kode OTP.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleResetVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
     setNotice(null);
 
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setError('Kode OTP wajib terdiri dari 6 digit angka.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError('Kata sandi baru minimal 8 karakter.');
+      return;
+    }
+
+    setLoading(true);
     try {
-      const response = await authApi.verifyReset(resetEmail.trim(), otp.trim(), newPassword);
+      const response = await authApi.verifyReset(normalizeEmail(resetEmail), otp.trim(), newPassword);
       setNotice(response.data.data.message || 'Kata sandi berhasil diperbarui. Silakan login kembali.');
       setAuthMode('login');
-      setIdentifier(resetEmail.trim());
+      setIdentifier(normalizeEmail(resetEmail));
       setSecret('');
       setOtp('');
       setNewPassword('');
+      setRemainingResends(null);
+      setCooldownSeconds(0);
+      setOtpExpiresSeconds(0);
     } catch (err: unknown) {
-      setError(pesanErrorApi(err, 'Gagal mengubah kata sandi. Periksa kembali kode OTP Anda.'));
+      setError(pesanErrorApi(err, 'Kode OTP yang Anda masukkan tidak sesuai. Silakan periksa kembali.'));
     } finally {
       setLoading(false);
     }
@@ -232,7 +337,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
   return (
     <div style={{ minHeight: '100vh', background: 'radial-gradient(circle at 50% 10%, #f4e8ff 0%, #fbf9fd 70%)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem 1rem' }}>
       <div style={{ width: '100%', maxWidth: '520px', background: '#ffffff', borderRadius: '24px', border: '1px solid var(--border-medium)', boxShadow: '0 25px 50px -12px rgba(78, 32, 112, 0.15)', padding: '2.25rem 2rem' }}>
-        
+
         {/* Header Portal */}
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <img
@@ -254,22 +359,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
           </p>
         </div>
 
-        {/* Lock Alert */}
-        {lockUntil !== null && lockRemaining > 0 && (
-          <div style={{ marginBottom: '1.25rem', padding: '0.85rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', color: '#991b1b', fontSize: '0.875rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ flexShrink: 0 }}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>
-              Akun terkunci karena 5 kali percobaan login gagal. Coba lagi dalam{' '}
-              {Math.floor(lockRemaining / 60)} menit {lockRemaining % 60} detik.
-            </span>
-          </div>
-        )}
-
         {/* Error Alert */}
         {error && (
-          <div style={{ marginBottom: '1.25rem', padding: '0.85rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', color: '#991b1b', fontSize: '0.875rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <span>{error}</span>
+          <div style={{ marginBottom: '1.25rem', padding: '0.85rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', color: '#991b1b', fontSize: '0.875rem', fontWeight: 600 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span>{error}</span>
+            </div>
+            {unregisteredEmailCta && (
+              <div style={{ marginTop: '0.65rem' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegForm((prev) => ({ ...prev, email: normalizeEmail(resetEmail) }));
+                    setUnregisteredEmailCta(false);
+                    setError(null);
+                    setNotice(null);
+                    setAuthMode('register');
+                  }}
+                  className="btn btn-secondary"
+                  style={{ padding: '0.4rem 0.75rem', fontSize: '0.78rem', fontWeight: 700 }}
+                >
+                  Buat Akun Pasien Baru
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -281,19 +395,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
           </div>
         )}
 
-        {/* 1 PINTU LOGIN FORM (Point 15 & Point 7) */}
+        {/* LOGIN FORM */}
         {authMode === 'login' && (
           <form onSubmit={handleFormSubmit}>
             <div style={{ marginBottom: '1.15rem' }}>
               <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-slate-700)', marginBottom: '0.4rem' }}>
-                Identitas Akun
+                NIK (Pasien) / Identitas Akun
               </label>
               <input
                 type="text"
                 required
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Username / NIK terdaftar / Email"
+                placeholder="Masukkan 16 digit NIK / Email / Username staf"
                 style={{
                   width: '100%',
                   padding: '0.75rem 0.85rem',
@@ -366,8 +480,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                     setAuthMode('request_otp');
                     setError(null);
                     setNotice(null);
-                    setEmailNotRegistered(false);
+                    setUnregisteredEmailCta(false);
                     setResetEmail(identifier.includes('@') ? identifier : '');
+                    setResetEmailError('');
                   }}
                   style={{ color: 'var(--color-primary)', fontWeight: 700, fontSize: '0.8125rem', background: 'none', border: 'none', cursor: 'pointer' }}
                 >
@@ -405,7 +520,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
           </form>
         )}
 
-        {/* REGISTRASI AKUN PASIEN BARU (Point 2, 3, 6) */}
+        {/* REGISTRASI AKUN PASIEN BARU (Tanpa Username, Pakai NIK + Penjamin) */}
         {authMode === 'register' && (
           <form onSubmit={handleRegisterSubmit}>
             <div style={{ marginBottom: '1.25rem' }}>
@@ -413,36 +528,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                 Registrasi Akun Pasien Baru
               </h3>
               <p style={{ fontSize: '0.8125rem', color: 'var(--color-slate-500)', margin: 0 }}>
-                Akun digunakan untuk login panel pasien, reservasi online, dan memantau antrean.
+                Setelah mendaftar, Anda dapat masuk ke portal menggunakan <strong>NIK (16 digit)</strong> dan kata sandi.
               </p>
-            </div>
-
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Nama Lengkap Pasien *</label>
-              <input
-                type="text"
-                required
-                value={regForm.nama}
-                onChange={(e) => setRegForm({ ...regForm, nama: e.target.value })}
-                placeholder="cth: Ratna Dewi"
-                style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
-              />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Username *</label>
+                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Nama Lengkap Pasien *</label>
                 <input
                   type="text"
                   required
-                  value={regForm.username}
-                  onChange={(e) => setRegForm({ ...regForm, username: e.target.value })}
-                  placeholder="cth: ratnadewi"
+                  value={regForm.nama}
+                  onChange={(e) => setRegForm({ ...regForm, nama: e.target.value })}
+                  placeholder="cth: Ratna Dewi"
                   style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>NIK (16 Digit) *</label>
+                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>NIK (16 Digit — untuk Login) *</label>
                 <input
                   type="text"
                   required
@@ -462,10 +565,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                   type="email"
                   required
                   value={regForm.email}
-                  onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                  placeholder="pasien@gmail.com"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setRegForm({ ...regForm, email: val });
+                    setRegEmailError(val.trim() ? validateEmail(val, true) || '' : '');
+                  }}
+                  placeholder="pasien@gmail.com / nama@kampus.ac.id"
                   style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
                 />
+                {regEmailError && (
+                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.72rem', color: '#dc2626', fontWeight: 600 }}>{regEmailError}</p>
+                )}
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Jenis Kelamin *</label>
@@ -481,7 +591,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Kata Sandi (Min 8 Karakter) *</label>
                 <input
@@ -499,12 +609,84 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                 <input
                   type="tel"
                   required
+                  maxLength={13}
                   value={regForm.no_hp}
-                  onChange={(e) => setRegForm({ ...regForm, no_hp: e.target.value })}
-                  placeholder="08xxxxxxxxxx"
+                  onChange={(e) => {
+                    const sanitized = sanitizePhoneInput(e.target.value);
+                    setRegForm({ ...regForm, no_hp: sanitized });
+                    setRegPhoneError(sanitized ? validatePhone(sanitized, true) || '' : '');
+                  }}
+                  placeholder="08xxxxxxxxxx (10-13 digit)"
                   style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
                 />
+                {regPhoneError && (
+                  <p style={{ margin: '0.25rem 0 0', fontSize: '0.72rem', color: '#dc2626', fontWeight: 600 }}>{regPhoneError}</p>
+                )}
               </div>
+            </div>
+
+            {/* Jenis Pembayaran & Penjamin Kondisional */}
+            <div style={{ marginBottom: '1.25rem', padding: '0.85rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+              <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                Jenis Pembayaran / Penjamin *
+              </label>
+              <select
+                value={regForm.jenis_pembayaran}
+                onChange={(e) => handleJenisPembayaranChange(e.target.value as JenisPembayaran)}
+                style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem', background: '#ffffff' }}
+              >
+                <option value="MANDIRI">Mandiri / Umum (Bayar Langsung)</option>
+                <option value="BPJS">BPJS Kesehatan</option>
+                <option value="ASURANSI">Asuransi Swasta</option>
+              </select>
+
+              {regForm.jenis_pembayaran === 'BPJS' && (
+                <div style={{ marginTop: '0.75rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>
+                    Nomor Kartu BPJS Kesehatan (13 Digit) *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={13}
+                    value={regForm.no_bpjs}
+                    onChange={(e) => setRegForm({ ...regForm, no_bpjs: e.target.value.replace(/\D/g, '').slice(0, 13) })}
+                    placeholder="0001234567890"
+                    style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem', fontFamily: 'monospace' }}
+                  />
+                </div>
+              )}
+
+              {regForm.jenis_pembayaran === 'ASURANSI' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginTop: '0.75rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>
+                      Nama Asuransi *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={regForm.nama_asuransi}
+                      onChange={(e) => setRegForm({ ...regForm, nama_asuransi: e.target.value })}
+                      placeholder="cth: Prudential / Allianz"
+                      style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.3rem' }}>
+                      Nomor Polis / Kartu Asuransi *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={regForm.no_asuransi}
+                      onChange={(e) => setRegForm({ ...regForm, no_asuransi: e.target.value })}
+                      placeholder="cth: POL-99887766"
+                      style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <button
@@ -534,7 +716,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         {authMode === 'request_otp' && (
           <form onSubmit={handleResetRequest}>
             <p style={{ fontSize: '0.85rem', color: 'var(--color-slate-600)', marginBottom: '1.15rem', lineHeight: 1.6 }}>
-              Masukkan email akun Anda. Kami akan mengirimkan kode verifikasi OTP 6 digit untuk memperbarui kata sandi di database.
+              Masukkan email akun Anda. Sistem akan memvalidasi format email dan memastikan akun terdaftar sebelum mengirim kode OTP 6 digit.
             </p>
             <div style={{ marginBottom: '1.5rem' }}>
               <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-slate-700)', marginBottom: '0.4rem' }}>
@@ -545,44 +727,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                 required
                 value={resetEmail}
                 onChange={(e) => {
-                  setResetEmail(e.target.value);
-                  setEmailNotRegistered(false);
+                  const val = e.target.value;
+                  setResetEmail(val);
+                  setResetEmailError(val.trim() ? validateEmail(val, true) || '' : '');
+                  setUnregisteredEmailCta(false);
                 }}
-                placeholder="nama@email.com"
+                placeholder="nama@email.com / mahasiswa@kampus.ac.id"
                 style={{ width: '100%', padding: '0.75rem 0.85rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
               />
+              {resetEmailError && (
+                <p style={{ margin: '0.3rem 0 0', fontSize: '0.75rem', color: '#dc2626', fontWeight: 600 }}>{resetEmailError}</p>
+              )}
             </div>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || cooldownSeconds > 0}
               className="btn btn-primary btn-shimmer"
               style={{ width: '100%', padding: '0.85rem', fontSize: '0.9375rem', fontWeight: 700 }}
             >
-              {loading ? 'Mengirim kode OTP...' : 'Kirim Kode OTP'}
+              {cooldownSeconds > 0
+                ? `Tunggu ${formatCountdown(cooldownSeconds)}`
+                : loading
+                  ? 'Mengirim kode OTP...'
+                  : 'Kirim Kode OTP'}
             </button>
-            {emailNotRegistered && (
-              <button
-                type="button"
-                onClick={() => {
-                  setRegForm((prev) => ({ ...prev, email: resetEmail.trim() }));
-                  setAuthMode('register');
-                  setError(null);
-                  setNotice(null);
-                  setEmailNotRegistered(false);
-                }}
-                className="btn btn-secondary"
-                style={{ width: '100%', marginTop: '0.75rem', padding: '0.75rem', fontSize: '0.875rem', fontWeight: 700 }}
-              >
-                Buat Akun Pasien Baru
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
                 setAuthMode('login');
                 setError(null);
                 setNotice(null);
-                setEmailNotRegistered(false);
+                setUnregisteredEmailCta(false);
               }}
               style={{ width: '100%', marginTop: '0.85rem', color: 'var(--color-primary)', fontWeight: 700, fontSize: '0.85rem', background: 'none', border: 'none', cursor: 'pointer' }}
             >
@@ -594,9 +769,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         {/* VERIFIKASI OTP & KATA SANDI BARU */}
         {authMode === 'verify_otp' && (
           <form onSubmit={handleResetVerify}>
-            <p style={{ fontSize: '0.85rem', color: 'var(--color-slate-600)', marginBottom: '1.15rem', lineHeight: 1.6 }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--color-slate-600)', marginBottom: '0.75rem', lineHeight: 1.6 }}>
               Kode OTP telah dikirim ke <strong>{resetEmail}</strong>. Masukkan kode tersebut beserta kata sandi baru Anda.
             </p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.76rem', color: '#475569', background: '#f8fafc', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+              <span>
+                Masa berlaku OTP:{' '}
+                <strong>{otpExpiresSeconds > 0 ? formatCountdown(otpExpiresSeconds) : 'Kedaluwarsa'}</strong>
+              </span>
+              {remainingResends !== null && (
+                <span>
+                  Sisa kirim ulang: <strong>{remainingResends}x</strong>
+                </span>
+              )}
+            </div>
+
             <div style={{ marginBottom: '1.15rem' }}>
               <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-slate-700)', marginBottom: '0.4rem' }}>
                 Kode OTP (6 digit)
@@ -613,7 +800,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                 style={{ width: '100%', padding: '0.75rem 0.85rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '1.1rem', letterSpacing: '0.35rem', textAlign: 'center', outline: 'none' }}
               />
             </div>
-            <div style={{ marginBottom: '1.5rem' }}>
+            <div style={{ marginBottom: '1.25rem' }}>
               <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-slate-700)', marginBottom: '0.4rem' }}>
                 Kata Sandi Baru (minimal 8 karakter)
               </label>
@@ -627,6 +814,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                 style={{ width: '100%', padding: '0.75rem 0.85rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
               />
             </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -635,17 +823,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
             >
               {loading ? 'Menyimpan kata sandi...' : 'Simpan Kata Sandi Baru'}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('login');
-                setError(null);
-                setNotice(null);
-              }}
-              style={{ width: '100%', marginTop: '0.85rem', color: 'var(--color-primary)', fontWeight: 700, fontSize: '0.85rem', background: 'none', border: 'none', cursor: 'pointer' }}
-            >
-              Kembali ke Halaman Masuk
-            </button>
+
+            <div style={{ marginTop: '0.85rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                disabled={loading || cooldownSeconds > 0}
+                onClick={handleResendOtp}
+                className="btn btn-secondary"
+                style={{
+                  padding: '0.45rem 0.85rem',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  opacity: cooldownSeconds > 0 ? 0.65 : 1,
+                  cursor: cooldownSeconds > 0 ? 'not-allowed' : 'pointer'
+                }}
+              >
+                {cooldownSeconds > 0
+                  ? `Kirim Ulang OTP (${formatCountdown(cooldownSeconds)})`
+                  : 'Kirim Ulang OTP'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setError(null);
+                  setNotice(null);
+                }}
+                style={{ color: 'var(--color-primary)', fontWeight: 700, fontSize: '0.82rem', background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                Kembali ke Halaman Masuk
+              </button>
+            </div>
           </form>
         )}
 

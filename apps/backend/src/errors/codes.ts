@@ -70,7 +70,7 @@ export const ERROR_HTTP: Record<ErrorCode, number> = {
 
 export const ERROR_MESSAGE: Record<ErrorCode, string> = {
   'ERR-VAL-01': 'Periksa kembali isian yang ditandai',
-  'ERR-VAL-02': 'Nomor telepon harus diawali 0 atau +62 dan minimal 10 digit',
+  'ERR-VAL-02': 'Nomor telepon harus diawali 08, hanya berisi angka 0-9, dan panjang 10-13 digit',
   'ERR-VAL-03': 'NIK harus 16 digit angka',
   'ERR-VAL-04': 'Gunakan gambar jpg/png/webp maksimal 2 MB',
   'ERR-AUTH-01': 'Anda harus login untuk mengakses halaman ini',

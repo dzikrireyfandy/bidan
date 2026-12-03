@@ -26,8 +26,10 @@ export interface AlergiInput {
 export class PasienRepository {
   async searchIdentitas(limit: number, term: string | null): Promise<Record<string, unknown>[]> {
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) pasien_id, no_rm, RTRIM(nik) AS nik, nama, jenis_kelamin, tgl_lahir,
-              tempat_lahir, no_telepon, alamat, email
+      `SELECT TOP (@limit) pasien_id, no_rm, RTRIM(nik) AS nik, nama, jenis_kelamin,
+              CONVERT(VARCHAR(10), tgl_lahir, 23) AS tgl_lahir,
+              tempat_lahir, no_telepon, alamat, email,
+              ISNULL(jenis_pembayaran, 'MANDIRI') AS jenis_pembayaran
          FROM [Pasien]
         WHERE @term IS NULL OR nama LIKE @term OR nik LIKE @term OR no_rm LIKE @term
         ORDER BY nama ASC`,

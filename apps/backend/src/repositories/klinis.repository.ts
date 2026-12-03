@@ -1250,8 +1250,13 @@ export class KlinisRepository {
 
         const sumRes = await db.queryInTx<{ total: number }>(
           tx,
-          `SELECT CAST(ISNULL(SUM(subtotal), 0) AS DECIMAL(14,2)) AS total
-             FROM [Tagihan_Rincian]
+          `SELECT CAST(
+                    ISNULL((SELECT SUM(subtotal) FROM [Tagihan_Rincian] WHERE tagihan_id = @tid), 0)
+                    + ISNULL(biaya_administrasi, 0)
+                    + ISNULL(biaya_tambahan, 0)
+                    - ISNULL(diskon, 0)
+                  AS DECIMAL(14,2)) AS total
+             FROM [Tagihan]
             WHERE tagihan_id = @tid`,
           { tid: tagihanId }
         );
@@ -1307,6 +1312,12 @@ export class KlinisRepository {
               pem.pemeriksaan_fisik,
               COALESCE(dm.no_dokumen, 'RME-' + RIGHT(CAST(pem.pemeriksaan_id AS VARCHAR(36)), 6)) AS no_dokumen,
               dm.isi AS isi_dokumen,
+              ISNULL(st.nama, N'Bidan Praktik') AS dokter_nama,
+              CASE WHEN LEN(LTRIM(RTRIM(ISNULL(pem.keluhan, N'')))) > 0
+                    AND LEN(LTRIM(RTRIM(ISNULL(pem.pemeriksaan_fisik, N'')))) > 0
+                    AND (diagUtama.diagnosa_id IS NOT NULL OR LEN(LTRIM(RTRIM(ISNULL(pem.asesmen, N'')))) > 0)
+                    AND LEN(LTRIM(RTRIM(ISNULL(pem.rencana, N'')))) > 0
+                   THEN 'LENGKAP' ELSE 'BELUM_LENGKAP' END AS status_kelengkapan,
               CASE WHEN EXISTS (
                 SELECT 1 FROM [Kunjungan] k_kor
                  WHERE k_kor.koreksi_dari_id = k.kunjungan_id AND k_kor.status <> 'BATAL'
@@ -1314,6 +1325,7 @@ export class KlinisRepository {
          FROM [Pemeriksaan] pem
          JOIN [Kunjungan] k ON k.kunjungan_id = pem.kunjungan_id
          JOIN [Pasien] p ON p.pasien_id = k.pasien_id
+         LEFT JOIN [Staf] st ON st.staf_id = pem.staf_id
          LEFT JOIN [Tanda_Vital] tv ON tv.pemeriksaan_id = pem.pemeriksaan_id
          LEFT JOIN [Dokumen_Medis] dm ON dm.kunjungan_id = k.kunjungan_id AND dm.jenis = 'RME'
          OUTER APPLY (
@@ -1328,6 +1340,185 @@ export class KlinisRepository {
       { limit, pasien_id: pasienId ?? null }
     );
     return result.recordset;
+  }
+
+  async getRmeDetail(id: string): Promise<Record<string, unknown> | null> {
+    const headerRes = await db.query<Record<string, unknown>>(
+      `SELECT TOP 1
+              pem.pemeriksaan_id,
+              k.kunjungan_id,
+              k.koreksi_dari_id,
+              k.status AS status_kunjungan,
+              k.jenis_kunjungan,
+              CONVERT(VARCHAR(16), pem.waktu, 120) AS waktu_pemeriksaan,
+              p.pasien_id,
+              p.no_rm,
+              RTRIM(p.nik) AS nik,
+              p.nama AS pasien_nama,
+              p.jenis_kelamin,
+              CONVERT(VARCHAR(10), p.tgl_lahir, 23) AS tgl_lahir,
+              p.no_telepon,
+              p.alamat,
+              ISNULL(p.jenis_pembayaran, 'MANDIRI') AS jenis_pembayaran,
+              st.staf_id AS dokter_staf_id,
+              ISNULL(st.nama, N'Bidan Praktik') AS dokter_nama,
+              ISNULL(pr.nama, N'Bidan') AS dokter_profesi,
+              ISNULL(u.nama, N'Praktik Mandiri Bidan') AS unit_nama,
+              COALESCE(dm.no_dokumen, 'RME-' + RIGHT(CAST(pem.pemeriksaan_id AS VARCHAR(36)), 6)) AS no_dokumen,
+              dm.isi AS dokumen_isi,
+              pem.keluhan,
+              pem.pemeriksaan_fisik,
+              pem.asesmen,
+              pem.rencana,
+              pem.catatan_bebas,
+              tv.sistolik,
+              tv.diastolik,
+              tv.nadi,
+              tv.suhu,
+              tv.frekuensi_napas,
+              tv.spo2,
+              tv.berat_badan,
+              tv.tinggi_badan,
+              CASE WHEN EXISTS (
+                SELECT 1 FROM [Kunjungan] k_kor
+                 WHERE k_kor.koreksi_dari_id = k.kunjungan_id AND k_kor.status <> 'BATAL'
+              ) THEN 1 ELSE 0 END AS sudah_dikoreksi
+         FROM [Pemeriksaan] pem
+         JOIN [Kunjungan] k ON k.kunjungan_id = pem.kunjungan_id
+         JOIN [Pasien] p ON p.pasien_id = k.pasien_id
+         LEFT JOIN [Staf] st ON st.staf_id = pem.staf_id
+         LEFT JOIN [Profesi] pr ON pr.profesi_id = st.profesi_id
+         LEFT JOIN [Unit_Pelayanan] u ON u.unit_id = k.unit_id
+         LEFT JOIN [Tanda_Vital] tv ON tv.pemeriksaan_id = pem.pemeriksaan_id
+         LEFT JOIN [Dokumen_Medis] dm ON dm.kunjungan_id = k.kunjungan_id AND dm.jenis = 'RME'
+        WHERE pem.pemeriksaan_id = @id OR k.kunjungan_id = @id
+        ORDER BY pem.waktu DESC`,
+      { id }
+    );
+
+    const header = headerRes.recordset[0];
+    if (!header) {
+      return null;
+    }
+
+    const kunjunganId = String(header['kunjungan_id']);
+
+    const [diagnosaRes, tindakanRes, resepRes, catatanRes] = await Promise.all([
+      db.query<Record<string, unknown>>(
+        `SELECT kd.diagnosa_id, d.kode_icd, d.nama, kd.jenis, kd.keterangan
+           FROM [Kunjungan_Diagnosa] kd
+           JOIN [Diagnosa] d ON d.diagnosa_id = kd.diagnosa_id
+          WHERE kd.kunjungan_id = @kid
+          ORDER BY CASE WHEN kd.jenis = 'UTAMA' THEN 0 ELSE 1 END ASC, d.nama ASC`,
+        { kid: kunjunganId }
+      ),
+      db.query<Record<string, unknown>>(
+        `SELECT tk.tindakan_id, tk.layanan_id, lm.kode, lm.nama, lm.kategori, tk.qty,
+                CONVERT(VARCHAR(16), tk.waktu, 120) AS waktu,
+                ISNULL(s.nama, N'Bidan') AS pelaksana
+           FROM [Tindakan_Kunjungan] tk
+           JOIN [Layanan_Medis] lm ON lm.layanan_id = tk.layanan_id
+           LEFT JOIN [Staf] s ON s.staf_id = tk.staf_id
+          WHERE tk.kunjungan_id = @kid
+          ORDER BY tk.waktu ASC`,
+        { kid: kunjunganId }
+      ),
+      db.query<Record<string, unknown>>(
+        `SELECT r.resep_id, r.status, r.override_alergi, r.alasan_override,
+                rd.obat_id, ob.kode AS kode_obat,
+                COALESCE(ob.nama_dagang, ob.nama_generik) AS nama_obat,
+                ob.nama_generik, ob.satuan, rd.jumlah, rd.aturan_pakai
+           FROM [Resep] r
+           JOIN [Resep_Detail] rd ON rd.resep_id = r.resep_id
+           JOIN [Obat] ob ON ob.obat_id = rd.obat_id
+          WHERE r.kunjungan_id = @kid
+          ORDER BY ob.nama_generik ASC`,
+        { kid: kunjunganId }
+      ),
+      db.query<Record<string, unknown>>(
+        `SELECT ck.catatan_id, ck.jenis, ck.isi, CONVERT(VARCHAR(16), ck.waktu, 120) AS waktu,
+                ISNULL(s.nama, N'Tenaga Kesehatan') AS penulis
+           FROM [Catatan_Keperawatan] ck
+           LEFT JOIN [Staf] s ON s.staf_id = ck.staf_id
+          WHERE ck.kunjungan_id = @kid
+          ORDER BY ck.waktu ASC`,
+        { kid: kunjunganId }
+      )
+    ]);
+
+    let parsedDoc: Record<string, unknown> = {};
+    if (typeof header['dokumen_isi'] === 'string' && header['dokumen_isi'].trim().startsWith('{')) {
+      try {
+        parsedDoc = JSON.parse(header['dokumen_isi']) as Record<string, unknown>;
+      } catch {
+        parsedDoc = {};
+      }
+    }
+
+    const kelengkapan = {
+      keluhan: Boolean(String(header['keluhan'] ?? '').trim()),
+      pemeriksaan_fisik: Boolean(String(header['pemeriksaan_fisik'] ?? '').trim()),
+      tanda_vital: header['sistolik'] !== null && header['diastolik'] !== null,
+      diagnosa: diagnosaRes.recordset.length > 0 || Boolean(String(header['asesmen'] ?? '').trim()),
+      rencana_tindakan: Boolean(String(header['rencana'] ?? '').trim()) || tindakanRes.recordset.length > 0
+    };
+    const isLengkap = Object.values(kelengkapan).every(Boolean);
+
+    return {
+      pemeriksaan_id: header['pemeriksaan_id'],
+      kunjungan_id: header['kunjungan_id'],
+      koreksi_dari_id: header['koreksi_dari_id'] ?? null,
+      sudah_dikoreksi: Boolean(header['sudah_dikoreksi']),
+      no_dokumen: header['no_dokumen'],
+      waktu_pemeriksaan: header['waktu_pemeriksaan'],
+      status_kunjungan: header['status_kunjungan'],
+      jenis_kunjungan: header['jenis_kunjungan'],
+      status_kelengkapan: isLengkap ? 'LENGKAP' : 'BELUM_LENGKAP',
+      kelengkapan_detail: kelengkapan,
+      pasien: {
+        pasien_id: header['pasien_id'],
+        no_rm: header['no_rm'],
+        nik: header['nik'],
+        nama: header['pasien_nama'],
+        jenis_kelamin: header['jenis_kelamin'],
+        tgl_lahir: header['tgl_lahir'],
+        no_telepon: header['no_telepon'],
+        alamat: header['alamat'],
+        jenis_pembayaran: header['jenis_pembayaran']
+      },
+      tenaga_medis: {
+        staf_id: header['dokter_staf_id'] ?? null,
+        nama: header['dokter_nama'],
+        profesi: header['dokter_profesi'],
+        unit_nama: header['unit_nama']
+      },
+      pemeriksaan: {
+        keluhan: header['keluhan'] ?? '',
+        pemeriksaan_fisik: header['pemeriksaan_fisik'] ?? '',
+        asesmen: header['asesmen'] ?? '',
+        rencana: header['rencana'] ?? '',
+        catatan_bebas: header['catatan_bebas'] ?? '',
+        djj: parsedDoc['djj'] ?? null,
+        tinggi_fundus: parsedDoc['tinggi_fundus'] ?? null,
+        protokol_tambahan: parsedDoc['protokol_tambahan'] ?? null,
+        catatan_edukasi: parsedDoc['catatan_edukasi'] ?? null,
+        tgl_kontrol_ulang: parsedDoc['tgl_kontrol_ulang'] ?? null
+      },
+      tanda_vital: {
+        sistolik: header['sistolik'] ?? null,
+        diastolik: header['diastolik'] ?? null,
+        nadi: header['nadi'] ?? null,
+        suhu: header['suhu'] ?? null,
+        frekuensi_napas: header['frekuensi_napas'] ?? null,
+        spo2: header['spo2'] ?? null,
+        berat_badan: header['berat_badan'] ?? null,
+        tinggi_badan: header['tinggi_badan'] ?? null
+      },
+      diagnosa_list: diagnosaRes.recordset,
+      tindakan_list: tindakanRes.recordset,
+      resep_list: resepRes.recordset,
+      catatan_list: catatanRes.recordset
+    };
   }
 }
 

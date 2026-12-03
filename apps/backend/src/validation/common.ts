@@ -26,11 +26,24 @@ export const dateTimeSchema = z
 
 export const phoneSchema = z
   .string()
-  .regex(/^(0|\+62)\d{8,}$/, 'Nomor telepon harus diawali 0 atau +62 dan minimal 10 digit');
+  .trim()
+  .regex(/^08\d{8,11}$/, 'Nomor telepon harus diawali 08, hanya berisi angka 0-9, dan panjang 10-13 digit');
 
-export const nikSchema = z.string().regex(/^\d{16}$/, 'NIK harus 16 digit angka');
+export const nikSchema = z.string().trim().regex(/^\d{16}$/, 'NIK harus 16 digit angka');
 
-export const optionalEmailSchema = z.string().email('Format email tidak valid').max(254).optional();
+export const emailStringSchema = z
+  .string()
+  .trim()
+  .min(5, 'Format email tidak valid')
+  .max(254, 'Email maksimal 254 karakter')
+  .refine((val) => !/\s/.test(val), 'Email tidak boleh mengandung spasi')
+  .pipe(z.string().email('Format email tidak valid'))
+  .transform((val) => val.toLowerCase());
+
+export const optionalEmailSchema = z.preprocess(
+  (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+  emailStringSchema.optional()
+);
 
 export const parseInput = <S extends z.ZodType>(schema: S, value: unknown, label: string): z.infer<S> => {
   const result = schema.safeParse(value);

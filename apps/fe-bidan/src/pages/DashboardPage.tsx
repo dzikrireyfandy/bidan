@@ -107,6 +107,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
   const [showCreateBillingModal, setShowCreateBillingModal] = useState<boolean>(false);
   const [billingPatientId, setBillingPatientId] = useState<string>('');
   const [billingPatientNama, setBillingPatientNama] = useState<string>('');
+  const [focusTagihanId, setFocusTagihanId] = useState<string | null>(null);
 
   // Notifikasi Email State
 
@@ -414,7 +415,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                 {adminTab === 'beranda' && (
                   <DashboardInternalPanel
                     isAdmin={true}
-                    onNavigateKasir={() => selectAdminMenu('kasir')}
+                    onNavigateKasir={(tagihanId) => {
+                      setFocusTagihanId(tagihanId || null);
+                      selectAdminMenu('kasir');
+                    }}
                     onNavigateStok={() => selectAdminMenu('stok')}
                   />
                 )}
@@ -441,7 +445,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
                 {/* 5. KASIR & TAGIHAN OTOMATIS — SLIM STRIP + LEDGER TABLE + SLIDE-OVER DRAWER */}
                 {adminTab === 'kasir' && (
-                  <KasirView notify={notify} onOpenCreateBilling={handleOpenCreateBilling} masterLayananList={masterLayananList} masterObatList={masterObatList} />
+                  <KasirView
+                    notify={notify}
+                    onOpenCreateBilling={handleOpenCreateBilling}
+                    masterLayananList={masterLayananList}
+                    masterObatList={masterObatList}
+                    initialTagihanId={focusTagihanId}
+                    onClearInitialTagihan={() => setFocusTagihanId(null)}
+                  />
                 )}
 
                 {/* 6. REKAPITULASI KEUANGAN (MURNI DATA DB TANPA KOLOM TERSINKRONISASI DB & TANPA HARGA/MARGIN FIKTIF) */}

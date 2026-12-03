@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
+import { normalizeEmail, sanitizePhoneInput, validateEmail, validatePhone } from '../../../utils/validators';
 import { GUID_CLIENT_REGEX, MasterLayananRow, NotifyFn } from '../helpers';
 
 interface PendaftaranViewProps {
@@ -8,9 +9,28 @@ interface PendaftaranViewProps {
   onNavigateAntrean: () => void;
 }
 
+interface ExistingPasienMatch {
+  pasien_id: string;
+  no_rm?: string;
+  nik: string;
+  nama: string;
+  jenis_kelamin?: 'L' | 'P' | string;
+  tgl_lahir?: string;
+  tempat_lahir?: string;
+  alamat?: string;
+  no_telepon?: string;
+  email?: string;
+  jenis_pembayaran?: string;
+}
+
 export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavigateAntrean }) => {
   const [masterLayananList, setMasterLayananList] = useState<MasterLayananRow[]>([]);
   const [sesiList, setSesiList] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchResults, setSearchResults] = useState<ExistingPasienMatch[]>([]);
+  const [searchLoading, setSearchLoading] = useState<boolean>(false);
+  const [selectedPasien, setSelectedPasien] = useState<ExistingPasienMatch | null>(null);
+
   const [walkinForm, setWalkinForm] = useState({
     nik: '',
     nama: '',
@@ -23,6 +43,8 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
   });
   const [walkinSesiId, setWalkinSesiId] = useState<string>('');
   const [walkinEmail, setWalkinEmail] = useState<string>('');
+  const [phoneError, setPhoneError] = useState<string>('');
+  const [emailError, setEmailError] = useState<string>('');
   const [kirimEmailNotif, setKirimEmailNotif] = useState<boolean>(true);
   const [walkinSubmitting, setWalkinSubmitting] = useState<boolean>(false);
 
@@ -49,15 +71,160 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
       .catch(() => {});
   }, []);
 
+  const applySelectedPasien = (p: ExistingPasienMatch) => {
+    setSelectedPasien(p);
+    setSearchResults([]);
+    setSearchQuery('');
+    setPhoneError('');
+    setEmailError('');
+    setWalkinForm((prev) => ({
+      ...prev,
+      nik: String(p.nik || ''),
+      nama: String(p.nama || ''),
+      jenis_kelamin: String(p.jenis_kelamin || 'P').toUpperCase().startsWith('L') ? 'L' : 'P',
+      tgl_lahir: p.tgl_lahir ? (String(p.tgl_lahir).split('T')[0] ?? '') : '',
+      tempat_lahir: String(p.tempat_lahir || '-'),
+      alamat: String(p.alamat || ''),
+      no_telepon: String(p.no_telepon || '')
+    }));
+    setWalkinEmail(String(p.email || ''));
+  };
+
+  const resetSelectedPasien = () => {
+    setSelectedPasien(null);
+    setPhoneError('');
+    setEmailError('');
+    setWalkinForm((prev) => ({
+      nik: '',
+      nama: '',
+      jenis_kelamin: 'P',
+      tgl_lahir: '',
+      tempat_lahir: '',
+      alamat: '',
+      no_telepon: '',
+      layanan_id: prev.layanan_id
+    }));
+    setWalkinEmail('');
+  };
+
+  const handleSearchPasien = async (term: string) => {
+    setSearchQuery(term);
+    if (term.trim().length < 3) {
+      setSearchResults([]);
+      return;
+    }
+    setSearchLoading(true);
+    try {
+      const res = await apiClient.post('/pasien/identitas/list', { q: term.trim(), limit: 8 });
+      const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+      setSearchResults(rows);
+    } catch {
+      setSearchResults([]);
+    } finally {
+      setSearchLoading(false);
+    }
+  };
+
+  const handleNikChange = async (raw: string) => {
+    const clean = raw.replace(/\D/g, '').slice(0, 16);
+    setWalkinForm((prev) => ({ ...prev, nik: clean }));
+    if (clean.length === 16 && !selectedPasien) {
+      try {
+        const res = await apiClient.post('/pasien/identitas/list', { q: clean, limit: 3 });
+        const rows: ExistingPasienMatch[] = Array.isArray(res.data?.data) ? res.data.data : [];
+        const exact = rows.find((r) => String(r.nik || '').trim() === clean);
+        if (exact) {
+          applySelectedPasien(exact);
+          notify(`Pasien terdaftar "${exact.nama}" ditemukan dari NIK. Data pribadi diisi otomatis.`, 'success');
+        }
+      } catch {
+        // Abaikan error lookup otomatis
+      }
+    }
+  };
+
+  const isLocked = Boolean(selectedPasien);
+
   return (
     <div className="dash-card" style={{ width: '100%' }}>
-      <div style={{ marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '1px solid #f1f5f9' }}>
+      <div style={{ marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid #f1f5f9' }}>
         <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>
           Formulir Pendaftaran Pasien Loket (Walk-In)
         </h3>
-        <p style={{ fontSize: '0.825rem', color: '#64748b' }}>
-          Masukkan identitas pasien dan pilih layanan yang dituju
+        <p style={{ fontSize: '0.825rem', color: '#64748b', margin: 0 }}>
+          Cari pasien yang sudah terdaftar agar tidak perlu mengisi ulang data pribadi, atau daftarkan pasien baru.
         </p>
+      </div>
+
+      {/* Pencarian Pasien Terdaftar */}
+      <div style={{ marginBottom: '1.25rem', padding: '1rem', background: '#f8fafc', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+          <label className="dash-label" style={{ margin: 0 }}>
+            Cari Pasien Terdaftar (NIK / Nama / No. RM)
+          </label>
+          {selectedPasien && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '0.25rem 0.65rem', fontSize: '0.75rem' }}
+              onClick={resetSelectedPasien}
+            >
+              Reset / Pasien Baru
+            </button>
+          )}
+        </div>
+
+        {selectedPasien ? (
+          <div style={{ padding: '0.75rem 0.9rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '0.6rem', color: '#065f46', fontSize: '0.84rem' }}>
+            <strong>Pasien Terdaftar Dipilih:</strong> {selectedPasien.nama} — NIK{' '}
+            <span style={{ fontFamily: 'monospace' }}>{selectedPasien.nik}</span>
+            {selectedPasien.no_rm ? ` (No. RM: ${selectedPasien.no_rm})` : ''}.{' '}
+            Data pribadi otomatis terisi dan tidak perlu diinput ulang; silakan pilih jadwal sesi dan layanan pemeriksaan.
+          </div>
+        ) : (
+          <div style={{ position: 'relative' }}>
+            <input
+              type="text"
+              className="dash-input"
+              placeholder="Ketik minimal 3 karakter NIK, nama, atau No. RM..."
+              value={searchQuery}
+              onChange={(e) => handleSearchPasien(e.target.value)}
+            />
+            {searchLoading && (
+              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.35rem' }}>
+                Mencari data pasien...
+              </div>
+            )}
+            {searchResults.length > 0 && (
+              <div style={{ marginTop: '0.4rem', border: '1px solid #cbd5e1', borderRadius: '0.6rem', background: '#ffffff', maxHeight: '220px', overflowY: 'auto' }}>
+                {searchResults.map((p) => (
+                  <button
+                    key={p.pasien_id}
+                    type="button"
+                    onClick={() => applySelectedPasien(p)}
+                    style={{
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '0.6rem 0.85rem',
+                      border: 'none',
+                      borderBottom: '1px solid #f1f5f9',
+                      background: 'transparent',
+                      cursor: 'pointer',
+                      fontSize: '0.83rem'
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                      {p.nama} {p.no_rm ? `(${p.no_rm})` : ''}
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                      NIK: {p.nik} | Telp: {p.no_telepon || '-'} | Penjamin: {p.jenis_pembayaran || 'MANDIRI'}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <form
@@ -67,6 +234,21 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             notify('NIK wajib berjumlah 16 digit angka.', 'error');
             return;
           }
+          if (!isLocked) {
+            const pErr = validatePhone(walkinForm.no_telepon, true);
+            const eErr = walkinEmail.trim() ? validateEmail(walkinEmail, false) : null;
+            setPhoneError(pErr || '');
+            setEmailError(eErr || '');
+            if (pErr) {
+              notify(pErr, 'error');
+              return;
+            }
+            if (eErr) {
+              notify(eErr, 'error');
+              return;
+            }
+          }
+
           setWalkinSubmitting(true);
           try {
             const unitRes = await apiClient.post('/unit-pelayanan/list', {});
@@ -77,7 +259,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
               setWalkinSubmitting(false);
               return;
             }
-            const res = await apiClient.post('/pasien/walk-in', {
+
+            const payload: Record<string, unknown> = {
+              pasien_id: selectedPasien?.pasien_id,
               nik: walkinForm.nik.trim(),
               nama: walkinForm.nama.trim(),
               jenis_kelamin: walkinForm.jenis_kelamin,
@@ -88,28 +272,20 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
               gol_darah: 'O',
               status_pernikahan: 'MENIKAH',
               pekerjaan: 'Lainnya',
-              email: kirimEmailNotif && walkinEmail.trim() ? walkinEmail.trim() : undefined,
+              email: kirimEmailNotif && walkinEmail.trim() ? normalizeEmail(walkinEmail) : undefined,
               unit_id: unit.unit_id,
               layanan_id: walkinForm.layanan_id && GUID_CLIENT_REGEX.test(walkinForm.layanan_id) ? walkinForm.layanan_id : undefined,
               jadwal_id: walkinSesiId && GUID_CLIENT_REGEX.test(walkinSesiId) ? walkinSesiId : undefined,
               jenis_kunjungan: 'RAWAT_JALAN'
-            });
+            };
+
+            const res = await apiClient.post('/pasien/walk-in', payload);
 
             const noUrut = res.data?.data?.nomor_antrean;
             const labelNo = noUrut ? `A-${String(noUrut).padStart(3, '0')}` : 'Baru';
-            notify(`Pendaftaran pasien ${walkinForm.nama} berhasil (${labelNo}). Tagihan layanan awal otomatis tercatat.`, 'success');
+            notify(`Pendaftaran layanan ${walkinForm.nama} berhasil (${labelNo}). Tagihan layanan awal otomatis tercatat.`, 'success');
 
-            setWalkinForm((prev) => ({
-              nik: '',
-              nama: '',
-              jenis_kelamin: 'P',
-              tgl_lahir: '',
-              tempat_lahir: '',
-              alamat: '',
-              no_telepon: '',
-              layanan_id: prev.layanan_id
-            }));
-            setWalkinEmail('');
+            resetSelectedPasien();
             onNavigateAntrean();
           } catch (err) {
             notify(pesanErrorApi(err, 'Gagal mendaftarkan pasien walk-in.'), 'error');
@@ -125,10 +301,12 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
               type="text"
               required
               maxLength={16}
+              readOnly={isLocked}
               className="dash-input"
+              style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
               placeholder="16 digit NIK sesuai KTP"
               value={walkinForm.nik}
-              onChange={(e) => setWalkinForm({ ...walkinForm, nik: e.target.value.replace(/\D/g, '') })}
+              onChange={(e) => handleNikChange(e.target.value)}
             />
           </div>
           <div>
@@ -136,7 +314,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             <input
               type="text"
               required
+              readOnly={isLocked}
               className="dash-input"
+              style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
               placeholder="Contoh: Ny. Dewi Lestari"
               value={walkinForm.nama}
               onChange={(e) => setWalkinForm({ ...walkinForm, nama: e.target.value })}
@@ -146,7 +326,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             <label className="dash-label">Jenis Kelamin *</label>
             <select
               required
+              disabled={isLocked}
               className="dash-select"
+              style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
               value={walkinForm.jenis_kelamin}
               onChange={(e) => setWalkinForm({ ...walkinForm, jenis_kelamin: e.target.value as 'L' | 'P' })}
             >
@@ -162,7 +344,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             <input
               type="date"
               required
+              readOnly={isLocked}
               className="dash-input"
+              style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
               value={walkinForm.tgl_lahir}
               onChange={(e) => setWalkinForm({ ...walkinForm, tgl_lahir: e.target.value })}
             />
@@ -171,7 +355,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             <label className="dash-label">Tempat Lahir</label>
             <input
               type="text"
+              readOnly={isLocked}
               className="dash-input"
+              style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
               placeholder="Contoh: Jambi"
               value={walkinForm.tempat_lahir}
               onChange={(e) => setWalkinForm({ ...walkinForm, tempat_lahir: e.target.value })}
@@ -182,11 +368,21 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             <input
               type="tel"
               required
+              readOnly={isLocked}
+              maxLength={13}
               className="dash-input"
-              placeholder="08xxxxxxxxxx"
+              style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
+              placeholder="08xxxxxxxxxx (10-13 digit)"
               value={walkinForm.no_telepon}
-              onChange={(e) => setWalkinForm({ ...walkinForm, no_telepon: e.target.value })}
+              onChange={(e) => {
+                const sanitized = sanitizePhoneInput(e.target.value);
+                setWalkinForm({ ...walkinForm, no_telepon: sanitized });
+                setPhoneError(sanitized ? validatePhone(sanitized, true) || '' : '');
+              }}
             />
+            {phoneError && !isLocked && (
+              <p style={{ margin: '0.25rem 0 0', fontSize: '0.73rem', color: '#dc2626', fontWeight: 600 }}>{phoneError}</p>
+            )}
           </div>
         </div>
 
@@ -195,7 +391,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
           <input
             type="text"
             required
+            readOnly={isLocked}
             className="dash-input"
+            style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
             placeholder="Alamat tempat tinggal saat ini"
             value={walkinForm.alamat}
             onChange={(e) => setWalkinForm({ ...walkinForm, alamat: e.target.value })}
@@ -244,11 +442,20 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
           <label className="dash-label">Alamat Email Pasien (Opsional)</label>
           <input
             type="email"
+            readOnly={isLocked}
             className="dash-input"
-            placeholder="Contoh: pasien@email.com"
+            style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
+            placeholder="Contoh: pasien@email.com / mahasiswa@kampus.ac.id"
             value={walkinEmail}
-            onChange={(e) => setWalkinEmail(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setWalkinEmail(val);
+              setEmailError(val.trim() ? validateEmail(val, false) || '' : '');
+            }}
           />
+          {emailError && !isLocked && (
+            <p style={{ margin: '0.25rem 0 0', fontSize: '0.73rem', color: '#dc2626', fontWeight: 600 }}>{emailError}</p>
+          )}
         </div>
 
         <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -271,7 +478,7 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             className="btn btn-primary"
             style={{ padding: '0.75rem 1.75rem', fontWeight: 700 }}
           >
-            {walkinSubmitting ? 'Memproses Pendaftaran...' : 'Daftarkan Pasien & Terbitkan Antrean'}
+            {walkinSubmitting ? 'Memproses Pendaftaran...' : selectedPasien ? 'Daftarkan Layanan & Terbitkan Antrean' : 'Daftarkan Pasien & Terbitkan Antrean'}
           </button>
         </div>
       </form>

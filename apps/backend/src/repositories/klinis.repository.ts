@@ -454,6 +454,13 @@ export class KlinisRepository {
     layanan_ids?: string[];
     override_alergi?: boolean;
     alasan_override?: string;
+    alergi_baru?: Array<{
+      kategori: string;
+      nama: string;
+      obat_id?: string | null;
+      keterangan?: string | null;
+    }>;
+    alergi_nonaktif?: string[];
     resep_obat?: Array<{
       obat_id: string;
       qty: number;
@@ -499,6 +506,52 @@ export class KlinisRepository {
         }
       }
       const resepItems = [...consolidatedObatMap.values()];
+
+      // 2b. Proses perubahan alergi & kondisi khusus DI DALAM transaksi yang sama sebelum cek resep
+      const insertedAlergiIds: string[] = [];
+      for (const nonaktifId of input.alergi_nonaktif ?? []) {
+        await db.queryInTx(
+          tx,
+          `UPDATE [Alergi_Kondisi]
+              SET aktif = 0
+            WHERE alergi_id = @aid AND pasien_id = @pid`,
+          { aid: nonaktifId, pid: input.pasien_id }
+        );
+      }
+
+      if ((input.alergi_baru ?? []).length > 0) {
+        let dicatatOleh = input.stafId ?? input.staf_id ?? null;
+        if (!dicatatOleh) {
+          const stafDef = await db.queryInTx<{ staf_id: string }>(
+            tx,
+            `SELECT TOP 1 staf_id FROM [Staf] WHERE aktif = 1 ORDER BY nama ASC`
+          );
+          dicatatOleh = stafDef.recordset[0]?.staf_id ?? null;
+        }
+        if (dicatatOleh) {
+          for (const al of input.alergi_baru ?? []) {
+            const aid = randomUUID().toUpperCase();
+            await db.queryInTx(
+              tx,
+              `INSERT INTO [Alergi_Kondisi]
+                 (alergi_id, pasien_id, obat_id, dicatat_oleh, kategori, nama, keterangan, aktif, kunjungan_id)
+               VALUES
+                 (@aid, @pid, @oid, @sid, @kat, @nama, @ket, 1, @kid)`,
+              {
+                aid,
+                pid: input.pasien_id,
+                oid: al.obat_id ?? null,
+                sid: dicatatOleh,
+                kat: al.kategori,
+                nama: al.nama.trim(),
+                ket: al.keterangan ?? null,
+                kid: input.kunjungan_id ?? null
+              }
+            );
+            insertedAlergiIds.push(aid);
+          }
+        }
+      }
 
       // 3. Pengecekan Red-Flag Alergi Obat (Alergi_Kondisi) sebelum menulis apa pun
       if (resepItems.length > 0) {
@@ -789,6 +842,15 @@ export class KlinisRepository {
           );
         }
         rootKunjunganId = kunjunganId;
+      }
+
+      // Tautkan alergi baru pada kunjungan ini (dalam transaksi yang sama)
+      for (const aid of insertedAlergiIds) {
+        await db.queryInTx(
+          tx,
+          `UPDATE [Alergi_Kondisi] SET kunjungan_id = @kid WHERE alergi_id = @aid`,
+          { kid: kunjunganId, aid }
+        );
       }
 
       // 6. Simpan Pemeriksaan, Tanda_Vital, dan Dokumen_Medis

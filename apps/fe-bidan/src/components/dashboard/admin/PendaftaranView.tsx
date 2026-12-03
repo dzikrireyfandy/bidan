@@ -54,11 +54,13 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
       .then((res) => {
         if (res.data?.data && Array.isArray(res.data.data)) {
           setMasterLayananList(
-            res.data.data.map((l: any) => ({
-              layanan_id: String(l.layanan_id || '').trim(),
-              nama: String(l.nama_layanan || l.nama || 'Layanan'),
-              harga: Number(l.harga || 0)
-            }))
+            res.data.data
+              .filter((l: any) => l.aktif !== false)
+              .map((l: any) => ({
+                layanan_id: String(l.layanan_id || '').trim(),
+                nama: String(l.nama_layanan || l.nama || 'Layanan'),
+                harga: Number(l.harga || 0)
+              }))
           );
         }
       })

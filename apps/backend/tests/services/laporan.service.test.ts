@@ -118,7 +118,7 @@ describe('LaporanService', () => {
     repo.createKonten.mockResolvedValue(null);
 
     const err = await ambilError(
-      service.createKonten({ tipe: 'BERITA', judul: 'Judul', isi: 'Isi', media_url: '', urutan: 0, terbit: true })
+      service.createKonten({ tipe: 'PROFIL', judul: 'Judul', isi: 'Isi', media_url: '', urutan: 0, terbit: true })
     );
 
     expect(err.statusCode).toBe(500);

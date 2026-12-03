@@ -43,6 +43,31 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
   const [rmeAlergiWarning, setRmeAlergiWarning] = useState<string | null>(null);
   const [rmeOverrideAlergi, setRmeOverrideAlergi] = useState<boolean>(false);
   const [rmeAlasanOverride, setRmeAlasanOverride] = useState<string>('');
+  const [existingAlergi, setExistingAlergi] = useState<Array<{
+    alergi_id: string;
+    kategori: string;
+    nama: string;
+    obat_id?: string | null;
+    keterangan?: string | null;
+    kunjungan_tanggal?: string | null;
+    kunjungan_waktu?: string | null;
+    created_at?: string | null;
+  }>>([]);
+  const [alergiLoading, setAlergiLoading] = useState<boolean>(false);
+  const [alergiBaruList, setAlergiBaruList] = useState<Array<{
+    kategori: string;
+    nama: string;
+    obat_id?: string | null;
+    obat_nama?: string;
+    keterangan?: string | null;
+  }>>([]);
+  const [alergiNonaktifIds, setAlergiNonaktifIds] = useState<string[]>([]);
+  const [alergiDraft, setAlergiDraft] = useState({
+    kategori: 'ALERGI_OBAT',
+    nama: '',
+    obat_id: '',
+    keterangan: ''
+  });
   const [rmeQueueFilter, setRmeQueueFilter] = useState<string>('');
   const [rmeLeftMode, setRmeLeftMode] = useState<'antrean' | 'pasien'>('antrean');
   const [selectedRmePatient, setSelectedRmePatient] = useState<any>(null);
@@ -138,6 +163,30 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
       setRmePickObatQty(1);
     };
 
+    const loadPatientAlergi = async (pasienId?: string) => {
+      if (!pasienId || !GUID_CLIENT_REGEX.test(pasienId)) {
+        setExistingAlergi([]);
+        return;
+      }
+      setAlergiLoading(true);
+      try {
+        const res = await apiClient.post(`/pasien/${encodeURIComponent(pasienId)}/rme/list`, {});
+        const raw = Array.isArray(res.data?.data?.alergi) ? res.data.data.alergi : [];
+        setExistingAlergi(raw.filter((a: any) => a.aktif !== false));
+      } catch {
+        setExistingAlergi([]);
+      } finally {
+        setAlergiLoading(false);
+      }
+    };
+
+    useEffect(() => {
+      const resolved = resolvePatientRecord(selectedRmePatient);
+      setAlergiBaruList([]);
+      setAlergiNonaktifIds([]);
+      loadPatientAlergi(resolved?.pasien_id);
+    }, [selectedRmePatient?.pasien_id]);
+
     const handleSaveRme = async () => {
       const activePatient = resolvePatientRecord(selectedRmePatient);
       if (!activePatient) {
@@ -210,6 +259,13 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
           koreksi_dari_id: validKoreksiId,
           override_alergi: rmeOverrideAlergi,
           alasan_override: rmeOverrideAlergi ? rmeAlasanOverride.trim() : undefined,
+          alergi_baru: alergiBaruList.map((a) => ({
+            kategori: a.kategori,
+            nama: a.nama,
+            obat_id: a.obat_id || undefined,
+            keterangan: a.keterangan || undefined
+          })),
+          alergi_nonaktif: alergiNonaktifIds,
           keluhan: rmeForm.keluhan.trim(),
           pemeriksaan_fisik: [
             rmeForm.pemeriksaan_fisik.trim() || 'Kondisi umum baik',
@@ -255,6 +311,9 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         setRmeAlergiWarning(null);
         setRmeOverrideAlergi(false);
         setRmeAlasanOverride('');
+        setAlergiBaruList([]);
+        setAlergiNonaktifIds([]);
+        loadPatientAlergi(activePatient.pasien_id);
         setRmeForm({
           tekanan_darah_sistolik: '',
           tekanan_darah_diastolik: '',
@@ -393,6 +452,157 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
             </button>
           </div>
         )}
+
+        {/* Alergi & Kondisi Khusus Pasien (Disimpan Atomik Bersama RME) */}
+        <div style={{ marginBottom: '1rem', padding: '0.95rem 1rem', borderRadius: '10px', border: '1px solid #fed7aa', background: '#fffbeb' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: '#9a3412' }}>
+              Alergi &amp; Kondisi Khusus Pasien
+            </h4>
+            <span style={{ fontSize: '0.73rem', color: '#9a3412' }}>
+              Disimpan atomik bersama pemeriksaan &amp; divalidasi langsung terhadap resep
+            </span>
+          </div>
+
+          {alergiLoading ? (
+            <p style={{ fontSize: '0.78rem', color: '#78350f', margin: '0 0 0.6rem' }}>Memuat riwayat alergi pasien...</p>
+          ) : existingAlergi.length === 0 && alergiBaruList.length === 0 ? (
+            <p style={{ fontSize: '0.78rem', color: '#78350f', margin: '0 0 0.6rem' }}>
+              Belum ada alergi atau kondisi khusus aktif tercatat untuk pasien ini.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: '0.4rem', marginBottom: '0.75rem' }}>
+              {existingAlergi
+                .filter((a) => !alergiNonaktifIds.includes(a.alergi_id))
+                .map((a) => {
+                  const tglSrc = a.kunjungan_waktu || a.kunjungan_tanggal || a.created_at;
+                  const tglLabel = tglSrc
+                    ? new Date(tglSrc).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                    : '-';
+                  return (
+                    <div
+                      key={a.alergi_id}
+                      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.7rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #fde68a', fontSize: '0.78rem' }}
+                    >
+                      <div>
+                        <strong style={{ color: '#9a3412' }}>[{a.kategori}] {a.nama}</strong>
+                        {a.keterangan ? ` — ${a.keterangan}` : ''}
+                        <span style={{ color: '#64748b', marginLeft: '0.45rem' }}>
+                          (Dicatat saat kunjungan: {tglLabel})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem', color: '#dc2626' }}
+                        onClick={() => setAlergiNonaktifIds((prev) => [...prev, a.alergi_id])}
+                      >
+                        Nonaktifkan
+                      </button>
+                    </div>
+                  );
+                })}
+              {alergiBaruList.map((a, idx) => (
+                <div
+                  key={`new-${idx}`}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.7rem', background: '#fef3c7', borderRadius: '6px', border: '1px dashed #d97706', fontSize: '0.78rem' }}
+                >
+                  <div>
+                    <strong style={{ color: '#92400e' }}>[BARU: {a.kategori}] {a.nama}</strong>
+                    {a.obat_nama ? ` (Obat: ${a.obat_nama})` : ''}
+                    {a.keterangan ? ` — ${a.keterangan}` : ''}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem' }}
+                    onClick={() => setAlergiBaruList((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    Batal
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem', alignItems: 'end' }}>
+            <div>
+              <label className="dash-label" style={{ fontSize: '0.72rem' }}>Kategori</label>
+              <select
+                className="dash-select"
+                value={alergiDraft.kategori}
+                onChange={(e) => setAlergiDraft({ ...alergiDraft, kategori: e.target.value })}
+              >
+                <option value="ALERGI_OBAT">Alergi Obat</option>
+                <option value="KEHAMILAN_RISIKO_TINGGI">Kehamilan Risiko Tinggi</option>
+                <option value="PENYAKIT_BAWAAN">Penyakit Bawaan</option>
+              </select>
+            </div>
+            <div>
+              <label className="dash-label" style={{ fontSize: '0.72rem' }}>Nama Alergi / Kondisi (Maks 100)</label>
+              <input
+                type="text"
+                maxLength={100}
+                className="dash-input"
+                placeholder="cth: Amoxicillin / Pre-eklampsia"
+                value={alergiDraft.nama}
+                onChange={(e) => setAlergiDraft({ ...alergiDraft, nama: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="dash-label" style={{ fontSize: '0.72rem' }}>Obat Terkait (Opsional)</label>
+              <select
+                className="dash-select"
+                value={alergiDraft.obat_id}
+                onChange={(e) => setAlergiDraft({ ...alergiDraft, obat_id: e.target.value })}
+              >
+                <option value="">-- Tidak Spesifik / Lainnya --</option>
+                {masterObatList.map((o) => (
+                  <option key={o.obat_id} value={o.obat_id}>{o.nama_generik}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="dash-label" style={{ fontSize: '0.72rem' }}>Keterangan (Opsional)</label>
+              <input
+                type="text"
+                maxLength={255}
+                className="dash-input"
+                placeholder="Reaksi / catatan"
+                value={alergiDraft.keterangan}
+                onChange={(e) => setAlergiDraft({ ...alergiDraft, keterangan: e.target.value })}
+              />
+            </div>
+            <div>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ width: '100%', padding: '0.52rem 0.75rem', fontSize: '0.78rem', fontWeight: 700 }}
+                onClick={() => {
+                  const namaClean = alergiDraft.nama.trim();
+                  if (!namaClean) {
+                    notify('Isi nama alergi atau kondisi khusus terlebih dahulu.', 'error');
+                    return;
+                  }
+                  const obatObj = masterObatList.find((o) => o.obat_id === alergiDraft.obat_id);
+                  setAlergiBaruList((prev) => [
+                    ...prev,
+                    {
+                      kategori: alergiDraft.kategori,
+                      nama: namaClean,
+                      obat_id: alergiDraft.obat_id || null,
+                      obat_nama: obatObj?.nama_generik,
+                      keterangan: alergiDraft.keterangan.trim() || null
+                    }
+                  ]);
+                  setAlergiDraft({ kategori: 'ALERGI_OBAT', nama: '', obat_id: '', keterangan: '' });
+                }}
+              >
+                + Tambah Alergi
+              </button>
+            </div>
+          </div>
+        </div>
 
         {/* Banner Peringatan Red-Flag Alergi Obat (ERR-RME-01 / ERR-RME-02) */}
         {rmeAlergiWarning && (

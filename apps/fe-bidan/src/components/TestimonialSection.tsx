@@ -21,14 +21,15 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
 
   useEffect(() => {
     // Tarik data testimoni publik langsung dari backend database
-    apiClient.post<{ success: boolean; data: KontenPublik[] }>('/public/konten/list', { limit: 6 })
+    apiClient.post<{ success: boolean; data: KontenPublik[] }>('/public/konten/list', { tipe: 'TESTIMONI', limit: 12 })
       .then((res) => {
         if (res.data?.success && Array.isArray(res.data.data)) {
           const filtered = res.data.data
             .filter((k: KontenPublik) => k.tipe === 'TESTIMONI')
+            .sort((a, b) => Number(a.urutan ?? 0) - Number(b.urutan ?? 0))
             .map((k: KontenPublik, idx: number) => ({
               id: k.konten_id || `TESTI-${idx}`,
-              nama: k.judul || 'Pasien Bidan Ria',
+              nama: k.judul || 'Ny. S.',
               layanan: 'Asuhan Kebidanan',
               ulasan: k.isi,
               waktu: k.updated_at ? new Date(k.updated_at).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }) : 'Terbaru',
@@ -48,6 +49,9 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
   }, []);
 
   const isShowLoading = propLoading || loading;
+  if (!isShowLoading && testimonies.length === 0) {
+    return null;
+  }
 
   return (
     <section style={{ padding: '5.5rem 0', background: 'var(--bg-page)' }}>

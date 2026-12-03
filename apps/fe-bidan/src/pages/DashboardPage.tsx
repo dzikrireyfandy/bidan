@@ -8,6 +8,8 @@ import { RekapPendapatanView } from '../components/dashboard/RekapPendapatanView
 import { SuperadminAuditView } from '../components/dashboard/SuperadminAuditView';
 import { DataPasienView } from '../components/dashboard/admin/DataPasienView';
 import { RiwayatHargaView } from '../components/dashboard/admin/RiwayatHargaView';
+import { KelolaLayananView } from '../components/dashboard/admin/KelolaLayananView';
+import { KelolaKontenView } from '../components/dashboard/admin/KelolaKontenView';
 import { EmailNotifikasiView } from '../components/dashboard/admin/EmailNotifikasiView';
 import { AntreanView } from '../components/dashboard/admin/AntreanView';
 import { SesiView } from '../components/dashboard/admin/SesiView';
@@ -37,13 +39,16 @@ type AdminTab =
   | 'pendaftaran'
   | 'pasien'
   | 'sesi'
+  | 'layanan'
   | 'kasir'
   | 'keuangan'
+  | 'laporan'
   | 'stok'
   | 'riwayat_harga'
+  | 'konten'
   | 'email';
 
-type BidanTab = 'beranda' | 'laporan' | 'rekap' | 'input' | 'riwayat';
+type BidanTab = 'beranda' | 'rekap' | 'input' | 'riwayat';
 
 interface MasterLayananRow {
   layanan_id: string;
@@ -305,7 +310,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     if (currentRole === 'DOKTER') {
       const bidanMap: Record<BidanTab, string> = {
         beranda: 'Dashboard Internal',
-        laporan: 'Laporan Operasional & Efek Harga',
         rekap: 'Rekap Pendapatan (Baca Saja)',
         input: 'Pemeriksaan RME (SOAP)',
         riwayat: 'Riwayat RME Pasien'
@@ -319,10 +323,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       pendaftaran: 'Pendaftaran Loket (Walk-In)',
       pasien: 'Data Pasien Terdaftar',
       sesi: 'Jadwal Sesi & Kuota',
+      layanan: 'Kelola Layanan Medis',
       kasir: 'Kasir & Status Tagihan',
       keuangan: 'Rekap Pendapatan & Keuangan',
+      laporan: 'Laporan Operasional & Efek Harga',
       stok: 'Inventaris Obat & Alkes',
-      riwayat_harga: 'Riwayat Harga Obat',
+      riwayat_harga: 'Riwayat Harga Obat & Layanan',
+      konten: 'Kelola Konten Halaman Publik',
       email: 'Notifikasi Email Pasien'
     };
     return map[adminTab];
@@ -469,9 +476,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                   <StokView notify={notify} />
                 )}
 
-                {/* 8. RIWAYAT HARGA OBAT */}
+                {/* 8. RIWAYAT HARGA OBAT & LAYANAN */}
                 {adminTab === 'riwayat_harga' && (
                   <RiwayatHargaView notify={notify} />
+                )}
+
+                {/* 8b. KELOLA MASTER LAYANAN MEDIS */}
+                {adminTab === 'layanan' && (
+                  <KelolaLayananView notify={notify} onLayananChanged={refreshHargaDanLayanan} />
+                )}
+
+                {/* 8c. LAPORAN OPERASIONAL & EFEK HARGA (KHUSUS ADMIN) */}
+                {adminTab === 'laporan' && (
+                  <LaporanOperasionalView />
+                )}
+
+                {/* 8d. KELOLA KONTEN HALAMAN PUBLIK */}
+                {adminTab === 'konten' && (
+                  <KelolaKontenView notify={notify} />
                 )}
 
                 {/* 9. NOTIFIKASI EMAIL PASIEN */}
@@ -513,10 +535,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
               {rmeTab === 'beranda' && (
                 <DashboardInternalPanel isAdmin={false} />
-              )}
-
-              {rmeTab === 'laporan' && (
-                <LaporanOperasionalView />
               )}
 
               {rmeTab === 'rekap' && (

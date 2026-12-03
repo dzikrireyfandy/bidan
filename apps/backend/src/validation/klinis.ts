@@ -121,6 +121,18 @@ export const rmeSimpanSchema = z.object({
   layanan_ids: z.array(uuidSchema).optional().default([]),
   override_alergi: z.boolean().optional().default(false),
   alasan_override: z.string().max(500).optional(),
+  alergi_baru: z
+    .array(
+      z.object({
+        kategori: z.enum(['ALERGI_OBAT', 'KEHAMILAN_RISIKO_TINGGI', 'PENYAKIT_BAWAAN']).or(z.string().min(1).max(30)),
+        nama: z.string().trim().min(1, 'Nama alergi/kondisi wajib diisi').max(100, 'Maksimal 100 karakter'),
+        obat_id: uuidSchema.optional().nullable(),
+        keterangan: z.string().max(255).optional().nullable()
+      })
+    )
+    .optional()
+    .default([]),
+  alergi_nonaktif: z.array(uuidSchema).optional().default([]),
   resep_obat: z
     .array(
       z.object({

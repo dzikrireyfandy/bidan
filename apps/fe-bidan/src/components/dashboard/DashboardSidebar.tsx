@@ -9,12 +9,15 @@ export type AdminTab =
   | 'pendaftaran'
   | 'pasien'
   | 'sesi'
+  | 'layanan'
   | 'kasir'
   | 'keuangan'
+  | 'laporan'
   | 'stok'
   | 'riwayat_harga'
+  | 'konten'
   | 'email';
-export type BidanTab = 'beranda' | 'laporan' | 'rekap' | 'input' | 'riwayat';
+export type BidanTab = 'beranda' | 'rekap' | 'input' | 'riwayat';
 export type PasienTab = 'tiket' | 'lokasi';
 
 interface DashboardSidebarProps {
@@ -264,10 +267,28 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                     <span>Inventaris Obat &amp; Alkes</span>
                   </span>
                 </button>
-                <button type="button" className={`dash-nav-item ${adminTab === 'riwayat_harga' ? 'active' : ''}`} onClick={() => onSelectAdminTab('riwayat_harga')} {...navHoverProps('Riwayat Harga Obat')}>
+                <button type="button" className={`dash-nav-item ${adminTab === 'riwayat_harga' ? 'active' : ''}`} onClick={() => onSelectAdminTab('riwayat_harga')} {...navHoverProps('Riwayat Harga Obat & Layanan')}>
                   <span className="dash-nav-item-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                    <span>Riwayat Harga Obat</span>
+                    <span>Riwayat Harga</span>
+                  </span>
+                </button>
+                <button type="button" className={`dash-nav-item ${adminTab === 'layanan' ? 'active' : ''}`} onClick={() => onSelectAdminTab('layanan')} {...navHoverProps('Kelola Layanan Medis')}>
+                  <span className="dash-nav-item-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    <span>Kelola Layanan</span>
+                  </span>
+                </button>
+                <button type="button" className={`dash-nav-item ${adminTab === 'laporan' ? 'active' : ''}`} onClick={() => onSelectAdminTab('laporan')} {...navHoverProps('Laporan Operasional & Efek Harga')}>
+                  <span className="dash-nav-item-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    <span>Laporan Operasional</span>
+                  </span>
+                </button>
+                <button type="button" className={`dash-nav-item ${adminTab === 'konten' ? 'active' : ''}`} onClick={() => onSelectAdminTab('konten')} {...navHoverProps('Konten Halaman Publik')}>
+                  <span className="dash-nav-item-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>Konten Publik</span>
                   </span>
                 </button>
                 <button type="button" className={`dash-nav-item ${adminTab === 'email' ? 'active' : ''}`} onClick={() => onSelectAdminTab('email')} {...navHoverProps('Notifikasi Email')}>
@@ -309,19 +330,6 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                     <span>Dashboard Internal</span>
                   </span>
                 </button>
-                {authenticatedRole === 'DOKTER' && (
-                  <button
-                    type="button"
-                    className={`dash-nav-item ${rmeTab === 'laporan' ? 'active' : ''}`}
-                    onClick={() => onSelectBidanTab('laporan')}
-                    {...navHoverProps('Laporan Operasional & Efek Harga')}
-                  >
-                    <span className="dash-nav-item-left">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-                      <span>Laporan Operasional</span>
-                    </span>
-                  </button>
-                )}
                 <button
                   type="button"
                   className={`dash-nav-item ${rmeTab === 'rekap' ? 'active' : ''}`}

@@ -271,7 +271,11 @@ export class PasienRepository {
 
   async listAlergi(id: string): Promise<Record<string, unknown>[]> {
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP 100 * FROM [Alergi_Kondisi] WHERE pasien_id = @id ORDER BY created_at DESC`,
+      `SELECT TOP 100 a.*, k.tgl_masuk AS kunjungan_tanggal, k.created_at AS kunjungan_waktu
+         FROM [Alergi_Kondisi] a
+         LEFT JOIN [Kunjungan] k ON k.kunjungan_id = a.kunjungan_id
+        WHERE a.pasien_id = @id
+        ORDER BY a.created_at DESC`,
       { id }
     );
     return result.recordset;

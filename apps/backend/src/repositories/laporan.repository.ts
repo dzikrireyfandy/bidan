@@ -405,10 +405,18 @@ export class LaporanRepository {
 
   async listKonten(limit: number): Promise<Record<string, unknown>[]> {
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) * FROM [Konten_Publik] ORDER BY urutan ASC`,
+      `SELECT TOP (@limit) * FROM [Konten_Publik] WHERE ISNULL(dihapus, 0) = 0 ORDER BY urutan ASC, updated_at DESC`,
       { limit }
     );
     return result.recordset;
+  }
+
+  async findKontenById(id: string): Promise<Record<string, unknown> | undefined> {
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT TOP 1 * FROM [Konten_Publik] WHERE konten_id = @id AND ISNULL(dihapus, 0) = 0`,
+      { id }
+    );
+    return result.recordset[0];
   }
 
   async createKonten(body: KontenBaru): Promise<Record<string, unknown> | undefined> {
@@ -443,7 +451,7 @@ export class LaporanRepository {
 
   async softDeleteKonten(id: string): Promise<Record<string, unknown> | undefined> {
     const result = await db.query<Record<string, unknown>>(
-      `UPDATE [Konten_Publik] SET terbit = 0, updated_at = SYSDATETIME()
+      `UPDATE [Konten_Publik] SET terbit = 0, dihapus = 1, updated_at = SYSDATETIME()
        OUTPUT INSERTED.* WHERE konten_id = @id`,
       { id }
     );

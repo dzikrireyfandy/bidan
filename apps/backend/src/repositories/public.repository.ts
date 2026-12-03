@@ -25,8 +25,8 @@ export class PublicRepository {
     const result = await db.query<Record<string, unknown>>(
       `SELECT TOP (@limit) konten_id, tipe, judul, isi, media_url, urutan, updated_at
          FROM [Konten_Publik]
-        WHERE terbit = 1 AND (@tipe IS NULL OR tipe = @tipe)
-        ORDER BY urutan ASC`,
+        WHERE terbit = 1 AND ISNULL(dihapus, 0) = 0 AND (@tipe IS NULL OR tipe = @tipe)
+        ORDER BY urutan ASC, updated_at DESC`,
       { limit, tipe }
     );
     return result.recordset;

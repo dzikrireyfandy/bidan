@@ -661,18 +661,6 @@ export class KlinisRepository {
         );
         resolvedReservasiId = rsvCheck.recordset[0]?.reservasi_id ?? null;
         resolvedReservasiLayananId = rsvCheck.recordset[0]?.layanan_id ?? null;
-      } else {
-        const openRsv = await db.queryInTx<{ reservasi_id: string; layanan_id: string }>(
-          tx,
-          `SELECT TOP 1 reservasi_id, layanan_id
-             FROM [Reservasi]
-            WHERE pasien_id = @pid
-              AND status IN ('MENUNGGU', 'DIPANGGIL')
-            ORDER BY created_at DESC`,
-          { pid: input.pasien_id }
-        );
-        resolvedReservasiId = openRsv.recordset[0]?.reservasi_id ?? null;
-        resolvedReservasiLayananId = openRsv.recordset[0]?.layanan_id ?? null;
       }
 
       const traceRootKunjungan = async (startId: string): Promise<string> => {
@@ -1214,15 +1202,6 @@ export class KlinisRepository {
             WHERE reservasi_id = @rsvId
               AND status IN ('MENUNGGU', 'DIPANGGIL')`,
           { rsvId: resolvedReservasiId }
-        );
-      } else {
-        await db.queryInTx(
-          tx,
-          `UPDATE [Reservasi]
-              SET status = 'SELESAI'
-            WHERE pasien_id = @pid
-              AND status IN ('MENUNGGU', 'DIPANGGIL')`,
-          { pid: input.pasien_id }
         );
       }
 

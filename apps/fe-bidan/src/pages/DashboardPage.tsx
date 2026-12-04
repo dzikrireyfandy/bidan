@@ -118,6 +118,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
   // Handoff tunggal ke workspace RME (admin -> RME, riwayat -> koreksi)
   const [rmeHandoff, setRmeHandoff] = useState<RmeHandoff | null>(null);
+  const [rmeRefreshToken, setRmeRefreshToken] = useState<number>(0);
 
   // Pasien Portal State
   const [showPatientReservationModal, setShowPatientReservationModal] = useState<boolean>(false);
@@ -550,12 +551,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                   masterObatList={masterObatList}
                   handoff={rmeHandoff}
                   onHandoffConsumed={() => setRmeHandoff(null)}
+                  onSaved={() => {
+                    setRmeRefreshToken((token) => token + 1);
+                    refreshReservasi();
+                  }}
                 />
               )}
 
               {rmeTab === 'riwayat' && (
                 <RmeRiwayatView
                   onStartKoreksi={startKoreksi}
+                  refreshToken={rmeRefreshToken}
                 />
               )}
             </div>

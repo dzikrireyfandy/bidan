@@ -259,4 +259,68 @@ describe('Fase 1 — Alur Tulis RME Atomik, FEFO, Red-Flag Alergi, & Koreksi App
     expect(res.kode_icd).toBe('D50.9');
     expect(res.tagihan_id).toBe(tagihanId);
   });
+
+  test('hanya menutup reservasi yang dipilih, bukan semua reservasi terbuka pasien', async () => {
+    const pasienId = randomUUID().toUpperCase();
+    const reservasiA = randomUUID().toUpperCase();
+    const layananId = randomUUID().toUpperCase();
+    const stafId = randomUUID().toUpperCase();
+    const reservasiUpdates: Array<{ text: string; params: Record<string, unknown> }> = [];
+    const openReservationScans: string[] = [];
+
+    jest.spyOn(db, 'transaction').mockImplementation(async <T>(fn: (tx: sql.Transaction) => Promise<T>): Promise<T> =>
+      fn({} as sql.Transaction)
+    );
+
+    jest.spyOn(db, 'queryInTx').mockImplementation(async (_tx, text, params = {}) => {
+      if (text.includes('FROM [Pasien]')) return { recordset: [{ pasien_id: pasienId }], rowsAffected: [1] } as never;
+      if (text.includes('FROM [Reservasi]') && text.includes('SELECT TOP 1')) {
+        if (text.includes("status IN ('MENUNGGU', 'DIPANGGIL')")) openReservationScans.push(text);
+        return { recordset: [{ reservasi_id: reservasiA, layanan_id: layananId }], rowsAffected: [1] } as never;
+      }
+      if (text.includes('FROM [Staf]')) return { recordset: [{ staf_id: stafId }], rowsAffected: [1] } as never;
+      if (text.includes('FROM [Unit_Pelayanan]')) return { recordset: [{ unit_id: randomUUID().toUpperCase() }], rowsAffected: [1] } as never;
+      if (text.includes('FROM [Penjamin]')) return { recordset: [{ penjamin_id: randomUUID().toUpperCase() }], rowsAffected: [1] } as never;
+      if (text.includes('FROM [Diagnosa]')) {
+        return {
+          recordset: [{ diagnosa_id: randomUUID().toUpperCase(), kode_icd: 'Z34.8', nama: 'Pengawasan Kehamilan Normal Rutin' }],
+          rowsAffected: [1]
+        } as never;
+      }
+      if (text.includes('FROM [Layanan_Medis]')) return { recordset: [{ layanan_id: layananId }], rowsAffected: [1] } as never;
+      if (text.includes('FROM [Kunjungan] k') && text.includes('NOT IN')) return { recordset: [], rowsAffected: [0] } as never;
+      if (text.includes('UPDATE [Reservasi]')) {
+        reservasiUpdates.push({ text, params });
+        return { recordset: [], rowsAffected: [1] } as never;
+      }
+      return { recordset: [], rowsAffected: [1] } as never;
+    });
+
+    const repo = new KlinisRepository();
+    await repo.simpanRme({
+      pasien_id: pasienId,
+      reservasi_id: reservasiA,
+      layanan_id: layananId,
+      keluhan: 'Kontrol kehamilan',
+      kode_icd10: 'Z34.8',
+      stafId
+    });
+
+    expect(reservasiUpdates).toHaveLength(1);
+    const firstUpdate = reservasiUpdates[0]!;
+    expect(firstUpdate.params.rsvId).toBe(reservasiA);
+    expect(firstUpdate.text).not.toContain('pasien_id');
+
+    reservasiUpdates.length = 0;
+    await repo.simpanRme({
+      pasien_id: pasienId,
+      layanan_id: layananId,
+      keluhan: 'Kontrol kehamilan tanpa reservasi',
+      kode_icd10: 'Z34.8',
+      stafId
+    });
+
+    expect(reservasiUpdates).toHaveLength(0);
+    expect(openReservationScans).toHaveLength(0);
+  });
 });

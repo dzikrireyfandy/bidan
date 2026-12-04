@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
+import { pesanErrorApi } from '../../../api/errors';
 import { mapRmeRow, RmeSavedRow } from '../helpers';
 
 interface RmeRiwayatViewProps {
@@ -32,7 +33,6 @@ interface RmeDetailData {
   tanda_vital: {
     tekanan_darah: string;
     nadi: number | null;
-    suhu: number | null;
     respirasi: number | null;
     berat_badan: number | null;
     tinggi_badan: number | null;
@@ -71,17 +71,37 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
   const [detailData, setDetailData] = useState<RmeDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState<boolean>(false);
   const [detailError, setDetailError] = useState<string>('');
+  const [listLoading, setListLoading] = useState<boolean>(true);
+  const [listError, setListError] = useState<string>('');
+  const [listReloadKey, setListReloadKey] = useState<number>(0);
 
   useEffect(() => {
+    let active = true;
+    setListLoading(true);
+    setListError('');
     apiClient
       .post('/klinis/rme/list', { limit: 100 })
       .then((res) => {
+        if (!active) return;
         if (res.data?.data && Array.isArray(res.data.data)) {
           setRmeSavedList(res.data.data.map((item: any) => mapRmeRow(item)));
+        } else {
+          setRmeSavedList([]);
         }
       })
-      .catch(() => {});
-  }, [refreshToken]);
+      .catch((err) => {
+        if (!active) return;
+        setListError(pesanErrorApi(err, 'Gagal memuat riwayat pemeriksaan RME.'));
+        setRmeSavedList([]);
+      })
+      .finally(() => {
+        if (active) setListLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [refreshToken, listReloadKey]);
 
   const handleOpenDetail = async (item: RmeSavedRow) => {
     const targetId = item.pemeriksaan_id || item.kunjungan_id;
@@ -162,7 +182,27 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
             </tr>
           </thead>
           <tbody>
-            {pagedRme.length === 0 ? (
+            {listLoading ? (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '2.25rem', color: '#64748b' }}>
+                  Memuat riwayat pemeriksaan...
+                </td>
+              </tr>
+            ) : listError ? (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '2.25rem', color: '#b91c1c' }}>
+                  <div style={{ marginBottom: '0.75rem' }}>{listError}</div>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ padding: '0.35rem 0.8rem', fontSize: '0.78rem' }}
+                    onClick={() => setListReloadKey((key) => key + 1)}
+                  >
+                    Coba lagi
+                  </button>
+                </td>
+              </tr>
+            ) : pagedRme.length === 0 ? (
               <tr>
                 <td colSpan={8} style={{ textAlign: 'center', padding: '2.25rem', color: '#64748b' }}>
                   Belum ada riwayat pemeriksaan tercatat.
@@ -359,7 +399,6 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.45rem', fontSize: '0.83rem', color: '#14532d' }}>
                       <div><strong>Tekanan Darah:</strong> {detailData.tanda_vital.tekanan_darah || '-'}</div>
                       <div><strong>Nadi:</strong> {detailData.tanda_vital.nadi != null ? `${detailData.tanda_vital.nadi} x/mnt` : '-'}</div>
-                      <div><strong>Suhu:</strong> {detailData.tanda_vital.suhu != null ? `${detailData.tanda_vital.suhu} °C` : '-'}</div>
                       <div><strong>Respirasi:</strong> {detailData.tanda_vital.respirasi != null ? `${detailData.tanda_vital.respirasi} x/mnt` : '-'}</div>
                       <div><strong>Berat Badan:</strong> {detailData.tanda_vital.berat_badan != null ? `${detailData.tanda_vital.berat_badan} kg` : '-'}</div>
                       <div><strong>Tinggi Badan:</strong> {detailData.tanda_vital.tinggi_badan != null ? `${detailData.tanda_vital.tinggi_badan} cm` : '-'}</div>

@@ -1,6 +1,37 @@
 import React, { useEffect, useState } from 'react';
-import { apiClient } from '../api/client';
+import { apiClient, resolveMediaUrl } from '../api/client';
 import type { KontenPublik } from '../api/types';
+
+export const ContentMedia: React.FC<{ src?: string | null; alt: string }> = ({ src, alt }) => {
+  const [failed, setFailed] = useState(false);
+  const resolved = resolveMediaUrl(src);
+  const placeholderStyle: React.CSSProperties = {
+    width: '100%',
+    height: '180px',
+    borderRadius: '10px',
+    marginBottom: '0.85rem',
+    background: '#f1f5f9',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#94a3b8',
+    fontSize: '0.8rem',
+    overflow: 'hidden'
+  };
+  if (!resolved || failed) {
+    return <div style={placeholderStyle}>Tanpa gambar</div>;
+  }
+  return (
+    <div style={{ ...placeholderStyle, display: 'block' }}>
+      <img
+        src={resolved}
+        alt={alt}
+        onError={() => setFailed(true)}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+      />
+    </div>
+  );
+};
 
 export const GallerySection: React.FC = () => {
   const [kontenItems, setKontenItems] = useState<KontenPublik[]>([]);
@@ -140,13 +171,7 @@ export const GallerySection: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>
                 {grp.items.map((item) => (
                   <div key={item.konten_id} className="card-hover" style={{ padding: '1.35rem', background: '#faf8fc', border: '1px solid var(--border-light)', borderRadius: '14px' }}>
-                    {item.media_url && (
-                      <img
-                        src={item.media_url}
-                        alt={item.judul}
-                        style={{ width: '100%', height: '160px', objectFit: 'cover', borderRadius: '10px', marginBottom: '0.85rem' }}
-                      />
-                    )}
+                    <ContentMedia src={item.media_url} alt={item.judul} />
                     <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: '0 0 0.4rem' }}>
                       {item.judul}
                     </h4>

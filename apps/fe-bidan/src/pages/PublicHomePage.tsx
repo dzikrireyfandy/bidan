@@ -8,6 +8,7 @@ import { AboutSection } from '../components/AboutSection';
 import { GallerySection } from '../components/GallerySection';
 import { TestimonialSection } from '../components/TestimonialSection';
 import { EducationSection } from '../components/EducationSection';
+import { EducationDetailSection } from '../components/EducationDetailSection';
 import { Footer } from '../components/Footer';
 import { ReservationModal } from '../components/ReservationModal';
 import { MobileBottomNav } from '../components/MobileBottomNav';
@@ -24,6 +25,9 @@ interface PublicHomePageProps {
   autoOpenBooking?: boolean;
   initialSelectedLayanan?: LayananItem | null;
   onAutoOpenHandled?: () => void;
+  detailKontenId?: string | null;
+  onOpenKontenDetail?: (id: string) => void;
+  onBackFromDetail?: () => void;
 }
 
 export const PublicHomePage: React.FC<PublicHomePageProps> = ({
@@ -35,7 +39,10 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({
   onRequireLoginForBooking,
   autoOpenBooking = false,
   initialSelectedLayanan = null,
-  onAutoOpenHandled
+  onAutoOpenHandled,
+  detailKontenId = null,
+  onOpenKontenDetail,
+  onBackFromDetail
 }) => {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [selectedLayanan, setSelectedLayanan] = useState<LayananItem | null>(null);
@@ -96,34 +103,40 @@ export const PublicHomePage: React.FC<PublicHomePageProps> = ({
       />
 
       <main>
-        <Hero
-          onOpenBooking={handleOpenBooking}
-          isLoading={isPageLoading}
-        />
+        {detailKontenId ? (
+          <EducationDetailSection kontenId={detailKontenId} onBack={() => onBackFromDetail?.()} />
+        ) : (
+          <>
+            <Hero
+              onOpenBooking={handleOpenBooking}
+              isLoading={isPageLoading}
+            />
 
-        <ScheduleSection
-          onOpenBooking={handleOpenBooking}
-          isLoading={isPageLoading}
-        />
+            <ScheduleSection
+              onOpenBooking={handleOpenBooking}
+              isLoading={isPageLoading}
+            />
 
-        <ServicesSection
-          onSelectService={handleSelectService}
-          isLoading={isPageLoading}
-        />
+            <ServicesSection
+              onSelectService={handleSelectService}
+              isLoading={isPageLoading}
+            />
 
-        <QueueStatusSection
-          isLoading={isPageLoading}
-        />
+            <QueueStatusSection
+              isLoading={isPageLoading}
+            />
 
-        <AboutSection />
+            <AboutSection />
 
-        <GallerySection />
+            <GallerySection />
 
-        <TestimonialSection
-          isLoading={isPageLoading}
-        />
+            <TestimonialSection
+              isLoading={isPageLoading}
+            />
 
-        <EducationSection />
+            <EducationSection onOpenDetail={onOpenKontenDetail} />
+          </>
+        )}
       </main>
 
       <Footer />

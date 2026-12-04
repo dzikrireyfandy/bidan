@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { apiClient } from '../../../api/client';
+import { apiClient, resolveMediaUrl } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { NotifyFn } from '../helpers';
 
@@ -7,7 +7,7 @@ interface KelolaKontenViewProps {
   notify: NotifyFn;
 }
 
-type TipeKonten = 'PROFIL' | 'LAYANAN' | 'KONTAK' | 'GALERI' | 'TESTIMONI';
+type TipeKonten = 'PROFIL' | 'LAYANAN' | 'KONTAK' | 'GALERI' | 'TESTIMONI' | 'EDUKASI';
 
 interface KontenRow {
   konten_id: string;
@@ -25,7 +25,8 @@ const TIPE_OPTIONS: Array<{ value: TipeKonten; label: string }> = [
   { value: 'LAYANAN', label: 'Layanan Unggulan' },
   { value: 'KONTAK', label: 'Kontak & Lokasi' },
   { value: 'GALERI', label: 'Galeri Kegiatan' },
-  { value: 'TESTIMONI', label: 'Testimoni Pasien' }
+  { value: 'TESTIMONI', label: 'Testimoni Pasien' },
+  { value: 'EDUKASI', label: 'Artikel Edukasi' }
 ];
 
 const emptyForm = {
@@ -393,8 +394,9 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
                 {form.media_url && (
                   <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <img
-                      src={form.media_url}
+                      src={resolveMediaUrl(form.media_url)}
                       alt="Preview konten"
+                      onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                       style={{ width: '72px', height: '54px', objectFit: 'cover', borderRadius: '0.5rem', border: '1px solid #cbd5e1' }}
                     />
                     <button

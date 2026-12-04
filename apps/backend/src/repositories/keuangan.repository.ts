@@ -578,29 +578,83 @@ export class KeuanganRepository {
     return result.recordset;
   }
 
-  async listSemuaRiwayatHargaObat(): Promise<Record<string, unknown>[]> {
-    const result = await db.query<Record<string, unknown>>(
-      `SELECT ho.harga_obat_id,
-              o.obat_id,
-              o.kode,
-              o.nama_generik,
-              o.nama_dagang,
-              o.kategori,
-              o.satuan,
-              ho.harga_jual,
-              ho.berlaku_dari,
-              ho.berlaku_sampai,
-              ISNULL(s.nama, N'Staf Farmasi') AS diubah_oleh,
-              ho.alasan
-         FROM [Harga_Obat] ho
-         JOIN [Obat] o ON o.obat_id = ho.obat_id
-         LEFT JOIN [Staf] s ON s.staf_id = ho.diubah_oleh
-        WHERE o.aktif = 1
-        ORDER BY CASE WHEN ho.berlaku_sampai IS NULL THEN 0 ELSE 1 END ASC,
-                 ho.berlaku_dari DESC,
-                 o.nama_generik ASC`
-    );
-    return result.recordset;
+  async listSemuaRiwayatHargaObat(
+    limit: number,
+    offset: number
+  ): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const [countRes, dataRes] = await Promise.all([
+      db.query<{ total: number }>(
+        `SELECT COUNT(*) AS total
+           FROM [Harga_Obat] ho
+           JOIN [Obat] o ON o.obat_id = ho.obat_id
+          WHERE o.aktif = 1`
+      ),
+      db.query<Record<string, unknown>>(
+        `SELECT ho.harga_obat_id,
+                o.obat_id,
+                o.kode,
+                o.nama_generik,
+                o.nama_dagang,
+                o.kategori,
+                o.satuan,
+                ho.harga_jual,
+                ho.berlaku_dari,
+                ho.berlaku_sampai,
+                ISNULL(s.nama, N'Staf Farmasi') AS diubah_oleh,
+                ho.alasan
+           FROM [Harga_Obat] ho
+           JOIN [Obat] o ON o.obat_id = ho.obat_id
+           LEFT JOIN [Staf] s ON s.staf_id = ho.diubah_oleh
+          WHERE o.aktif = 1
+          ORDER BY CASE WHEN ho.berlaku_sampai IS NULL THEN 0 ELSE 1 END ASC,
+                   ho.berlaku_dari DESC,
+                   o.nama_generik ASC,
+                   ho.harga_obat_id ASC
+          OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+        { limit, offset }
+      )
+    ]);
+    return { rows: dataRes.recordset, total: Number(countRes.recordset[0]?.total ?? 0) };
+  }
+
+  async listSemuaRiwayatHargaLayanan(
+    limit: number,
+    offset: number
+  ): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const [countRes, dataRes] = await Promise.all([
+      db.query<{ total: number }>(
+        `SELECT COUNT(*) AS total
+           FROM [Harga_Layanan] hl
+           JOIN [Layanan_Medis] l ON l.layanan_id = hl.layanan_id
+          WHERE l.aktif = 1`
+      ),
+      db.query<Record<string, unknown>>(
+        `SELECT hl.harga_layanan_id,
+                l.layanan_id,
+                l.kode,
+                l.nama,
+                l.kategori,
+                l.satuan,
+                hl.kelas_id,
+                hl.penjamin_id,
+                ISNULL(hl.harga, 0) AS harga,
+                hl.berlaku_dari,
+                hl.berlaku_sampai,
+                ISNULL(s.nama, N'Staf') AS diubah_oleh,
+                hl.alasan
+           FROM [Harga_Layanan] hl
+           JOIN [Layanan_Medis] l ON l.layanan_id = hl.layanan_id
+           LEFT JOIN [Staf] s ON s.staf_id = hl.diubah_oleh
+          WHERE l.aktif = 1
+          ORDER BY CASE WHEN hl.berlaku_sampai IS NULL THEN 0 ELSE 1 END ASC,
+                   hl.berlaku_dari DESC,
+                   l.nama ASC,
+                   hl.harga_layanan_id ASC
+          OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+        { limit, offset }
+      )
+    ]);
+    return { rows: dataRes.recordset, total: Number(countRes.recordset[0]?.total ?? 0) };
   }
 
   async closeHargaLayanan(layananId: string): Promise<void> {

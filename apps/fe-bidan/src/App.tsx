@@ -18,6 +18,7 @@ export function App() {
   const [userName, setUserName] = useState<string>(() => localStorage.getItem('bidan_user_nama') || '');
   const [pendingBookingLayanan, setPendingBookingLayanan] = useState<LayananItem | null>(null);
   const [autoOpenBooking, setAutoOpenBooking] = useState<boolean>(false);
+  const [detailKontenId, setDetailKontenId] = useState<string | null>(null);
 
   useEffect(() => {
     const syncRouteAndSession = () => {
@@ -31,7 +32,12 @@ export function App() {
       }
 
       const path = window.location.pathname;
-      if (path === '/login') {
+      const edukasiMatch = path.match(/^\/edukasi\/([^/]+)\/?$/);
+      if (edukasiMatch) {
+        setDetailKontenId(decodeURIComponent(edukasiMatch[1] ?? ''));
+        setCurrentView('home');
+      } else if (path === '/login') {
+        setDetailKontenId(null);
         if (token && savedRole) {
           setCurrentView('dashboard');
           window.history.replaceState({}, '', '/app/dashboard');
@@ -39,12 +45,14 @@ export function App() {
           setCurrentView('login');
         }
       } else if (path === '/app' || path.startsWith('/app/')) {
+        setDetailKontenId(null);
         if (token) {
           setCurrentView('dashboard');
         } else {
           setCurrentView('login');
         }
       } else {
+        setDetailKontenId(null);
         setCurrentView('home');
       }
     };
@@ -128,6 +136,20 @@ export function App() {
     window.history.pushState({}, '', '/');
   };
 
+  const handleOpenKontenDetail = (id: string) => {
+    setDetailKontenId(id);
+    setCurrentView('home');
+    window.history.pushState({}, '', `/edukasi/${encodeURIComponent(id)}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackFromDetail = () => {
+    setDetailKontenId(null);
+    setCurrentView('home');
+    window.history.pushState({}, '', '/');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <SmoothScrollProvider activeViewKey={currentView}>
       <div className="app-root">
@@ -142,6 +164,9 @@ export function App() {
             autoOpenBooking={autoOpenBooking}
             initialSelectedLayanan={pendingBookingLayanan}
             onAutoOpenHandled={() => setAutoOpenBooking(false)}
+            detailKontenId={detailKontenId}
+            onOpenKontenDetail={handleOpenKontenDetail}
+            onBackFromDetail={handleBackFromDetail}
           />
         )}
 

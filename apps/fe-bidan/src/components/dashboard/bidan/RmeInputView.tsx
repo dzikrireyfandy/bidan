@@ -10,7 +10,8 @@ import {
   MasterLayananRow,
   NotifyFn,
   RmeHandoff,
-  resolvePatientRecord as resolvePatientRecordBase
+  resolvePatientRecord as resolvePatientRecordBase,
+  todayIsoWib
 } from '../helpers';
 
 interface RmeInputViewProps {
@@ -21,6 +22,7 @@ interface RmeInputViewProps {
   masterObatList: Array<{ obat_id: string; nama_generik: string; harga_jual: number; satuan?: string }>;
   handoff?: RmeHandoff | null;
   onHandoffConsumed?: () => void;
+  onSaved?: () => void;
 }
 
 export const RmeInputView: React.FC<RmeInputViewProps> = ({
@@ -30,7 +32,8 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
   masterLayananList,
   masterObatList,
   handoff,
-  onHandoffConsumed
+  onHandoffConsumed,
+  onSaved
 }) => {
   const [masterDiagnosaList, setMasterDiagnosaList] = useState<Array<{
     diagnosa_id: string;
@@ -242,6 +245,11 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         return;
       }
 
+      if (rmeForm.tgl_kontrol_ulang && rmeForm.tgl_kontrol_ulang < todayIsoWib()) {
+        notify('Tanggal kontrol ulang tidak boleh di masa lalu.', 'error');
+        return;
+      }
+
       setIsSavingRme(true);
       const pasienNama = activePatient.nama;
       const validLayananId =
@@ -250,10 +258,20 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         rmeDiagnosaId && GUID_CLIENT_REGEX.test(rmeDiagnosaId.trim()) ? rmeDiagnosaId.trim() : undefined;
       const validKoreksiId =
         rmeKoreksiDariId && GUID_CLIENT_REGEX.test(rmeKoreksiDariId.trim()) ? rmeKoreksiDariId.trim() : undefined;
+      const validReservasiId =
+        activePatient.reservasi_id && GUID_CLIENT_REGEX.test(String(activePatient.reservasi_id).trim())
+          ? String(activePatient.reservasi_id).trim()
+          : undefined;
+      const validKunjunganId =
+        activePatient.kunjungan_id && GUID_CLIENT_REGEX.test(String(activePatient.kunjungan_id).trim())
+          ? String(activePatient.kunjungan_id).trim()
+          : undefined;
 
       try {
         await apiClient.post('/klinis/rme/simpan', {
           pasien_id: activePatient.pasien_id,
+          reservasi_id: validReservasiId,
+          kunjungan_id: validKunjunganId,
           layanan_id: validLayananId,
           diagnosa_id: validDiagnosaId,
           koreksi_dari_id: validKoreksiId,
@@ -304,6 +322,7 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
             : `Pemeriksaan ${pasienNama} tersimpan, stok obat terpotong FEFO & tagihan otomatis diterbitkan.`,
           'success'
         );
+        onSaved?.();
         setRmeObatItems([]);
         setRmeDiagnosaId('');
         setRmeKoreksiDariId(null);

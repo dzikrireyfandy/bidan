@@ -421,8 +421,12 @@ describe('Fase 5 — Integrasi Live DB: Validasi, Kasus Tepi, Keamanan, Audit 40
   test('kasus tepi kunjungan tepat 00:00:00 WIB dan 23:59:00 WIB dihitung tepat pada tanggal WIB yang bersangkutan', async () => {
     const repo = new LaporanRepository();
     const svc = new LaporanService(repo);
+    // Data seed QA bertanggal tetap; pakai tanggal data seed (bukan "hari ini")
+    // agar test tidak merah hanya karena pergantian hari.
     const todayRes = await db.query<{ today_iso: string }>(
-      `SELECT CONVERT(VARCHAR(10), CAST(SYSDATETIME() AS DATE), 23) AS today_iso`
+      `SELECT CONVERT(VARCHAR(10), MAX(created_at), 23) AS today_iso
+         FROM [Kunjungan]
+        WHERE kunjungan_id LIKE 'DD000000-%' AND koreksi_dari_id IS NULL AND status <> 'BATAL'`
     );
     const todayIso = todayRes.recordset[0]!.today_iso;
 

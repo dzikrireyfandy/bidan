@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dateSchema, uuidSchema } from './common';
+import { dateSchema, todayIsoWib, uuidSchema } from './common';
 
 export const klinisLimitSchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional()
@@ -116,7 +116,12 @@ export const rmeSimpanSchema = z.object({
   tindakan_resep: z.string().optional(),
   protokol_tambahan: z.string().optional(),
   catatan_edukasi: z.string().optional(),
-  tgl_kontrol_ulang: z.string().optional(),
+  tgl_kontrol_ulang: z
+    .string()
+    .optional()
+    .refine((val) => !val || (/^\d{4}-\d{2}-\d{2}$/.test(val) && val >= todayIsoWib()), {
+      message: 'Tanggal kontrol ulang tidak boleh di masa lalu dan harus berformat YYYY-MM-DD'
+    }),
   layanan_id: uuidSchema.optional(),
   layanan_ids: z.array(uuidSchema).optional().default([]),
   override_alergi: z.boolean().optional().default(false),

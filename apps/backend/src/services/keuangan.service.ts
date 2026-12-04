@@ -4,6 +4,7 @@ import KeuanganRepository from '../repositories/keuangan.repository';
 import type {
   BayarBody,
   HargaBody,
+  HargaListInput,
   RefParams,
   RekapPendapatanInput,
   TagihanListInput
@@ -236,21 +237,68 @@ export class KeuanganService {
     };
   }
 
-  async listHarga(): Promise<{
+  async listHarga(body: HargaListInput = {}): Promise<{
     layanan: Record<string, unknown>[];
     obat: Record<string, unknown>[];
     riwayat_obat?: Record<string, unknown>[];
+    riwayat_obat_meta?: { page: number; limit: number; total: number; total_pages: number };
+    riwayat_layanan?: Record<string, unknown>[];
+    riwayat_layanan_meta?: { page: number; limit: number; total: number; total_pages: number };
   }> {
-    const [layanan, obat, riwayatObat] = await Promise.all([
+    const obatPage = body.riwayat_obat_page ?? 1;
+    const obatLimit = body.riwayat_obat_limit ?? 10;
+    const obatOffset = (obatPage - 1) * obatLimit;
+
+    const layananPage = body.riwayat_layanan_page ?? 1;
+    const layananLimit = body.riwayat_layanan_limit ?? 10;
+    const layananOffset = (layananPage - 1) * layananLimit;
+
+    const [layanan, obat, riwayatObatRes, riwayatLayananRes] = await Promise.all([
       this.repository.listHargaLayanan(),
       this.repository.listHargaObat(),
       typeof this.repository.listSemuaRiwayatHargaObat === 'function'
-        ? this.repository.listSemuaRiwayatHargaObat()
+        ? this.repository.listSemuaRiwayatHargaObat(obatLimit, obatOffset)
+        : Promise.resolve(undefined),
+      typeof this.repository.listSemuaRiwayatHargaLayanan === 'function'
+        ? this.repository.listSemuaRiwayatHargaLayanan(layananLimit, layananOffset)
         : Promise.resolve(undefined)
     ]);
-    return riwayatObat !== undefined
-      ? { layanan, obat, riwayat_obat: riwayatObat }
-      : { layanan, obat };
+
+    const result: {
+      layanan: Record<string, unknown>[];
+      obat: Record<string, unknown>[];
+      riwayat_obat?: Record<string, unknown>[];
+      riwayat_obat_meta?: { page: number; limit: number; total: number; total_pages: number };
+      riwayat_layanan?: Record<string, unknown>[];
+      riwayat_layanan_meta?: { page: number; limit: number; total: number; total_pages: number };
+    } = {
+      layanan,
+      obat
+    };
+
+    if (riwayatObatRes !== undefined) {
+      result.riwayat_obat = riwayatObatRes.rows;
+      const totalObat = riwayatObatRes.total;
+      result.riwayat_obat_meta = {
+        page: obatPage,
+        limit: obatLimit,
+        total: totalObat,
+        total_pages: Math.max(1, Math.ceil(totalObat / obatLimit))
+      };
+    }
+
+    if (riwayatLayananRes !== undefined) {
+      result.riwayat_layanan = riwayatLayananRes.rows;
+      const totalLayanan = riwayatLayananRes.total;
+      result.riwayat_layanan_meta = {
+        page: layananPage,
+        limit: layananLimit,
+        total: totalLayanan,
+        total_pages: Math.max(1, Math.ceil(totalLayanan / layananLimit))
+      };
+    }
+
+    return result;
   }
 
   async setHarga(

@@ -20,6 +20,8 @@ interface LayananRow {
   harga?: number;
 }
 
+const SATUAN_OPTIONS = ['Kali', 'Hari', 'Sesi', 'Kunjungan', 'Paket', 'Bulan'];
+
 const emptyForm = {
   nama: '',
   kategori: 'KEBIDANAN',
@@ -39,6 +41,15 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
   const [editing, setEditing] = useState<LayananRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [submitting, setSubmitting] = useState<boolean>(false);
+
+  const [priceEditing, setPriceEditing] = useState<LayananRow | null>(null);
+  const [priceForm, setPriceForm] = useState({
+    harga: '',
+    alasan: '',
+    berlaku_dari: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  });
+  const [priceSaving, setPriceSaving] = useState<boolean>(false);
+  const [priceError, setPriceError] = useState<string>('');
 
   const loadData = async () => {
     setLoading(true);
@@ -86,6 +97,56 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
       aktif: row.aktif !== false
     });
     setModalOpen(true);
+  };
+
+  const openPriceEdit = (row: LayananRow) => {
+    const currentTarif = hargaMap[row.layanan_id] ?? Number(row.harga || 0);
+    setPriceEditing(row);
+    setPriceForm({
+      harga: currentTarif ? String(currentTarif) : '',
+      alasan: '',
+      berlaku_dari: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+    });
+    setPriceError('');
+  };
+
+  const handlePriceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!priceEditing) return;
+    setPriceError('');
+
+    const parsedHarga = Number(priceForm.harga);
+    const trimmedAlasan = priceForm.alasan.trim();
+
+    if (isNaN(parsedHarga) || parsedHarga <= 0) {
+      setPriceError('Harga baru harus lebih besar dari 0.');
+      return;
+    }
+    if (trimmedAlasan.length < 3) {
+      setPriceError('Alasan perubahan harga minimal 3 karakter.');
+      return;
+    }
+    if (!priceForm.berlaku_dari) {
+      setPriceError('Tanggal berlaku dari wajib diisi.');
+      return;
+    }
+
+    setPriceSaving(true);
+    try {
+      await apiClient.put(`/harga/LAYANAN/${priceEditing.layanan_id}`, {
+        harga: parsedHarga,
+        alasan: trimmedAlasan,
+        berlaku_dari: priceForm.berlaku_dari
+      });
+      notify(`Tarif layanan "${priceEditing.nama}" berhasil diperbarui.`, 'success');
+      setPriceEditing(null);
+      await loadData();
+      onLayananChanged?.();
+    } catch (err) {
+      setPriceError(pesanErrorApi(err, 'Gagal memperbarui harga layanan.'));
+    } finally {
+      setPriceSaving(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -219,6 +280,14 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
                             type="button"
                             className="btn btn-secondary"
                             style={{ padding: '0.28rem 0.65rem', fontSize: '0.75rem' }}
+                            onClick={() => openPriceEdit(row)}
+                          >
+                            Ubah Harga
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            style={{ padding: '0.28rem 0.65rem', fontSize: '0.75rem' }}
                             onClick={() => openEdit(row)}
                           >
                             Ubah
@@ -287,13 +356,20 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
                 </div>
                 <div>
                   <label className="dash-label">Satuan</label>
-                  <input
-                    type="text"
-                    maxLength={20}
-                    className="dash-input"
+                  <select
+                    className="dash-select"
                     value={form.satuan}
                     onChange={(e) => setForm({ ...form, satuan: e.target.value })}
-                  />
+                  >
+                    {SATUAN_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                    {form.satuan && !SATUAN_OPTIONS.includes(form.satuan) && (
+                      <option value={form.satuan}>{form.satuan}</option>
+                    )}
+                  </select>
                 </div>
               </div>
               <div className="dash-grid-2">
@@ -335,6 +411,83 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting ? 'Menyimpan...' : 'Simpan Layanan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {priceEditing && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+        >
+          <div className="dash-card" style={{ maxWidth: '520px', width: '100%' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0 }}>
+                Ubah Harga Layanan
+              </h3>
+              <button type="button" onClick={() => setPriceEditing(null)} style={{ fontSize: '1.25rem', color: '#64748b' }}>
+                &times;
+              </button>
+            </div>
+            {priceError && (
+              <div style={{ marginBottom: '0.85rem', padding: '0.75rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '0.5rem', color: '#b91c1c', fontSize: '0.85rem' }}>
+                {priceError}
+              </div>
+            )}
+            <form onSubmit={handlePriceSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
+              <div>
+                <span className="dash-label">Nama Layanan</span>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.95rem' }}>{priceEditing.nama}</div>
+              </div>
+              <div>
+                <span className="dash-label">Tarif Saat Ini</span>
+                <div style={{ color: '#334155', fontWeight: 600 }}>
+                  Rp {(hargaMap[priceEditing.layanan_id] ?? Number(priceEditing.harga || 0)).toLocaleString('id-ID')}
+                </div>
+              </div>
+              <div>
+                <label className="dash-label">Harga Baru (Rp) *</label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  className="dash-input"
+                  placeholder="cth: 150000"
+                  value={priceForm.harga}
+                  onChange={(e) => setPriceForm({ ...priceForm, harga: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="dash-label">Berlaku Dari *</label>
+                <input
+                  type="date"
+                  required
+                  className="dash-input"
+                  value={priceForm.berlaku_dari}
+                  onChange={(e) => setPriceForm({ ...priceForm, berlaku_dari: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="dash-label">Alasan Perubahan Tarif * (Minimal 3 karakter)</label>
+                <textarea
+                  required
+                  rows={3}
+                  className="dash-textarea"
+                  placeholder="cth: Penyesuaian tarif operasional tahunan"
+                  value={priceForm.alasan}
+                  onChange={(e) => setPriceForm({ ...priceForm, alasan: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setPriceEditing(null)} disabled={priceSaving}>
+                  Batal
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={priceSaving}>
+                  {priceSaving ? 'Menyimpan...' : 'Simpan Harga Baru'}
                 </button>
               </div>
             </form>

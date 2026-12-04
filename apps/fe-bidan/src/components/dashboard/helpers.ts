@@ -16,6 +16,9 @@ export const GUID_CLIENT_REGEX = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-
 
 export type NotifyFn = (text: string, type?: 'success' | 'error' | 'info') => void;
 
+export const todayIsoWib = (): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+
 export interface RmeFormValues {
   tekanan_darah_sistolik: string;
   tekanan_darah_diastolik: string;
@@ -132,7 +135,7 @@ export const mapRmeRow = (
 // ponytail: menipisInclusive keeps the two pre-existing stock thresholds
 // (< on the inventory page, <= on the RME prescription panel) instead of
 // silently unifying them. Unify only after confirming the intended rule.
-export const mapInventarisRow = (o: any, menipisInclusive: boolean) => {
+export const mapInventarisRow = (o: any) => {
   const stokVal = Number(o.stok_saat_ini !== undefined ? o.stok_saat_ini : o.stok_total || 0);
   const minVal = Number(o.stok_minimum || 10);
   const namaDagang = String(o.nama_dagang || '').trim();
@@ -141,7 +144,7 @@ export const mapInventarisRow = (o: any, menipisInclusive: boolean) => {
     namaDagang && namaDagang.toLowerCase() !== namaGenerik.toLowerCase()
       ? `${namaDagang} (${namaGenerik})`
       : namaGenerik;
-  const menipis = menipisInclusive ? stokVal <= minVal : stokVal < minVal;
+  const status = stokVal <= 0 ? 'HABIS' : stokVal < minVal ? 'MENIPIS' : 'TERSEDIA';
   return {
     obat_id: String(o.obat_id || '').trim(),
     kode: String(o.kode || o.obat_id || '').trim(),
@@ -153,7 +156,7 @@ export const mapInventarisRow = (o: any, menipisInclusive: boolean) => {
     min: minVal,
     satuan: String(o.satuan || 'Pcs'),
     harga_jual: Number(o.harga_jual || 0),
-    status: menipis ? 'MENIPIS' : 'AMAN'
+    status
   };
 };
 
@@ -196,6 +199,7 @@ export const resolvePatientRecord = (raw: any, registeredPatients: any[], queueL
     alamat: raw.alamat || regMatch?.alamat || qMatch?.alamat || '',
     layanan_id: raw.layanan_id || qMatch?.layanan_id || '',
     reservasi_id: raw.reservasi_id || qMatch?.reservasi_id || '',
+    kunjungan_id: raw.kunjungan_id || qMatch?.kunjungan_id || '',
     no_antrean: raw.no || qMatch?.no || ''
   };
 };

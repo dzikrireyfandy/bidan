@@ -1,4 +1,5 @@
 import React from 'react';
+import { todayIsoWib } from '../helpers';
 
 interface RmeResepPanelProps {
   rmeForm: any;
@@ -137,6 +138,7 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
                       type="date"
                       className="dash-input tabular-nums"
                       style={{ padding: '0.42rem 0.6rem', fontSize: '0.78rem' }}
+                      min={todayIsoWib()}
                       value={rmeForm.tgl_kontrol_ulang}
                       onChange={(e) => setRmeForm({ ...rmeForm, tgl_kontrol_ulang: e.target.value })}
                     />

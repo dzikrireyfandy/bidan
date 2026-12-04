@@ -29,6 +29,13 @@ export const hargaSchema = z.object({
   alasan: z.string().trim().min(3, 'Alasan minimal 3 karakter').max(255)
 });
 
+export const hargaListSchema = z.object({
+  riwayat_obat_page: z.coerce.number().int().min(1).optional(),
+  riwayat_obat_limit: z.coerce.number().int().min(1).max(50).optional(),
+  riwayat_layanan_page: z.coerce.number().int().min(1).optional(),
+  riwayat_layanan_limit: z.coerce.number().int().min(1).max(50).optional()
+});
+
 export const refParams = z.object({
   ref_tipe: z
     .string()
@@ -47,4 +54,5 @@ export type TagihanListInput = z.infer<typeof tagihanListSchema>;
 export type RekapPendapatanInput = z.infer<typeof rekapPendapatanSchema>;
 export type BayarBody = z.infer<typeof bayarSchema>;
 export type HargaBody = z.infer<typeof hargaSchema>;
+export type HargaListInput = z.infer<typeof hargaListSchema>;
 export type RefParams = z.infer<typeof refParams>;

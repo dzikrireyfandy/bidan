@@ -14,6 +14,8 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
   const [sesiList, setSesiList] = useState<any[]>([]);
   const [queueStatusFilter, setQueueStatusFilter] = useState<QueueStatusFilter>('SEMUA');
   const [queueSearch, setQueueSearch] = useState<string>('');
+  const [queueDateFilter, setQueueDateFilter] = useState<string>('');
+  const [queueLayananFilter, setQueueLayananFilter] = useState<string>('SEMUA');
   const [activeQueueNum, setActiveQueueNum] = useState<string>('-');
   const [callAlert, setCallAlert] = useState<string | null>(null);
 
@@ -64,8 +66,14 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
     }
   };
 
+  const queueLayananOptions = Array.from(
+    new Set(queueList.map((q) => String(q.layanan || '').trim()).filter(Boolean))
+  ).sort();
+
   const filteredQueueList = queueList.filter((q) => {
     if (queueStatusFilter !== 'SEMUA' && q.status !== queueStatusFilter) return false;
+    if (queueDateFilter && String(q.tanggal || '').slice(0, 10) !== queueDateFilter) return false;
+    if (queueLayananFilter !== 'SEMUA' && String(q.layanan || '').trim() !== queueLayananFilter) return false;
     if (queueSearch.trim()) {
       const s = queueSearch.toLowerCase().trim();
       return (
@@ -157,6 +165,24 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <input
+                type="date"
+                className="dash-input"
+                value={queueDateFilter}
+                onChange={(e) => setQueueDateFilter(e.target.value)}
+                style={{ width: '150px', padding: '0.38rem 0.65rem', fontSize: '0.78rem' }}
+              />
+              <select
+                className="dash-input"
+                value={queueLayananFilter}
+                onChange={(e) => setQueueLayananFilter(e.target.value)}
+                style={{ width: '170px', padding: '0.38rem 0.65rem', fontSize: '0.78rem' }}
+              >
+                <option value="SEMUA">Semua Layanan</option>
+                {queueLayananOptions.map((layanan) => (
+                  <option key={layanan} value={layanan}>{layanan}</option>
+                ))}
+              </select>
               <input
                 type="text"
                 className="dash-input"

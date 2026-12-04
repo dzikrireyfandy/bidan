@@ -54,7 +54,6 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
     no_hp: '',
     email: '',
     jenis_kelamin: 'P' as 'P' | 'L',
-    tanggal: new Date().toISOString().split('T')[0] || '',
     sesi_id: '',
     layanan_id: selectedLayanan ? selectedLayanan.layanan_id : '',
     keluhan: ''
@@ -145,10 +144,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             const sisa = typeof s.sisa_kuota === 'number' ? s.sisa_kuota : kuotaMaks;
             const jMulai = formatJam(s.jam_mulai || (idx === 0 ? '08:00' : '16:00'));
             const jSelesai = formatJam(s.jam_selesai || (idx === 0 ? '12:00' : '20:00'));
-            const tglLabel = s.tanggal ? `${String(s.tanggal).split('T')[0]} ` : '';
+            const tglVal = s.tanggal ? String(s.tanggal).split('T')[0] : '';
+            const tglLabel = tglVal ? `${tglVal} ` : '';
             return {
               sesi_id: s.jadwal_id || s.sesi_id || `SESI-${idx}`,
               nama: `Sesi ${tglLabel}(${jMulai} - ${jSelesai} WIB)`,
+              tanggal: tglVal,
               jam_mulai: jMulai,
               jam_selesai: jSelesai,
               kuota_maks: kuotaMaks,
@@ -243,7 +244,6 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         no_hp: formData.no_hp.trim(),
         email: formData.email.trim() ? normalizeEmail(formData.email) : '',
         jenis_kelamin: formData.jenis_kelamin,
-        tanggal: formData.tanggal,
         keluhan: formData.keluhan.trim()
       });
 
@@ -261,7 +261,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
         estimasiJam: sesiTimeClean,
         layananNama: targetLayanan?.nama || 'Pemeriksaan Medis',
         sesiNama: targetSesi?.nama || 'Sesi Terjadwal',
-        tanggal: formData.tanggal,
+        tanggal: targetSesi?.tanggal || '',
         nama: formData.nama.trim(),
         nik: formData.nik.trim()
       };
@@ -351,37 +351,22 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 </select>
               </div>
 
-              <div className="dash-grid-2" style={{ marginBottom: '1.25rem' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-slate-700)', marginBottom: '0.5rem' }}>
-                    Tanggal Rencana Kunjungan
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.tanggal}
-                    min={new Date().toISOString().split('T')[0]}
-                    onChange={(e) => setFormData({ ...formData, tanggal: e.target.value })}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
-                  />
-                </div>
-
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-slate-700)', marginBottom: '0.5rem' }}>
-                    Pilihan Sesi Praktik *
-                  </label>
-                  <select
-                    value={formData.sesi_id}
-                    onChange={(e) => setFormData({ ...formData, sesi_id: e.target.value })}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
-                  >
-                    <option value="">-- Tolong Pilih Sesi Jadwal --</option>
-                    {sesiList.map((s) => (
-                      <option key={s.sesi_id} value={s.sesi_id} disabled={s.sisa_kuota <= 0}>
-                        {s.nama} ({s.jam_mulai} - {s.jam_selesai} WIB) - Sisa {s.sisa_kuota} Kuota {s.sisa_kuota <= 0 ? '(Penuh)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div style={{ marginBottom: '1.25rem' }}>
+                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--color-slate-700)', marginBottom: '0.5rem' }}>
+                  Pilihan Sesi Praktik *
+                </label>
+                <select
+                  value={formData.sesi_id}
+                  onChange={(e) => setFormData({ ...formData, sesi_id: e.target.value })}
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
+                >
+                  <option value="">-- Tolong Pilih Sesi Jadwal --</option>
+                  {sesiList.map((s) => (
+                    <option key={s.sesi_id} value={s.sesi_id} disabled={s.sisa_kuota <= 0}>
+                      {s.nama} ({s.jam_mulai} - {s.jam_selesai} WIB) - Sisa {s.sisa_kuota} Kuota {s.sisa_kuota <= 0 ? '(Penuh)' : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -604,9 +589,16 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 <div style={{ fontSize: '0.8125rem', color: 'var(--color-slate-600)', marginTop: '0.25rem', fontWeight: 600 }}>
                   {successTicket.sesiNama} ({successTicket.estimasiJam})
                 </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', marginTop: '0.15rem' }}>
-                  Tanggal Kunjungan: {successTicket.tanggal}
-                </div>
+                {successTicket.tanggal && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', marginTop: '0.15rem' }}>
+                    Tanggal Kunjungan: {(() => {
+                      const d = new Date(successTicket.tanggal);
+                      return isNaN(d.getTime())
+                        ? successTicket.tanggal
+                        : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                    })()}
+                  </div>
+                )}
               </div>
 
               <p style={{ fontSize: '0.8125rem', color: 'var(--color-slate-500)', marginBottom: '1.5rem' }}>

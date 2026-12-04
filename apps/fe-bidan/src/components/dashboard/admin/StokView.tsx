@@ -25,7 +25,7 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
       .post('/inventaris/list', {})
       .then((res) => {
         if (res.data?.data && Array.isArray(res.data.data)) {
-          setStokAlkes(res.data.data.map((o: any) => mapInventarisRow(o, false)));
+          setStokAlkes(res.data.data.map((o: any) => mapInventarisRow(o)));
         }
       })
       .catch(() => {});
@@ -103,7 +103,14 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
                     <td className="tabular-nums" style={{ fontWeight: 700, color: '#0f172a' }}>
                       {Number(s.harga_jual) > 0 ? `Rp ${Number(s.harga_jual).toLocaleString('id-ID')}` : 'Rp 0'}
                     </td>
-                    <td style={{ fontWeight: 800, color: s.status === 'AMAN' ? '#16a34a' : '#dc2626' }}>{s.stok}</td>
+                    <td
+                      style={{
+                        fontWeight: 800,
+                        color: s.status === 'HABIS' ? '#dc2626' : s.status === 'MENIPIS' ? '#b45309' : '#16a34a'
+                      }}
+                    >
+                      {s.stok}
+                    </td>
                     <td style={{ color: '#64748b' }}>{s.min}</td>
                     <td style={{ color: '#475569' }}>{s.satuan}</td>
                     <td>
@@ -113,8 +120,9 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
                           fontWeight: 700,
                           padding: '0.2rem 0.55rem',
                           borderRadius: '9999px',
-                          background: s.status === 'AMAN' ? '#dcfce7' : '#fee2e2',
-                          color: s.status === 'AMAN' ? '#166534' : '#991b1b'
+                          background:
+                            s.status === 'HABIS' ? '#fee2e2' : s.status === 'MENIPIS' ? '#fef3c7' : '#dcfce7',
+                          color: s.status === 'HABIS' ? '#991b1b' : s.status === 'MENIPIS' ? '#92400e' : '#166534'
                         }}
                       >
                         {s.status}

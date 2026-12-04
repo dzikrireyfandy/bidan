@@ -55,7 +55,7 @@ export const RmeSoapForm: React.FC<RmeSoapFormProps> = ({
                       <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
                         {activePatientView ? activePatientView.nama : 'Belum Ada Pasien Dipilih'}
                       </span>
-                      {activePatientView && (
+                      {/* {activePatientView && (
                         <span
                           style={{
                             fontSize: '0.68rem',
@@ -69,7 +69,7 @@ export const RmeSoapForm: React.FC<RmeSoapFormProps> = ({
                         >
                           {isIdentityComplete ? 'Identitas Terverifikasi' : 'Periksa Kelengkapan Data'}
                         </span>
-                      )}
+                      )} */}
                     </div>
 
                     {activePatientView ? (

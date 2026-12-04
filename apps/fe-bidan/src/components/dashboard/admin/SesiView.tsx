@@ -174,12 +174,9 @@ export const SesiView: React.FC<SesiViewProps> = ({ notify }) => {
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <div className="dash-card">
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginBottom: '1.25rem' }}>
             Tambah Jadwal Sesi Praktik
           </h3>
-          <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '1rem' }}>
-            Atur tanggal, jam operasional, dan kuota kunjungan pasien
-          </p>
 
           <form onSubmit={handleCreateSesi} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.85rem', alignItems: 'flex-end' }}>
             <div style={{ position: 'relative' }}>

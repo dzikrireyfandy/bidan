@@ -52,9 +52,6 @@ export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onO
           <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a' }}>
             Halo, {localStorage.getItem('bidan_user_nama') || localStorage.getItem('bidan_pasien_nama') || 'Pasien'}
           </h2>
-          <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
-            Pantau nomor antrean aktif dan jadwal kunjungan pemeriksaan Anda.
-          </p>
         </div>
         <button
           type="button"
@@ -62,7 +59,7 @@ export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onO
           className="btn btn-primary"
           style={{ padding: '0.65rem 1.25rem', fontSize: '0.875rem' }}
         >
-          + Buat Reservasi Baru
+          Buat Reservasi Baru
         </button>
       </div>
 

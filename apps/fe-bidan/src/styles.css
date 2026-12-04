@@ -1543,10 +1543,10 @@ button {
 
 .dash-table th {
   padding: 0.65rem 0.9rem;
-  background: #f9fafb;
+  background: var(--color-primary-tint);
   border-bottom: 1px solid #e5e7eb;
-  color: #6b7280;
-  font-weight: 600;
+  color: #111827;
+  font-weight: 900;
   font-size: 0.75rem;
   white-space: nowrap;
 }

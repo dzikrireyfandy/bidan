@@ -322,9 +322,6 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0 }}>
                 {editing ? 'Edit Konten Publik' : 'Tambah Konten Publik Baru'}
               </h3>
-              <button type="button" onClick={() => setModalOpen(false)} style={{ fontSize: '1.25rem', color: '#64748b' }}>
-                &times;
-              </button>
             </div>
             <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
               <div className="dash-grid-2">

@@ -65,7 +65,7 @@ export const RmeQueuePanel: React.FC<RmeQueuePanelProps> = ({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
         <div>
           <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>Daftar Pasien Periksa</div>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Pilih pasien untuk mengisi RME SOAP</div>
+          {/* <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Pilih pasien untuk mengisi RME SOAP</div> */}
         </div>
       </div>
 

@@ -478,12 +478,12 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
             <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 800, color: '#9a3412' }}>
               Alergi &amp; Kondisi Khusus Pasien
             </h4>
-            <span style={{ fontSize: '0.73rem', color: '#9a3412' }}>
+            {/* <span style={{ fontSize: '0.73rem', color: '#9a3412' }}>
               Disimpan atomik bersama pemeriksaan &amp; divalidasi langsung terhadap resep
-            </span>
+            </span> */}
           </div>
 
-          {alergiLoading ? (
+          {/* {alergiLoading ? (
             <p style={{ fontSize: '0.78rem', color: '#78350f', margin: '0 0 0.6rem' }}>Memuat riwayat alergi pasien...</p>
           ) : existingAlergi.length === 0 && alergiBaruList.length === 0 ? (
             <p style={{ fontSize: '0.78rem', color: '#78350f', margin: '0 0 0.6rem' }}>
@@ -542,7 +542,7 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
                 </div>
               ))}
             </div>
-          )}
+          )} */}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem', alignItems: 'end' }}>
             <div>
@@ -617,7 +617,7 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
                   setAlergiDraft({ kategori: 'ALERGI_OBAT', nama: '', obat_id: '', keterangan: '' });
                 }}
               >
-                + Tambah Alergi
+                Tambah Alergi
               </button>
             </div>
           </div>

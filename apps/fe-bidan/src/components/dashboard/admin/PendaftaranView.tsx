@@ -153,9 +153,6 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
         <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>
           Formulir Pendaftaran Pasien Loket (Walk-In)
         </h3>
-        <p style={{ fontSize: '0.825rem', color: '#64748b', margin: 0 }}>
-          Cari pasien yang sudah terdaftar agar tidak perlu mengisi ulang data pribadi, atau daftarkan pasien baru.
-        </p>
       </div>
 
       {/* Pencarian Pasien Terdaftar */}

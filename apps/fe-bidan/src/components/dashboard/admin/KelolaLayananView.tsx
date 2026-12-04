@@ -214,9 +214,6 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
           <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
             Kelola Master Layanan Medis
           </h3>
-          <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-            Tambah, ubah, atau hapus/nonaktifkan layanan. Layanan yang sudah pernah dipakai transaksi akan dinonaktifkan agar riwayat tetap terjaga.
-          </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <input
@@ -228,7 +225,7 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
             onChange={(e) => setSearchTerm(e.target.value)}
           />
           <button type="button" className="btn btn-primary" onClick={openCreate}>
-            + Tambah Layanan
+            Tambah Layanan
           </button>
         </div>
       </div>
@@ -429,9 +426,6 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0 }}>
                 Ubah Harga Layanan
               </h3>
-              <button type="button" onClick={() => setPriceEditing(null)} style={{ fontSize: '1.25rem', color: '#64748b' }}>
-                &times;
-              </button>
             </div>
             {priceError && (
               <div style={{ marginBottom: '0.85rem', padding: '0.75rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '0.5rem', color: '#b91c1c', fontSize: '0.85rem' }}>

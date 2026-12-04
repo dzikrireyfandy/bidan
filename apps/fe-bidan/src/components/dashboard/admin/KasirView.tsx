@@ -355,14 +355,6 @@ export const KasirView: React.FC<KasirViewProps> = ({
                         Terbit: {kasirDrawerTagihan.tgl_terbit ? new Date(kasirDrawerTagihan.tgl_terbit).toLocaleDateString('id-ID') : '-'}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={closeKasirDrawer}
-                      style={{ width: '30px', height: '30px', borderRadius: '6px', background: '#f3f4f6', color: '#4b5563', fontSize: '1.1rem', lineHeight: 1 }}
-                      aria-label="Tutup panel pembayaran"
-                    >
-                      &times;
-                    </button>
                   </div>
 
                   <div style={{ marginBottom: '1.15rem' }}>
@@ -379,7 +371,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
                             return (
                               <div key={rItem.rincian_id || rIdx} className="tabular-nums" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                                 <span>
-                                  {itemName} ({rItem.qty || 1}x @ Rp {Number(rItem.harga_satuan || 0).toLocaleString('id-ID')})
+                                  {itemName} ({rItem.qty || 1} x Rp {Number(rItem.harga_satuan || 0).toLocaleString('id-ID')})
                                 </span>
                                 <span style={{ fontWeight: 600 }}>Rp {Number(rItem.subtotal || 0).toLocaleString('id-ID')}</span>
                               </div>
@@ -515,7 +507,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
                     className="btn btn-primary"
                     style={{ flex: 1, padding: '0.65rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}
                   >
-                    {kasirSubmitting ? 'Memproses...' : 'Konfirmasi Lunas'}
+                    {kasirSubmitting ? 'Memproses...' : 'Konfirmasi Pembayaran'}
                   </button>
                 </div>
               </form>

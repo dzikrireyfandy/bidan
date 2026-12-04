@@ -26,12 +26,9 @@ export const MutasiStokModal: React.FC<MutasiStokModalProps> = ({ open, items, o
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
       <div className="dash-card" style={{ maxWidth: '500px', width: '100%' }}>
-        <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>
+        <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem' }}>
           Catat Mutasi Stok
         </h3>
-        <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '1.15rem' }}>
-          Catat penambahan stok masuk atau pengurangan pemakaian item medis.
-        </p>
 
         <form
           onSubmit={async (e) => {

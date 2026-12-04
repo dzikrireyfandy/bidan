@@ -53,7 +53,8 @@ export class PublicRepository {
   }
 
   async listJadwal(limit: number, unitId: string | null): Promise<Record<string, unknown>[]> {
-    const queryStr = `SELECT TOP (@limit) j.jadwal_id, j.staf_id, j.unit_id, j.ruangan_id, j.tanggal,
+    const queryStr = `DECLARE @now DATETIME = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATETIME);
+         SELECT TOP (@limit) j.jadwal_id, j.staf_id, j.unit_id, j.ruangan_id, j.tanggal,
               CONVERT(VARCHAR(5), j.jam_mulai, 108) AS jam_mulai,
               CONVERT(VARCHAR(5), j.jam_selesai, 108) AS jam_selesai,
               j.kuota_maks, j.durasi_per_pasien,
@@ -74,7 +75,9 @@ export class PublicRepository {
                    ), 0)
               END AS sisa_kuota
          FROM [Jadwal_Praktik] j
-        WHERE j.aktif = 1 AND j.tanggal >= CAST(SYSDATETIME() AS DATE)
+        WHERE j.aktif = 1 AND j.tanggal >= CAST(@now AS DATE)
+          AND (j.tanggal > CAST(@now AS DATE)
+               OR j.jam_selesai > CAST(@now AS TIME))
           AND (@unit_id IS NULL OR j.unit_id = @unit_id)
         ORDER BY j.tanggal ASC, j.jam_mulai ASC`;
 
@@ -133,8 +136,11 @@ export class PublicRepository {
 
   async findJadwalSlot(jadwalId: string): Promise<JadwalSlot | undefined> {
     const result = await db.query<JadwalSlot>(
-      `SELECT jam_mulai, durasi_per_pasien, kuota_maks FROM [Jadwal_Praktik]
-        WHERE jadwal_id = @id AND aktif = 1 AND tanggal >= CAST(SYSDATETIME() AS DATE)`,
+      `DECLARE @now DATETIME = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATETIME);
+       SELECT jam_mulai, durasi_per_pasien, kuota_maks FROM [Jadwal_Praktik]
+        WHERE jadwal_id = @id AND aktif = 1 AND tanggal >= CAST(@now AS DATE)
+          AND (tanggal > CAST(@now AS DATE)
+               OR jam_selesai > CAST(@now AS TIME))`,
       { id: jadwalId }
     );
     return result.recordset[0];

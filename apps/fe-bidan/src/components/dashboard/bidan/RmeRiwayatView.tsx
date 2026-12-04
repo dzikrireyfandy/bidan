@@ -319,28 +319,11 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
             <div style={{ padding: '1.15rem 1.4rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
               <div>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                  Rincian Rekam Medis Elektronik (RME)
+                  Rincian Rekam Medis Elektronik
                 </h3>
                 <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
                   No. Dokumen: <strong>{detailData?.no_dokumen || selectedRow.id}</strong>
                 </p>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                {detailData && (
-                  <span
-                    className={`dash-badge ${detailData.status_kelengkapan === 'LENGKAP' ? 'dash-badge-success' : 'dash-badge-warning'}`}
-                  >
-                    {detailData.status_kelengkapan === 'LENGKAP' ? 'RME Lengkap' : 'RME Belum Lengkap'}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={handleCloseDetail}
-                  className="btn btn-secondary"
-                  style={{ padding: '0.35rem 0.7rem', fontSize: '0.78rem' }}
-                >
-                  Tutup
-                </button>
               </div>
             </div>
 

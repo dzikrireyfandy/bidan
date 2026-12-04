@@ -527,9 +527,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
               <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-slate-900)', margin: '0 0 0.25rem 0' }}>
                 Registrasi Akun Pasien Baru
               </h3>
-              <p style={{ fontSize: '0.8125rem', color: 'var(--color-slate-500)', margin: 0 }}>
+              {/* <p style={{ fontSize: '0.8125rem', color: 'var(--color-slate-500)', margin: 0 }}>
                 Setelah mendaftar, Anda dapat masuk ke portal menggunakan <strong>NIK (16 digit)</strong> dan kata sandi.
-              </p>
+              </p> */}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -545,7 +545,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>NIK (16 Digit — untuk Login) *</label>
+                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>NIK (16 Digit) *</label>
                 <input
                   type="text"
                   required
@@ -560,7 +560,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Email Aktif (Notifikasi &amp; OTP) *</label>
+                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Email *</label>
                 <input
                   type="email"
                   required

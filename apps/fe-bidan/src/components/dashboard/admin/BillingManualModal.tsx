@@ -161,11 +161,7 @@ export const BillingManualModal: React.FC<BillingManualModalProps> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
           <div>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Koreksi / Tambah Tagihan Manual</h3>
-            <p style={{ fontSize: '0.78rem', color: '#64748b' }}>
-              Gunakan bila ada penyesuaian item layanan atau obat tambahan di luar tagihan otomatis.
-            </p>
           </div>
-          <button type="button" onClick={() => onClose()} style={{ fontSize: '1.25rem', color: '#64748b' }}>&times;</button>
         </div>
 
         <form onSubmit={handleSaveBilling}>
@@ -210,7 +206,7 @@ export const BillingManualModal: React.FC<BillingManualModalProps> = ({
                 ))}
               </select>
               <button type="button" onClick={handleAddLayananItem} disabled={!selectedLayananId} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.5rem 0.9rem' }}>
-                + Tambah
+                Tambah
               </button>
             </div>
           </div>
@@ -240,7 +236,7 @@ export const BillingManualModal: React.FC<BillingManualModalProps> = ({
                 onChange={(e) => setSelectedObatQty(Math.max(1, parseInt(e.target.value, 10) || 1))}
               />
               <button type="button" onClick={handleAddObatItem} disabled={!selectedObatId} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.5rem 0.9rem' }}>
-                + Tambah
+                Tambah
               </button>
             </div>
           </div>

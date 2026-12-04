@@ -36,18 +36,7 @@ export const TambahPasienModal: React.FC<TambahPasienModalProps> = ({ open, onCl
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
           <div>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Tambah Pasien Baru</h3>
-            <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
-              Simpan identitas rekam medis pasien baru ke dalam database klinik.
-            </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{ fontSize: '1.25rem', color: '#64748b', lineHeight: 1 }}
-            aria-label="Tutup modal"
-          >
-            &times;
-          </button>
         </div>
 
         <form
@@ -215,7 +204,7 @@ export const TambahPasienModal: React.FC<TambahPasienModalProps> = ({ open, onCl
               Batal
             </button>
             <button type="submit" disabled={newPasienSubmitting} className="btn btn-primary">
-              {newPasienSubmitting ? 'Menyimpan...' : 'Simpan Pasien'}
+              {newPasienSubmitting ? 'Menyimpan...' : 'Simpan Data Pasien'}
             </button>
           </div>
         </form>

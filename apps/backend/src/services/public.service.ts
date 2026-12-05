@@ -33,6 +33,19 @@ export class PublicService {
     return this.repository.listJadwal(paginate(limit, 100, 200), unitId ?? null);
   }
 
+  async listAntreanPublik(tanggal?: string, layananId?: string): Promise<Record<string, unknown>[]> {
+    const list = await this.repository.listAntreanPublik(tanggal ?? null, layananId ?? null);
+    return list.map((item) => ({
+      antrean_id: item.reservasi_id ?? item.antrean_id,
+      nomor_antrean: item.nomor_antrean,
+      nama_samaran: `Pasien ${String(item.nomor_antrean).padStart(3, '0')}`,
+      status: item.status,
+      waktu_estimasi: item.estimasi_jam,
+      nama_layanan: item.nama_layanan,
+      tanggal: item.tanggal
+    }));
+  }
+
   async cekPasien(nik?: string, noRm?: string): Promise<Record<string, unknown>> {
     const pasien = await this.repository.findPasien(nik ?? null, noRm ?? null);
     return pasien ? { terdaftar: true, ...pasien } : { terdaftar: false };

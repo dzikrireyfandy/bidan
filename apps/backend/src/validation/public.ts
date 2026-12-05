@@ -13,6 +13,11 @@ export const layananListSchema = z.object({
 
 export const jadwalListSchema = layananListSchema;
 
+export const antreanListSchema = z.object({
+  tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD').optional(),
+  layanan_id: uuidSchema.optional()
+});
+
 export const cekPasienSchema = z
   .object({
     nik: nikSchema.optional(),
@@ -50,5 +55,6 @@ export const reservasiSchema = z.object({
 
 export type KontenListInput = z.infer<typeof kontenListSchema>;
 export type LayananListInput = z.infer<typeof layananListSchema>;
+export type AntreanListInput = z.infer<typeof antreanListSchema>;
 export type CekPasienInput = z.infer<typeof cekPasienSchema>;
 export type ReservasiInput = z.infer<typeof reservasiSchema>;

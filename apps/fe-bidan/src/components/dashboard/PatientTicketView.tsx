@@ -6,44 +6,58 @@ interface PatientTicketViewProps {
   onOpenReservation: () => void;
 }
 
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
 export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onOpenReservation }) => {
   const loggedInNama = (localStorage.getItem('bidan_user_nama') || localStorage.getItem('bidan_pasien_nama') || '').toLowerCase().trim();
   const loggedInUser = (localStorage.getItem('bidan_user_identifier') || '').toLowerCase().trim();
   const loggedInPasienId = (localStorage.getItem('bidan_user_pasien_id') || '').trim();
   const loggedInNik = (localStorage.getItem('bidan_user_nik') || '').trim();
 
-  let patientTicket = queue.find((q) => {
+  const matchesPatient = (q: any): boolean => {
     const qNama = (q.nama || '').toLowerCase().trim();
     const qPasienId = (q.pasien_id || '').trim();
     const qNik = (q.nik || '').trim();
+    const qNoRm = (q.no_rm || '').trim();
     return (
       (loggedInPasienId && qPasienId && qPasienId === loggedInPasienId) ||
       (loggedInNik && qNik && qNik === loggedInNik) ||
       (loggedInNama && (qNama.includes(loggedInNama) || loggedInNama.includes(qNama))) ||
-      (loggedInUser && (qNama.includes(loggedInUser) || loggedInUser.includes(qNama)))
+      (loggedInUser && (qNama.includes(loggedInUser) || loggedInUser.includes(qNama))) ||
+      (qNoRm && loggedInNik && qNoRm === loggedInNik)
     );
-  });
+  };
 
-  if (!patientTicket) {
-    try {
-      const lastTicketRaw = localStorage.getItem('bidan_last_ticket');
-      if (lastTicketRaw) {
-        const parsed = JSON.parse(lastTicketRaw);
-        if (parsed && (parsed.nomorAntrean || parsed.no)) {
-          patientTicket = {
-            no: parsed.nomorAntrean || parsed.no,
-            nama: parsed.nama || loggedInNama,
-            layanan: parsed.layananNama || 'Pemeriksaan Kebidanan',
-            jam: parsed.estimasiJam || parsed.jam || '08:00 - 12:00 WIB',
-            tanggal: parsed.tanggal || '',
-            status: 'MENUNGGU'
-          };
-        }
-      }
-    } catch {
-      // ignore
+  // Ambil antrean milik pasien login, urutkan menurut tanggal terbaru lalu nomor antrean
+  const patientQueues = queue
+    .filter((q) => matchesPatient(q))
+    .filter((q) => {
+      const tgl = String(q.tanggal || '').slice(0, 10);
+      return tgl >= todayIso(); // sembunyikan antrean tanggal lampau
+    })
+    .sort((a, b) => {
+      const ta = String(a.tanggal || '').slice(0, 10);
+      const tb = String(b.tanggal || '').slice(0, 10);
+      if (tb !== ta) return tb < ta ? -1 : tb > ta ? 1 : 0;
+      const na = Number(String(a.no || '').replace(/[^0-9]/g, '')) || 0;
+      const nb = Number(String(b.no || '').replace(/[^0-9]/g, '')) || 0;
+      return nb - na; // nomor antrean terbaru dulu
+    });
+
+  // Satu tiket per sesi (per tanggal): ambil yang terbaru
+  const seenDates = new Set<string>();
+  const onePerSession: any[] = [];
+  for (const q of patientQueues) {
+    const tgl = String(q.tanggal || '').slice(0, 10);
+    if (!seenDates.has(tgl)) {
+      seenDates.add(tgl);
+      onePerSession.push(q);
     }
   }
+
+  const activeTickets = onePerSession.filter((q) => q.status !== 'SELESAI' && q.status !== 'BATAL');
+  const historyTickets = onePerSession.filter((q) => q.status === 'SELESAI' || q.status === 'BATAL');
+  const activeTicket = activeTickets[0]; // tampilkan satu antrean aktif utama
 
   return (
     <div>
@@ -63,34 +77,34 @@ export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onO
         </button>
       </div>
 
-      {patientTicket ? (
+      {activeTicket ? (
         <div style={{ background: 'linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)', color: '#ffffff', borderRadius: '16px', padding: '1.75rem', marginBottom: '1.25rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid rgba(255,255,255,0.15)', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.9 }}>
                 Tiket Antrean Pemeriksaan
               </div>
-              {patientTicket.tanggal && (
+              {activeTicket.tanggal && (
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#fef3c7', marginTop: '0.15rem' }}>
-                  {new Date(patientTicket.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  {new Date(activeTicket.tanggal).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                 </div>
               )}
             </div>
             <span style={{ fontSize: '0.72rem', background: '#fef3c7', color: '#92400e', padding: '0.2rem 0.6rem', borderRadius: '9999px', fontWeight: 800 }}>
-              {patientTicket.status || 'MENUNGGU'}
+              {activeTicket.status || 'MENUNGGU'}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <div style={{ fontSize: '0.8rem', opacity: 0.85 }}>Nomor Antrean</div>
-              <div style={{ fontSize: '2.75rem', fontWeight: 900, lineHeight: 1.05 }}>{patientTicket.no}</div>
+              <div style={{ fontSize: '2.75rem', fontWeight: 900, lineHeight: 1.05 }}>{activeTicket.no}</div>
               <div style={{ fontSize: '0.85rem', marginTop: '0.35rem', opacity: 0.92 }}>
-                Layanan: {patientTicket.layanan}
+                Layanan: {activeTicket.layanan}
               </div>
             </div>
             <div>
               <div style={{ fontSize: '0.8rem', opacity: 0.85 }}>Estimasi Sesi</div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{patientTicket.jam}</div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{activeTicket.jam}</div>
               <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>{KLINIK_INFO.bidan}</div>
             </div>
           </div>
@@ -111,6 +125,53 @@ export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onO
           >
             Buat Reservasi Sekarang
           </button>
+        </div>
+      )}
+
+      {/* Riwayat antrean yang sudah selesai/dibatalkan (dipertahankan) */}
+      {historyTickets.length > 0 && (
+        <div className="dash-card" style={{ marginBottom: '1.25rem' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.85rem' }}>
+            Riwayat Antrean
+          </h3>
+          <div className="dash-table-wrap">
+            <table className="dash-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>No. Antrean</th>
+                  <th>Layanan</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyTickets.map((q) => (
+                  <tr key={q.reservasi_id || q.no}>
+                    <td style={{ whiteSpace: 'nowrap', color: '#6b7280' }}>
+                      {q.tanggal ? new Date(q.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-'}
+                    </td>
+                    <td style={{ fontWeight: 600, color: '#111827' }}>{q.no}</td>
+                    <td style={{ color: '#4b5563' }}>{q.layanan}</td>
+                    <td>
+                      <span
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 600,
+                          padding: '0.18rem 0.5rem',
+                          borderRadius: '5px',
+                          border: `1px solid ${q.status === 'SELESAI' ? '#a7f3d0' : '#fde68a'}`,
+                          background: q.status === 'SELESAI' ? '#ecfdf5' : '#fffbeb',
+                          color: q.status === 'SELESAI' ? '#065f46' : '#92400e'
+                        }}
+                      >
+                        {q.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

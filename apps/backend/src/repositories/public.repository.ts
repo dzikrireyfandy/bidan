@@ -52,6 +52,26 @@ export class PublicRepository {
     return result.recordset;
   }
 
+  async listAntreanPublik(tanggal: string | null, layananId: string | null): Promise<Record<string, unknown>[]> {
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT r.reservasi_id,
+              r.nomor_antrean,
+              r.status,
+              CONVERT(VARCHAR(5), r.estimasi_jam, 108) AS estimasi_jam,
+              l.nama AS nama_layanan,
+              CONVERT(VARCHAR(10), ISNULL(r.tanggal_antrean, j.tanggal), 23) AS tanggal
+         FROM [Reservasi] r
+         JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+         JOIN [Layanan_Medis] l ON l.layanan_id = r.layanan_id
+        WHERE r.status NOT IN ('BATAL')
+          AND (@tanggal IS NULL OR ISNULL(r.tanggal_antrean, j.tanggal) = CAST(@tanggal AS DATE))
+          AND (@layanan_id IS NULL OR r.layanan_id = @layanan_id)
+        ORDER BY j.tanggal ASC, r.nomor_antrean ASC`,
+      { tanggal, layanan_id: layananId }
+    );
+    return result.recordset;
+  }
+
   async listJadwal(limit: number, unitId: string | null): Promise<Record<string, unknown>[]> {
     const queryStr = `DECLARE @now DATETIME = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATETIME);
          SELECT TOP (@limit) j.jadwal_id, j.staf_id, j.unit_id, j.ruangan_id, j.tanggal,

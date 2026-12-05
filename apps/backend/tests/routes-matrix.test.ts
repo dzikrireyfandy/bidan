@@ -58,8 +58,8 @@ describe('Inventaris endpoint /api/v1', () => {
 
   test('seluruh endpoint bisnis terdaftar sinkron dengan registry', () => {
     const bisnis = routes.filter((rute) => rute.path !== '/');
-    expect(bisnis.length).toBe(137);
-    expect(registry.length).toBe(137);
+    expect(bisnis.length).toBe(138);
+    expect(registry.length).toBe(138);
   });
 
   test('tidak ada duplikat method+path', () => {
@@ -119,6 +119,7 @@ describe('Inventaris endpoint /api/v1', () => {
         'POST /public/jadwal/list',
         'POST /public/sesi/list',
         'POST /public/pasien/cek',
+        'POST /public/antrean/list',
         'POST /public/reservasi'
       ].sort()
     );

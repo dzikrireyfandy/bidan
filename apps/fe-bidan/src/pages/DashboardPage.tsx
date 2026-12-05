@@ -128,10 +128,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
   const refreshReservasi = () => {
     apiClient
-      .post('/reservasi/list', {})
+      .post('/reservasi/list', { limit: 200 })
       .then((res) => {
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          setQueueList(mapReservasiRows(res.data.data));
+        const data = res.data?.data;
+        if (Array.isArray(data)) {
+          setQueueList(mapReservasiRows(data));
         }
       })
       .catch(() => {});

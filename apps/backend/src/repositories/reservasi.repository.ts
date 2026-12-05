@@ -10,24 +10,34 @@ const JADWAL_COLUMNS = [
 ] as const;
 
 export class ReservasiRepository {
-  async list(limit: number, tanggal: string | null): Promise<Record<string, unknown>[]> {
-    const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) r.reservasi_id, r.pasien_id, p.no_rm, p.nama AS nama_pasien, RTRIM(p.nik) AS nik_pasien,
-              p.jenis_kelamin, p.tgl_lahir, p.alamat, p.no_telepon, r.jadwal_id,
-              r.layanan_id, l.nama AS nama_layanan,
-              r.nomor_antrean, CONVERT(VARCHAR(5), r.estimasi_jam, 108) AS estimasi_jam,
-              CONVERT(VARCHAR(5), j.jam_mulai, 108) AS jam_mulai,
-              CONVERT(VARCHAR(5), j.jam_selesai, 108) AS jam_selesai,
-              r.status, r.metode_daftar, j.tanggal
-         FROM [Reservasi] r
-         JOIN [Pasien] p ON p.pasien_id = r.pasien_id
-         JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
-         LEFT JOIN [Layanan_Medis] l ON l.layanan_id = r.layanan_id
-        WHERE @tanggal IS NULL OR CAST(j.tanggal AS VARCHAR(10)) = @tanggal
-        ORDER BY j.tanggal DESC, r.nomor_antrean ASC`,
-      { limit, tanggal }
-    );
-    return result.recordset;
+  async list(limit: number, tanggal: string | null, page: number): Promise<{ data: Record<string, unknown>[]; total: number }> {
+    const offset = (Math.max(1, page) - 1) * limit;
+    const [rows, countRes] = await Promise.all([
+      db.query<Record<string, unknown>>(
+        `SELECT r.reservasi_id, r.pasien_id, p.no_rm, p.nama AS nama_pasien, RTRIM(p.nik) AS nik_pasien,
+                p.jenis_kelamin, p.tgl_lahir, p.alamat, p.no_telepon, r.jadwal_id,
+                r.layanan_id, l.nama AS nama_layanan,
+                r.nomor_antrean, CONVERT(VARCHAR(5), r.estimasi_jam, 108) AS estimasi_jam,
+                CONVERT(VARCHAR(5), j.jam_mulai, 108) AS jam_mulai,
+                CONVERT(VARCHAR(5), j.jam_selesai, 108) AS jam_selesai,
+                r.status, r.metode_daftar, j.tanggal, r.tanggal_antrean
+           FROM [Reservasi] r
+           JOIN [Pasien] p ON p.pasien_id = r.pasien_id
+           JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+           LEFT JOIN [Layanan_Medis] l ON l.layanan_id = r.layanan_id
+          WHERE (@tanggal IS NULL OR CAST(j.tanggal AS VARCHAR(10)) = @tanggal)
+          ORDER BY j.tanggal DESC, r.nomor_antrean ASC
+          OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+        { limit, tanggal, offset }
+      ),
+      db.query<{ total: number }>(
+        `SELECT COUNT(*) AS total FROM [Reservasi] r
+           JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+          WHERE (@tanggal IS NULL OR CAST(j.tanggal AS VARCHAR(10)) = @tanggal)`,
+        { tanggal }
+      )
+    ]);
+    return { data: rows.recordset, total: Number(countRes.recordset[0]?.total ?? 0) };
   }
 
   async findJadwal(jadwalId: string): Promise<{ jam_mulai: string } | undefined> {

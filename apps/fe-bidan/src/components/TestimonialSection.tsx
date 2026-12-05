@@ -18,6 +18,10 @@ interface TestimonialSectionProps {
 export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoading: propLoading = false }) => {
   const [testimonies, setTestimonies] = useState<TestimonialItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [carouselStart, setCarouselStart] = useState(0);
+
+  const visibleCount = testimonies.length > 5 ? 5 : testimonies.length;
+  const visibleTestimonies = testimonies.slice(carouselStart, carouselStart + visibleCount);
 
   useEffect(() => {
     // Tarik data testimoni publik langsung dari backend database
@@ -90,32 +94,112 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
             </p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.75rem' }}>
-            {testimonies.map((t) => (
-              <div key={t.id} className="card-hover" style={{ padding: '2rem', background: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', marginBottom: '1rem', color: '#f59e0b' }}>
-                    {[...Array(t.rating)].map((_, idx) => (
-                      <svg key={idx} width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                      </svg>
-                    ))}
-                  </div>
+          <div style={{ position: 'relative', marginBottom: '1rem' }}>
+            <div
+              className="testimonial-carousel-wrap"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                overflow: 'hidden',
+                position: 'relative'
+              }}
+            >
+              <button
+                type="button"
+                disabled={carouselStart === 0}
+                onClick={() => setCarouselStart((p) => Math.max(0, p - 1))}
+                className="btn btn-secondary"
+                style={{
+                  padding: '0.5rem 0.75rem',
+                  fontSize: '0.75rem',
+                  borderRadius: '8px',
+                  zIndex: 2,
+                  background: carouselStart === 0 ? '#e5e7eb' : '#ffffff',
+                  border: carouselStart === 0 ? '1px solid #d1d5db' : '1px solid #e5e7eb',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+              </button>
 
-                  <p style={{ fontSize: '0.9375rem', color: 'var(--color-slate-700)', lineHeight: '1.65', fontStyle: 'italic', marginBottom: '1.5rem' }}>
-                    "{t.ulasan}"
-                  </p>
-                </div>
+              <div
+                className="testimonial-scroll"
+                style={{
+                  display: 'flex',
+                  gap: '1.25rem',
+                  overflowX: testimonies.length > 5 ? 'auto' : 'visible',
+                  scrollBehavior: 'smooth',
+                  padding: '0.25rem 0',
+                  marginBottom: '-0.5rem'
+                }}
+              >
+                {visibleTestimonies.map((t) => (
+                  <div
+                    key={t.id}
+                    className="card-hover"
+                    style={{
+                      padding: '1.5rem',
+                      background: '#ffffff',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      minWidth: testimonies.length > 5 ? '220px' : 'auto',
+                      flexShrink: 0
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', marginBottom: '0.75rem', color: '#f59e0b' }}>
+                        {[...Array(t.rating)].map((_, idx) => (
+                          <svg key={idx} width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                          </svg>
+                        ))}
+                      </div>
 
-                <div style={{ paddingTop: '1.25rem', borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--color-slate-900)' }}>{t.nama}</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 600 }}>{t.layanan}</div>
+                      <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', lineHeight: '1.5', fontStyle: 'italic', marginBottom: '1rem' }}>
+                        "{t.ulasan}"
+                      </p>
+                    </div>
+
+                    <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)' }}>{t.nama}</div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--color-primary)', fontWeight: 600 }}>{t.layanan}</div>
+                      </div>
+                      <span style={{ fontSize: '0.7rem', color: 'var(--color-slate-400)' }}>{t.waktu}</span>
+                    </div>
                   </div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-400)' }}>{t.waktu}</span>
-                </div>
+                ))}
               </div>
-            ))}
+
+              <button
+                type="button"
+                disabled={carouselStart >= Math.max(0, testimonies.length - visibleCount)}
+                onClick={() => setCarouselStart((p) => Math.min(Math.max(0, testimonies.length - visibleCount), p + 1))}
+                className="btn btn-secondary"
+                style={{
+                  padding: '0.5rem 0.75rem',
+                  fontSize: '0.75rem',
+                  borderRadius: '8px',
+                  zIndex: 2,
+                  background: carouselStart >= Math.max(0, testimonies.length - visibleCount) ? '#e5e7eb' : '#ffffff',
+                  border: carouselStart >= Math.max(0, testimonies.length - visibleCount) ? '1px solid #d1d5db' : '1px solid #e5e7eb',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+            {testimonies.length > 5 && (
+              <div style={{ textAlign: 'center', marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--color-slate-500)' }}>
+                Menampilkan {carouselStart + 1}–{Math.min(carouselStart + visibleCount, testimonies.length)} dari {testimonies.length} ulasan
+              </div>
+            )}
           </div>
         )}
       </div>

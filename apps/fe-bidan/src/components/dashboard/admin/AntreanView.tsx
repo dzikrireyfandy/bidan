@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { mapReservasiRows, NotifyFn } from '../helpers';
+import { Pagination } from '../../common/Pagination';
 
 type QueueStatusFilter = 'SEMUA' | 'MENUNGGU' | 'DIPANGGIL' | 'SELESAI';
 
@@ -18,13 +19,23 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
   const [queueLayananFilter, setQueueLayananFilter] = useState<string>('SEMUA');
   const [activeQueueNum, setActiveQueueNum] = useState<string>('-');
   const [callAlert, setCallAlert] = useState<string | null>(null);
+  const [antreanPage, setAntreanPage] = useState<number>(1);
+  const [antreanTotalPages, setAntreanTotalPages] = useState<number>(1);
 
   const refreshQueue = () => {
     apiClient
-      .post('/reservasi/list', { limit: 100 })
+      .post('/reservasi/list', { limit: 10, page: antreanPage })
       .then((res) => {
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          setQueueList(mapReservasiRows(res.data.data));
+        const data = res.data?.data;
+        const meta = res.data?.meta;
+        if (Array.isArray(data)) {
+          setQueueList(mapReservasiRows(data));
+        }
+        if (meta) {
+          setAntreanTotalPages(Number(meta.total_pages) || 1);
+          if (antreanPage > Number(meta.total_pages || 1)) {
+            setAntreanPage(1);
+          }
         }
       })
       .catch(() => {});
@@ -39,6 +50,10 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    setAntreanPage(1);
+  }, [queueStatusFilter, queueDateFilter, queueLayananFilter, queueSearch]);
 
   const handleCallQueue = (nomor: string, nama: string, reservasi_id?: string) => {
     setActiveQueueNum(nomor);
@@ -279,6 +294,13 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
               </tbody>
             </table>
           </div>
+          {antreanTotalPages > 1 && (
+            <Pagination
+              currentPage={antreanPage}
+              totalPages={antreanTotalPages}
+              onPageChange={setAntreanPage}
+            />
+          )}
         </div>
       </div>
     </>

@@ -12,8 +12,15 @@ import type {
 export class ReservasiService {
   constructor(private readonly repository: ReservasiRepository = new ReservasiRepository()) {}
 
-  list(body: ReservasiListInput): Promise<Record<string, unknown>[]> {
-    return this.repository.list(paginate(body.limit, 100, 200), body.tanggal ?? null);
+  list(body: ReservasiListInput): Promise<{ data: Record<string, unknown>[]; total: number; page: number; total_pages: number }> {
+    const limit = paginate(body.limit, 10, 200);
+    const page = Math.max(1, body.page ?? 1);
+    return this.repository.list(limit, body.tanggal ?? null, page).then(({ data, total }) => ({
+      data,
+      total,
+      page,
+      total_pages: Math.max(1, Math.ceil(total / limit))
+    }));
   }
 
   async reschedule(id: string, body: JadwalUlangBody): Promise<Record<string, unknown>> {

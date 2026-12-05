@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { apiClient } from '../api/client';
 import type { AntreanItem } from '../api/types';
 
@@ -7,35 +7,25 @@ interface QueueStatusSectionProps {
 }
 
 export const QueueStatusSection: React.FC<QueueStatusSectionProps> = ({ isLoading = false }) => {
-  const [searchKey, setSearchKey] = useState('');
-  const [searchResult, setSearchResult] = useState<string | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [antreanList] = useState<AntreanItem[]>([]);
+  const [antreanList, setAntreanList] = useState<AntreanItem[]>([]);
+  const [listLoading, setListLoading] = useState(false);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const query = searchKey.trim();
-    if (!query) return;
-
-    setSearching(true);
-    setSearchResult(null);
-
-    try {
-      // Cek langsung ke database backend /public/pasien/cek
-      const payload = /^\d{16}$/.test(query) ? { nik: query } : { no_rm: query };
-      const res = await apiClient.post<{ success: boolean; data: any }>('/public/pasien/cek', payload);
-      
-      if (res.data?.success && res.data.data?.terdaftar) {
-        setSearchResult(`Pasien terdaftar: ${res.data.data.nama || 'Pasien'}. Silakan konfirmasi kedatangan di loket.`);
-      } else {
-        setSearchResult(`Data "${query}" belum terdaftar.`);
+  useEffect(() => {
+    const loadAntrean = async () => {
+      setListLoading(true);
+      try {
+        const res = await apiClient.post<{ success: boolean; data: AntreanItem[] }>('/public/antrean/list', {});
+        if (res.data?.success && Array.isArray(res.data.data)) {
+          setAntreanList(res.data.data);
+        }
+      } catch {
+        setAntreanList([]);
+      } finally {
+        setListLoading(false);
       }
-    } catch {
-      setSearchResult(`Tidak ada antrean aktif untuk "${query}".`);
-    } finally {
-      setSearching(false);
-    }
-  };
+    };
+    void loadAntrean();
+  }, []);
 
   return (
     <section id="antrean" style={{ padding: '5rem 0', background: '#ffffff', borderTop: '1px solid var(--border-light)', borderBottom: '1px solid var(--border-light)' }}>
@@ -49,11 +39,11 @@ export const QueueStatusSection: React.FC<QueueStatusSectionProps> = ({ isLoadin
           </div>
           <h2 className="section-title">Status Antrean Ruang Tunggu</h2>
           <p className="section-subtitle">
-            Pantau pergerakan antrean pasien secara transparan untuk meminimalkan waktu tunggu di klinik.
+            Pantau pergerakan antrean pasien secara transparan untuk meminimalkan waktu tunggu di klinik. Data ditampilkan tanpa mengidentifikasi pasien.
           </p>
         </div>
 
-        {isLoading ? (
+        {isLoading || listLoading ? (
           <div className="queue-box">
             <div className="skeleton" style={{ height: '300px', borderRadius: '16px' }}></div>
           </div>
@@ -111,39 +101,6 @@ export const QueueStatusSection: React.FC<QueueStatusSectionProps> = ({ isLoadin
                   </div>
                 )}
               </div>
-            </div>
-
-            {/* Check Patient's Ticket Form */}
-            <div className="patient-search-wrapper">
-              <form onSubmit={handleSearch} className="patient-search-form">
-                <input
-                  type="text"
-                  className="patient-search-input"
-                  placeholder="Masukkan Nomor Rekam Medis atau NIK (16 digit)..."
-                  value={searchKey}
-                  onChange={(e) => setSearchKey(e.target.value)}
-                />
-                <button 
-                  type="submit" 
-                  disabled={searching} 
-                  className="btn btn-primary btn-shimmer patient-search-btn"
-                  aria-label="Cek Status Pasien"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8"/>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                  </svg>
-                  <span className="patient-search-btn-text">
-                    {searching ? 'Mengecek...' : 'Cek Status Pasien'}
-                  </span>
-                </button>
-              </form>
-
-              {searchResult && (
-                <div className="patient-search-result">
-                  {searchResult}
-                </div>
-              )}
             </div>
           </div>
         )}

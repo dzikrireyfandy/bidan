@@ -3,7 +3,6 @@ import { MasterLayananRow } from '../helpers';
 
 interface RmeSoapFormProps {
   activePatientView: any;
-  isIdentityComplete: boolean;
   rmeForm: any;
   setRmeForm: React.Dispatch<React.SetStateAction<any>>;
   bpStatus: { label: string; bg: string; color: string; border: string } | null;
@@ -17,7 +16,6 @@ interface RmeSoapFormProps {
 
 export const RmeSoapForm: React.FC<RmeSoapFormProps> = ({
   activePatientView,
-  isIdentityComplete,
   rmeForm,
   setRmeForm,
   bpStatus,

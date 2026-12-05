@@ -13,7 +13,13 @@ const service = new ReservasiService();
 
 export const listReservasi = asyncHandler(async (req, res) => {
   const body = req.validated?.body as ReservasiListInput;
-  return respond.ok(res, await service.list(body));
+  const result = await service.list(body);
+  return respond.ok(res, result.data, {
+    page: result.page,
+    total: result.total,
+    total_pages: result.total_pages,
+    limit: 10
+  });
 });
 
 export const reschedule = asyncHandler(async (req, res) => {

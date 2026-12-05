@@ -379,32 +379,41 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
               </div>
 
               <div>
-                <label className="dash-label">Gambar (Opsional — JPG / PNG / WEBP Maks 2 MB)</label>
-                <input
-                  type="file"
-                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                  onChange={handleUploadImage}
-                  disabled={uploading}
-                  className="dash-input"
-                />
-                {uploading && <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.25rem 0 0' }}>Mengunggah gambar...</p>}
-                {form.media_url && (
-                  <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <img
-                      src={resolveMediaUrl(form.media_url)}
-                      alt="Preview konten"
-                      onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
-                      style={{ width: '72px', height: '54px', objectFit: 'cover', borderRadius: '0.5rem', border: '1px solid #cbd5e1' }}
+                {(['EDUKASI', 'GALERI'] as TipeKonten[]).includes(form.tipe) && (
+                  <>
+                    <label className="dash-label">Gambar (Opsional — JPG / PNG / WEBP Maks 2 MB)</label>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                      onChange={handleUploadImage}
+                      disabled={uploading}
+                      className="dash-input"
                     />
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
-                      onClick={() => setForm({ ...form, media_url: '' })}
-                    >
-                      Hapus Gambar
-                    </button>
-                  </div>
+                    {uploading && <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.25rem 0 0' }}>Mengunggah gambar...</p>}
+                    {form.media_url && (
+                      <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <img
+                          src={resolveMediaUrl(form.media_url)}
+                          alt="Preview konten"
+                          onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                          style={{ width: '72px', height: '54px', objectFit: 'cover', borderRadius: '0.5rem', border: '1px solid #cbd5e1' }}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
+                          onClick={() => setForm({ ...form, media_url: '' })}
+                        >
+                          Hapus Gambar
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+                {(!(['EDUKASI', 'GALERI'] as TipeKonten[]).includes(form.tipe)) && (
+                  <p style={{ fontSize: '0.75rem', color: '#64748b', fontStyle: 'italic', marginTop: '0.25rem' }}>
+                    Upload gambar hanya tersedia untuk tipe Edukasi dan Galeri.
+                  </p>
                 )}
               </div>
 

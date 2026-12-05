@@ -46,17 +46,6 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
   const [rmeAlergiWarning, setRmeAlergiWarning] = useState<string | null>(null);
   const [rmeOverrideAlergi, setRmeOverrideAlergi] = useState<boolean>(false);
   const [rmeAlasanOverride, setRmeAlasanOverride] = useState<string>('');
-  const [existingAlergi, setExistingAlergi] = useState<Array<{
-    alergi_id: string;
-    kategori: string;
-    nama: string;
-    obat_id?: string | null;
-    keterangan?: string | null;
-    kunjungan_tanggal?: string | null;
-    kunjungan_waktu?: string | null;
-    created_at?: string | null;
-  }>>([]);
-  const [alergiLoading, setAlergiLoading] = useState<boolean>(false);
   const [alergiBaruList, setAlergiBaruList] = useState<Array<{
     kategori: string;
     nama: string;
@@ -166,28 +155,9 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
       setRmePickObatQty(1);
     };
 
-    const loadPatientAlergi = async (pasienId?: string) => {
-      if (!pasienId || !GUID_CLIENT_REGEX.test(pasienId)) {
-        setExistingAlergi([]);
-        return;
-      }
-      setAlergiLoading(true);
-      try {
-        const res = await apiClient.post(`/pasien/${encodeURIComponent(pasienId)}/rme/list`, {});
-        const raw = Array.isArray(res.data?.data?.alergi) ? res.data.data.alergi : [];
-        setExistingAlergi(raw.filter((a: any) => a.aktif !== false));
-      } catch {
-        setExistingAlergi([]);
-      } finally {
-        setAlergiLoading(false);
-      }
-    };
-
     useEffect(() => {
-      const resolved = resolvePatientRecord(selectedRmePatient);
       setAlergiBaruList([]);
       setAlergiNonaktifIds([]);
-      loadPatientAlergi(resolved?.pasien_id);
     }, [selectedRmePatient?.pasien_id]);
 
     const handleSaveRme = async () => {
@@ -332,7 +302,6 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         setRmeAlasanOverride('');
         setAlergiBaruList([]);
         setAlergiNonaktifIds([]);
-        loadPatientAlergi(activePatient.pasien_id);
         setRmeForm({
           tekanan_darah_sistolik: '',
           tekanan_darah_diastolik: '',
@@ -373,12 +342,6 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
     };
 
   const activePatientView = resolvePatientRecord(selectedRmePatient);
-  const isIdentityComplete = Boolean(
-    activePatientView &&
-      GUID_CLIENT_REGEX.test(activePatientView.pasien_id) &&
-      activePatientView.nama.length >= 2 &&
-      /^\d{16}$/.test(activePatientView.nik)
-  );
 
   const selectedLayananObj = masterLayananList.find((l) => l.layanan_id === rmeLayananId);
   const layananTarif = selectedLayananObj?.harga || 0;
@@ -413,7 +376,6 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
           <RmeSoapForm
             activePatientView={activePatientView}
-            isIdentityComplete={isIdentityComplete}
             rmeForm={rmeForm}
             setRmeForm={setRmeForm}
             bpStatus={bpStatus}

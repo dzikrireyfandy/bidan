@@ -23,6 +23,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
   const [tagihanList, setTagihanList] = useState<any[]>([]);
   const [tagihanStatusFilter, setTagihanStatusFilter] = useState<'SEMUA' | 'BELUM_LUNAS' | 'LUNAS'>('SEMUA');
   const [tagihanSearch, setTagihanSearch] = useState<string>('');
+  const [tanggalFilter, setTanggalFilter] = useState<string>(new Date().toISOString().slice(0, 10));
   const [kasirDrawerTagihan, setKasirDrawerTagihan] = useState<any | null>(null);
   const [kasirDrawerRincian, setKasirDrawerRincian] = useState<any[]>([]);
   const [kasirDrawerRiwayatBayar, setKasirDrawerRiwayatBayar] = useState<any[]>([]);
@@ -33,7 +34,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
 
   const refreshTagihan = () => {
     apiClient
-      .post('/tagihan/list', { limit: 100 })
+      .post('/tagihan/list', { limit: 100, dari: tanggalFilter, sampai: tanggalFilter })
       .then((res) => {
         if (res.data?.data && Array.isArray(res.data.data)) setTagihanList(res.data.data);
       })
@@ -54,7 +55,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
         if (res.data?.data && Array.isArray(res.data.data)) setRekapMetode(res.data.data);
       })
       .catch(() => {});
-  }, []);
+  }, [tanggalFilter]);
 
   const unpaidCount = tagihanList.filter((t) => t.status !== 'LUNAS').length;
   const totalInflowKasir = rekapMetode.reduce((acc, item) => acc + (Number(item.total) || 0), 0);
@@ -218,6 +219,13 @@ export const KasirView: React.FC<KasirViewProps> = ({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <input
+              type="date"
+              className="dash-input"
+              value={tanggalFilter}
+              onChange={(e) => setTanggalFilter(e.target.value)}
+              style={{ width: '140px', padding: '0.38rem 0.65rem', fontSize: '0.78rem' }}
+            />
             <input
               type="text"
               className="dash-input"

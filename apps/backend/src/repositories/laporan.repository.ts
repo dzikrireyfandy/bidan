@@ -405,7 +405,10 @@ export class LaporanRepository {
 
   async listKonten(limit: number): Promise<Record<string, unknown>[]> {
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) * FROM [Konten_Publik] WHERE ISNULL(dihapus, 0) = 0 ORDER BY urutan ASC, updated_at DESC`,
+      `SELECT TOP (@limit) * FROM [Konten_Publik]
+        WHERE ISNULL(dihapus, 0) = 0
+          AND tipe IN (N'TESTIMONI', N'EDUKASI')
+        ORDER BY urutan ASC, updated_at DESC`,
       { limit }
     );
     return result.recordset;

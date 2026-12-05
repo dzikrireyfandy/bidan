@@ -8,7 +8,7 @@ interface KelolaKontenViewProps {
   notify: NotifyFn;
 }
 
-type TipeKonten = 'PROFIL' | 'LAYANAN' | 'KONTAK' | 'GALERI' | 'TESTIMONI' | 'EDUKASI';
+type TipeKonten = 'TESTIMONI' | 'EDUKASI';
 
 interface KontenRow {
   konten_id: string;
@@ -22,16 +22,12 @@ interface KontenRow {
 }
 
 const TIPE_OPTIONS: Array<{ value: TipeKonten; label: string }> = [
-  { value: 'PROFIL', label: 'Profil Praktik' },
-  { value: 'LAYANAN', label: 'Layanan Unggulan' },
-  { value: 'KONTAK', label: 'Kontak & Lokasi' },
-  { value: 'GALERI', label: 'Galeri Kegiatan' },
   { value: 'TESTIMONI', label: 'Testimoni Pasien' },
   { value: 'EDUKASI', label: 'Artikel Edukasi' }
 ];
 
 const emptyForm = {
-  tipe: 'PROFIL' as TipeKonten,
+  tipe: 'EDUKASI' as TipeKonten,
   judul: '',
   isi: '',
   media_url: '',
@@ -77,7 +73,7 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
   const openEdit = (row: KontenRow) => {
     setEditing(row);
     setForm({
-      tipe: (TIPE_OPTIONS.some((t) => t.value === row.tipe) ? row.tipe : 'PROFIL') as TipeKonten,
+      tipe: (TIPE_OPTIONS.some((t) => t.value === row.tipe) ? row.tipe : 'EDUKASI') as TipeKonten,
       judul: row.judul || '',
       isi: row.isi || '',
       media_url: row.media_url || '',
@@ -192,7 +188,7 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
             Kelola Konten Halaman Publik
           </h3>
           <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-            Atur Profil, Layanan, Kontak, Galeri, dan Testimoni. Perubahan langsung tampil di web publik tanpa deploy ulang.
+            Atur Artikel Edukasi dan Testimoni Pasien. Perubahan langsung tampil di web publik tanpa deploy ulang.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -200,7 +196,10 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
             className="dash-select"
             style={{ width: '170px' }}
             value={filterTipe}
-            onChange={(e) => setFilterTipe(e.target.value)}
+            onChange={(e) => {
+              setFilterTipe(e.target.value);
+              setKontenPage(1);
+            }}
           >
             <option value="SEMUA">Semua Tipe</option>
             {TIPE_OPTIONS.map((t) => (
@@ -386,7 +385,7 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
               </div>
 
               <div>
-                {(['EDUKASI', 'GALERI'] as TipeKonten[]).includes(form.tipe) && (
+                {form.tipe === 'EDUKASI' && (
                   <>
                     <label className="dash-label">Gambar (Opsional — JPG / PNG / WEBP Maks 2 MB)</label>
                     <input
@@ -417,9 +416,9 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
                     )}
                   </>
                 )}
-                {(!(['EDUKASI', 'GALERI'] as TipeKonten[]).includes(form.tipe)) && (
+                {form.tipe !== 'EDUKASI' && (
                   <p style={{ fontSize: '0.75rem', color: '#64748b', fontStyle: 'italic', marginTop: '0.25rem' }}>
-                    Upload gambar hanya tersedia untuk tipe Edukasi dan Galeri.
+                    Upload gambar hanya tersedia untuk tipe Artikel Edukasi.
                   </p>
                 )}
               </div>

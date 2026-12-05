@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { dateSchema } from './common';
 
-export const TIPE_KONTEN_VALUES = ['PROFIL', 'LAYANAN', 'KONTAK', 'GALERI', 'TESTIMONI', 'EDUKASI'] as const;
+export const TIPE_KONTEN_VALUES = ['TESTIMONI', 'EDUKASI'] as const;
 
 export const isValidTestimoniInitials = (val: string): boolean => {
   const trimmed = val.trim();

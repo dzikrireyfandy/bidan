@@ -30,7 +30,7 @@ export interface LoginResponse {
 
 export interface KontenPublik {
   konten_id: string;
-  tipe: 'PROFIL' | 'LAYANAN' | 'KONTAK' | 'GALERI' | 'TESTIMONI' | 'EDUKASI';
+  tipe: 'TESTIMONI' | 'EDUKASI';
   judul: string;
   isi: string;
   media_url: string;

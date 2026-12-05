@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { apiClient, resolveMediaUrl } from '../api/client';
-import type { KontenPublik } from '../api/types';
+import React, { useState } from 'react';
+import { resolveMediaUrl } from '../api/client';
 
 export const ContentMedia: React.FC<{ src?: string | null; alt: string }> = ({ src, alt }) => {
   const [failed, setFailed] = useState(false);
@@ -34,32 +33,6 @@ export const ContentMedia: React.FC<{ src?: string | null; alt: string }> = ({ s
 };
 
 export const GallerySection: React.FC = () => {
-  const [kontenItems, setKontenItems] = useState<KontenPublik[]>([]);
-
-  useEffect(() => {
-    apiClient
-      .post<{ success: boolean; data: KontenPublik[] }>('/public/konten/list', { limit: 50 })
-      .then((res) => {
-        if (res.data?.success && Array.isArray(res.data.data)) {
-          setKontenItems(res.data.data);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const galeriDb = kontenItems
-    .filter((k) => k.tipe === 'GALERI')
-    .sort((a, b) => Number(a.urutan ?? 0) - Number(b.urutan ?? 0));
-  const profilDb = kontenItems
-    .filter((k) => k.tipe === 'PROFIL')
-    .sort((a, b) => Number(a.urutan ?? 0) - Number(b.urutan ?? 0));
-  const layananDb = kontenItems
-    .filter((k) => k.tipe === 'LAYANAN')
-    .sort((a, b) => Number(a.urutan ?? 0) - Number(b.urutan ?? 0));
-  const kontakDb = kontenItems
-    .filter((k) => k.tipe === 'KONTAK')
-    .sort((a, b) => Number(a.urutan ?? 0) - Number(b.urutan ?? 0));
-
   const fasilitas = [
     {
       title: 'Ruang Periksa & Konsultasi',
@@ -154,35 +127,6 @@ export const GallerySection: React.FC = () => {
             </div>
           ))}
         </div>
-
-        {/* Konten Dinamis dari Admin (hanya tampil bila ada yang diterbitkan; bagian kosong disembunyikan) */}
-        {[
-          { key: 'GALERI', label: 'Galeri Kegiatan', items: galeriDb },
-          { key: 'PROFIL', label: 'Informasi Profil Praktik', items: profilDb },
-          { key: 'LAYANAN', label: 'Sorotan Layanan', items: layananDb },
-          { key: 'KONTAK', label: 'Informasi Kontak', items: kontakDb }
-        ]
-          .filter((grp) => grp.items.length > 0)
-          .map((grp) => (
-            <div key={grp.key} style={{ marginTop: '3rem' }}>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-primary-dark)', marginBottom: '1rem' }}>
-                {grp.label}
-              </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.5rem' }}>
-                {grp.items.map((item) => (
-                  <div key={item.konten_id} className="card-hover" style={{ padding: '1.35rem', background: '#faf8fc', border: '1px solid var(--border-light)', borderRadius: '14px' }}>
-                    <ContentMedia src={item.media_url} alt={item.judul} />
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: '0 0 0.4rem' }}>
-                      {item.judul}
-                    </h4>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-600)', lineHeight: 1.6, margin: 0, whiteSpace: 'pre-line' }}>
-                      {item.isi}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
       </div>
     </section>
   );

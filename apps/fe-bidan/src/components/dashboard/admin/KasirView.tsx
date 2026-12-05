@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { GUID_CLIENT_REGEX, NotifyFn } from '../helpers';
+import { Pagination } from '../../common/Pagination';
 
 interface KasirViewProps {
   notify: NotifyFn;
@@ -23,6 +24,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
   const [tagihanList, setTagihanList] = useState<any[]>([]);
   const [tagihanStatusFilter, setTagihanStatusFilter] = useState<'SEMUA' | 'BELUM_LUNAS' | 'LUNAS'>('SEMUA');
   const [tagihanSearch, setTagihanSearch] = useState<string>('');
+  const [kasirPage, setKasirPage] = useState<number>(1);
   const [tanggalFilter, setTanggalFilter] = useState<string>(new Date().toISOString().slice(0, 10));
   const [kasirDrawerTagihan, setKasirDrawerTagihan] = useState<any | null>(null);
   const [kasirDrawerRincian, setKasirDrawerRincian] = useState<any[]>([]);
@@ -276,7 +278,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredTagihanList.map((tagihan, idx) => {
+                filteredTagihanList.slice((kasirPage - 1) * 10, kasirPage * 10).map((tagihan, idx) => {
                   const tot = Number(tagihan.total_tagihan !== undefined ? tagihan.total_tagihan : tagihan.total || 0);
                   const dibayar = Number(tagihan.total_dibayar !== undefined ? tagihan.total_dibayar : tagihan.terbayar || 0);
                   const sisaNominal = Math.max(0, Number(tagihan.sisa !== undefined ? tagihan.sisa : tot - dibayar));
@@ -337,6 +339,11 @@ export const KasirView: React.FC<KasirViewProps> = ({
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={kasirPage}
+          totalPages={Math.max(1, Math.ceil(filteredTagihanList.length / 10))}
+          onPageChange={setKasirPage}
+        />
       </div>
 
       {/* Slide-Over Receipt & Payment Drawer */}

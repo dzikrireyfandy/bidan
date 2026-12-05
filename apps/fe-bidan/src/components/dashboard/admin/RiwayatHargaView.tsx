@@ -3,6 +3,7 @@ import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { HargaLayananLogItem, HargaObatLogItem } from '../../../api/types';
 import { NotifyFn } from '../helpers';
+import { Pagination } from '../../common/Pagination';
 
 interface RiwayatHargaViewProps {
   notify: NotifyFn;
@@ -16,25 +17,6 @@ interface PageMeta {
   total: number;
   total_pages: number;
 }
-
-const Pager: React.FC<{ meta: PageMeta; label: string; onPrev: () => void; onNext: () => void }> = ({ meta, label, onPrev, onNext }) => {
-  if (meta.total <= meta.limit) return null;
-  const start = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
-  const end = Math.min(meta.page * meta.limit, meta.total);
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', borderTop: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#475569', flexWrap: 'wrap', gap: '0.5rem' }}>
-      <span>{label}: Menampilkan {start}–{end} dari {meta.total} · Halaman {meta.page} dari {meta.total_pages}</span>
-      <div style={{ display: 'flex', gap: '0.4rem' }}>
-        <button type="button" className="btn btn-secondary" style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }} disabled={meta.page <= 1} onClick={onPrev}>
-          Sebelumnya
-        </button>
-        <button type="button" className="btn btn-secondary" style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }} disabled={meta.page >= meta.total_pages} onClick={onNext}>
-          Berikutnya
-        </button>
-      </div>
-    </div>
-  );
-};
 
 export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) => {
   const [hargaLogs, setHargaLogs] = useState<HargaObatLogItem[]>([]);
@@ -254,12 +236,14 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
             </tbody>
           </table>
         </div>
-        <Pager
-          meta={obatMeta}
-          label="Riwayat harga obat"
-          onPrev={() => setObatPage((p) => Math.max(1, p - 1))}
-          onNext={() => setObatPage((p) => Math.min(obatMeta.total_pages, p + 1))}
-        />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.25rem 1rem', borderTop: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#475569', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <span>Riwayat harga obat: {obatMeta.total} data · Halaman {obatMeta.page} dari {obatMeta.total_pages}</span>
+          <Pagination
+            currentPage={obatMeta.page}
+            totalPages={obatMeta.total_pages}
+            onPageChange={setObatPage}
+          />
+        </div>
       </div>
 
       <div className="dash-card" style={{ padding: 0, overflow: 'hidden', marginTop: '1rem' }}>
@@ -324,12 +308,14 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
             </tbody>
           </table>
         </div>
-        <Pager
-          meta={layananMeta}
-          label="Riwayat harga layanan"
-          onPrev={() => setLayananPage((p) => Math.max(1, p - 1))}
-          onNext={() => setLayananPage((p) => Math.min(layananMeta.total_pages, p + 1))}
-        />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.25rem 1rem', borderTop: '1px solid #e2e8f0', fontSize: '0.78rem', color: '#475569', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <span>Riwayat harga layanan: {layananMeta.total} data · Halaman {layananMeta.page} dari {layananMeta.total_pages}</span>
+          <Pagination
+            currentPage={layananMeta.page}
+            totalPages={layananMeta.total_pages}
+            onPageChange={setLayananPage}
+          />
+        </div>
       </div>
 
       {showAddHargaModal && (

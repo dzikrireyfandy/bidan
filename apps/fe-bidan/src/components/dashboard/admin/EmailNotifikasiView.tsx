@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { NotifikasiEmailPasien } from '../../../api/types';
 import { SUBJECT_OTP_EMAIL, SUBJECT_PENGINGAT_EMAIL } from '../../../utils/emailTemplates';
+import { Pagination } from '../../common/Pagination';
 
 export const EmailNotifikasiView: React.FC = () => {
   const [emailLogs, setEmailLogs] = useState<NotifikasiEmailPasien[]>([]);
+  const [emailPage, setEmailPage] = useState<number>(1);
 
   const refreshEmailLogs = () => {
     apiClient
@@ -82,7 +84,7 @@ export const EmailNotifikasiView: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  emailLogs.map((e) => (
+                  emailLogs.slice((emailPage - 1) * 10, emailPage * 10).map((e) => (
                     <tr key={e.notif_id}>
                       <td style={{ fontWeight: 600 }}>{e.pasien_nama}</td>
                       <td>{e.email_tujuan}</td>
@@ -113,6 +115,11 @@ export const EmailNotifikasiView: React.FC = () => {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={emailPage}
+            totalPages={Math.max(1, Math.ceil(emailLogs.length / 10))}
+            onPageChange={setEmailPage}
+          />
         </div>
       </div>
     </>

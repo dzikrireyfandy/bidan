@@ -36,6 +36,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
     password: '',
     no_hp: '',
     jenis_kelamin: 'P',
+    tgl_lahir: '',
     jenis_pembayaran: 'MANDIRI' as JenisPembayaran,
     no_bpjs: '',
     no_asuransi: '',
@@ -43,6 +44,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
   });
   const [regEmailError, setRegEmailError] = useState<string>('');
   const [regPhoneError, setRegPhoneError] = useState<string>('');
+  const [regTglLahirError, setRegTglLahirError] = useState<string>('');
+  const todayIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   // Reset OTP State
   const [resetEmail, setResetEmail] = useState('');
@@ -154,6 +157,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
       setError(phoneErr);
       return;
     }
+    if (!regForm.tgl_lahir) {
+      setRegTglLahirError('Tanggal lahir wajib diisi.');
+      setError('Tanggal lahir wajib diisi.');
+      return;
+    }
+    if (regForm.tgl_lahir > todayIso) {
+      const msg = 'Tanggal lahir tidak boleh melebihi tanggal hari ini.';
+      setRegTglLahirError(msg);
+      setError(msg);
+      return;
+    }
     if (regForm.password.length < 8) {
       setError('Kata sandi minimal 8 karakter.');
       return;
@@ -183,6 +197,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         password: regForm.password,
         no_hp: regForm.no_hp.trim(),
         jenis_kelamin: regForm.jenis_kelamin,
+        tgl_lahir: regForm.tgl_lahir,
         jenis_pembayaran: regForm.jenis_pembayaran,
         no_bpjs: regForm.jenis_pembayaran === 'BPJS' ? regForm.no_bpjs.trim() : undefined,
         no_asuransi: regForm.jenis_pembayaran === 'ASURANSI' ? regForm.no_asuransi.trim() : undefined,
@@ -210,6 +225,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
           password: '',
           no_hp: '',
           jenis_kelamin: 'P',
+          tgl_lahir: '',
           jenis_pembayaran: 'MANDIRI',
           no_bpjs: '',
           no_asuransi: '',
@@ -217,6 +233,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         });
         setRegEmailError('');
         setRegPhoneError('');
+        setRegTglLahirError('');
       }
     } catch (err: unknown) {
       setError(pesanErrorApi(err, 'Gagal membuat akun pasien. Pastikan NIK dan email belum terdaftar.'));
@@ -623,6 +640,29 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                   <p style={{ margin: '0.25rem 0 0', fontSize: '0.72rem', color: '#dc2626', fontWeight: 600 }}>{regPhoneError}</p>
                 )}
               </div>
+            </div>
+
+            <div style={{ marginBottom: '1rem' }}>
+              <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Tanggal Lahir *</label>
+              <input
+                type="date"
+                required
+                max={todayIso}
+                value={regForm.tgl_lahir}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setRegForm({ ...regForm, tgl_lahir: val });
+                  if (val && val > todayIso) {
+                    setRegTglLahirError('Tanggal lahir tidak boleh melebihi tanggal hari ini.');
+                  } else {
+                    setRegTglLahirError('');
+                  }
+                }}
+                style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
+              />
+              {regTglLahirError && (
+                <p style={{ margin: '0.25rem 0 0', fontSize: '0.72rem', color: '#dc2626', fontWeight: 600 }}>{regTglLahirError}</p>
+              )}
             </div>
 
             {/* Jenis Pembayaran & Penjamin Kondisional */}

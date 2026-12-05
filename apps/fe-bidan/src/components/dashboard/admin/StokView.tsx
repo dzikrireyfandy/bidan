@@ -3,6 +3,7 @@ import { apiClient } from '../../../api/client';
 import { mapInventarisRow, NotifyFn } from '../helpers';
 import { TambahAlkesModal } from './TambahAlkesModal';
 import { MutasiStokModal } from './MutasiStokModal';
+import { Pagination } from '../../common/Pagination';
 
 interface StokViewProps {
   notify: NotifyFn;
@@ -10,6 +11,7 @@ interface StokViewProps {
 
 export const StokView: React.FC<StokViewProps> = ({ notify }) => {
   const [stokAlkes, setStokAlkes] = useState<any[]>([]);
+  const [stokPage, setStokPage] = useState<number>(1);
   const [showAddAlkesModal, setShowAddAlkesModal] = useState<boolean>(false);
   const [showMutasiStokModal, setShowMutasiStokModal] = useState<boolean>(false);
   const [mutasiForm, setMutasiForm] = useState({
@@ -91,7 +93,7 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
                   </td>
                 </tr>
               ) : (
-                stokAlkes.map((s) => (
+                stokAlkes.slice((stokPage - 1) * 10, stokPage * 10).map((s) => (
                   <tr key={s.obat_id || s.kode}>
                     <td style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>{s.kode}</td>
                     <td style={{ fontWeight: 600 }}>{s.nama}</td>
@@ -134,6 +136,11 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={stokPage}
+          totalPages={Math.max(1, Math.ceil(stokAlkes.length / 10))}
+          onPageChange={setStokPage}
+        />
       </div>
 
       <TambahAlkesModal

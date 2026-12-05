@@ -4,6 +4,7 @@ import { pesanErrorApi } from '../../../api/errors';
 import { formatSesiJam, formatSesiTanggal, NotifyFn } from '../helpers';
 import { EditSesiModal } from './EditSesiModal';
 import { HapusSesiModal } from './HapusSesiModal';
+import { Pagination } from '../../common/Pagination';
 
 interface SesiViewProps {
   notify: NotifyFn;
@@ -63,6 +64,7 @@ const validasiSesi = (tanggal: string, jamMulai: string, jamSelesai: string): Se
 
 export const SesiView: React.FC<SesiViewProps> = ({ notify }) => {
   const [sesiList, setSesiList] = useState<any[]>([]);
+  const [sesiPage, setSesiPage] = useState<number>(1);
   const [newSesiForm, setNewSesiForm] = useState({
     tanggal: toLocalDateStr(),
     jam_mulai: '08:00',
@@ -302,7 +304,7 @@ export const SesiView: React.FC<SesiViewProps> = ({ notify }) => {
                     </td>
                   </tr>
                 ) : (
-                  sesiList.map((sesi, idx) => {
+                  sesiList.slice((sesiPage - 1) * 10, sesiPage * 10).map((sesi, idx) => {
                     const kuotaMaks = Number(sesi.kuota_maks) || 15;
                     const kuotaTerisi = Number(sesi.kuota_terisi) || 0;
                     const sisa = Math.max(0, kuotaMaks - kuotaTerisi);
@@ -379,6 +381,11 @@ export const SesiView: React.FC<SesiViewProps> = ({ notify }) => {
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={sesiPage}
+            totalPages={Math.max(1, Math.ceil(sesiList.length / 10))}
+            onPageChange={setSesiPage}
+          />
         </div>
       </div>
 

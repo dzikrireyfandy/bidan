@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiClient, resolveMediaUrl } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { NotifyFn } from '../helpers';
+import { Pagination } from '../../common/Pagination';
 
 interface KelolaKontenViewProps {
   notify: NotifyFn;
@@ -43,6 +44,7 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [filterTipe, setFilterTipe] = useState<string>('SEMUA');
+  const [kontenPage, setKontenPage] = useState<number>(1);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editing, setEditing] = useState<KontenRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -238,7 +240,7 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => (
+                filtered.slice((kontenPage - 1) * 10, kontenPage * 10).map((row) => (
                   <tr key={row.konten_id}>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -308,6 +310,11 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
               )}
             </tbody>
           </table>
+          <Pagination
+            currentPage={kontenPage}
+            totalPages={Math.max(1, Math.ceil(filtered.length / 10))}
+            onPageChange={setKontenPage}
+          />
         </div>
       )}
 

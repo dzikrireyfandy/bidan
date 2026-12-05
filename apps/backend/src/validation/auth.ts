@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { emailStringSchema, nikSchema, phoneSchema } from './common';
 
+const todayWibIso = (): string => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 export const emptyBodySchema = z.object({});
 
 export const loginSchema = z.object({
@@ -26,7 +28,13 @@ export const registerPasienSchema = z
     email: emailStringSchema,
     no_hp: phoneSchema,
     jenis_kelamin: z.string().trim().optional(),
-    tgl_lahir: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal lahir harus YYYY-MM-DD').optional(),
+    tgl_lahir: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal lahir harus YYYY-MM-DD')
+      .refine((val) => val <= todayWibIso(), {
+        message: 'Tanggal lahir tidak boleh melebihi tanggal hari ini.'
+      })
+      .optional(),
     alamat: z.string().trim().max(255).optional(),
     jenis_pembayaran: z.enum(['MANDIRI', 'BPJS', 'ASURANSI']).default('MANDIRI'),
     no_bpjs: z.string().trim().max(30).optional(),

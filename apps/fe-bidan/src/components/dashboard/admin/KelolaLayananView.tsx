@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { NotifyFn } from '../helpers';
+import { Pagination } from '../../common/Pagination';
 
 interface KelolaLayananViewProps {
   notify: NotifyFn;
@@ -37,6 +38,7 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [layananPage, setLayananPage] = useState<number>(1);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editing, setEditing] = useState<LayananRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -257,7 +259,7 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
                   </td>
                 </tr>
               ) : (
-                filtered.map((row) => {
+                filtered.slice((layananPage - 1) * 10, layananPage * 10).map((row) => {
                   const tarif = hargaMap[row.layanan_id] ?? Number(row.harga || 0);
                   const isAktif = row.aktif !== false;
                   return (
@@ -305,6 +307,11 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
               )}
             </tbody>
           </table>
+          <Pagination
+            currentPage={layananPage}
+            totalPages={Math.max(1, Math.ceil(filtered.length / 10))}
+            onPageChange={setLayananPage}
+          />
         </div>
       )}
 

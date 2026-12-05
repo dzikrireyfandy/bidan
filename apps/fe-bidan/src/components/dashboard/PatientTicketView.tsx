@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { KLINIK_INFO } from '../../constants/klinik';
+import { Pagination } from '../common/Pagination';
 
 interface PatientTicketViewProps {
   queue: any[];
@@ -9,6 +10,7 @@ interface PatientTicketViewProps {
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onOpenReservation }) => {
+  const [ticketPage, setTicketPage] = useState<number>(1);
   const loggedInNama = (localStorage.getItem('bidan_user_nama') || localStorage.getItem('bidan_pasien_nama') || '').toLowerCase().trim();
   const loggedInUser = (localStorage.getItem('bidan_user_identifier') || '').toLowerCase().trim();
   const loggedInPasienId = (localStorage.getItem('bidan_user_pasien_id') || '').trim();
@@ -145,7 +147,7 @@ export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onO
                 </tr>
               </thead>
               <tbody>
-                {historyTickets.map((q) => (
+                {historyTickets.slice((ticketPage - 1) * 10, ticketPage * 10).map((q) => (
                   <tr key={q.reservasi_id || q.no}>
                     <td style={{ whiteSpace: 'nowrap', color: '#6b7280' }}>
                       {q.tanggal ? new Date(q.tanggal).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '-'}
@@ -172,6 +174,11 @@ export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onO
               </tbody>
             </table>
           </div>
+          <Pagination
+            currentPage={ticketPage}
+            totalPages={Math.max(1, Math.ceil(historyTickets.length / 10))}
+            onPageChange={setTicketPage}
+          />
         </div>
       )}
 

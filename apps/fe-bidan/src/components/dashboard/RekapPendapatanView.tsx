@@ -8,6 +8,7 @@ import {
   getRentangBulanWib,
   validasiRentangTanggalUI
 } from './formatters';
+import { Pagination } from '../common/Pagination';
 
 interface RincianJalurItem {
   jalur: 'MANDIRI' | 'BPJS' | 'ASURANSI';
@@ -62,6 +63,7 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const reqIdRef = useRef<number>(0);
+  const [rekapPage, setRekapPage] = useState<number>(1);
 
   const handleModeChange = (mode: 'HARIAN' | 'BULANAN' | 'KUSTOM') => {
     setJenisPeriode(mode);
@@ -354,7 +356,7 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    data.rincian_harian.map((r, idx) => (
+                    data.rincian_harian.slice((rekapPage - 1) * 10, rekapPage * 10).map((r, idx) => (
                       <tr key={`${r.tanggal}-${r.jalur}-${r.metode}-${idx}`}>
                         <td className="tabular-nums" style={{ fontWeight: 600 }}>{r.tanggal_tampil}</td>
                         <td>
@@ -384,6 +386,11 @@ export const RekapPendapatanView: React.FC<RekapPendapatanViewProps> = ({
                 </tbody>
               </table>
             </div>
+            <Pagination
+              currentPage={rekapPage}
+              totalPages={Math.max(1, Math.ceil(data.rincian_harian.length / 10))}
+              onPageChange={setRekapPage}
+            />
           </div>
         </>
       )}

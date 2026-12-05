@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { mapRmeRow, RmeSavedRow } from '../helpers';
+import { Pagination } from '../../common/Pagination';
 
 interface RmeRiwayatViewProps {
   onStartKoreksi: (item: RmeSavedRow) => void;
@@ -277,30 +278,15 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
         </table>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1.25rem', borderTop: '1px solid #e2e8f0', fontSize: '0.8rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.25rem 1.25rem', borderTop: '1px solid #e2e8f0', fontSize: '0.8rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
         <span>
           Halaman {rmeCurrentPage} dari {rmeTotalPages} ({filteredRme.length} catatan)
         </span>
-        <div style={{ display: 'flex', gap: '0.4rem' }}>
-          <button
-            type="button"
-            disabled={rmeCurrentPage <= 1}
-            onClick={() => setRmeCurrentPage((p) => Math.max(1, p - 1))}
-            className="btn btn-secondary"
-            style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
-          >
-            Sebelumnya
-          </button>
-          <button
-            type="button"
-            disabled={rmeCurrentPage >= rmeTotalPages}
-            onClick={() => setRmeCurrentPage((p) => Math.min(rmeTotalPages, p + 1))}
-            className="btn btn-secondary"
-            style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
-          >
-            Selanjutnya
-          </button>
-        </div>
+        <Pagination
+          currentPage={rmeCurrentPage}
+          totalPages={rmeTotalPages}
+          onPageChange={setRmeCurrentPage}
+        />
       </div>
 
       {selectedRow && (
@@ -361,6 +347,25 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
                       </div>
                       <div style={{ fontSize: '0.85rem', color: '#0f172a', display: 'grid', gap: '0.25rem' }}>
                         <div><strong>Nama:</strong> {detailData.pasien.nama}</div>
+                        <div>
+                          <strong>Umur:</strong>{' '}
+                          {(() => {
+                            const rawTgl = detailData.pasien.tgl_lahir;
+                            if (!rawTgl) return '-';
+                            const birth = new Date(rawTgl);
+                            if (Number.isNaN(birth.getTime())) return '-';
+                            const now = new Date();
+                            let years = now.getFullYear() - birth.getFullYear();
+                            let months = now.getMonth() - birth.getMonth();
+                            if (now.getDate() < birth.getDate()) months -= 1;
+                            if (months < 0) {
+                              years -= 1;
+                              months += 12;
+                            }
+                            if (years < 0) return '-';
+                            return years > 0 ? `${years} tahun` : `${months} bulan`;
+                          })()}
+                        </div>
                         <div><strong>NIK:</strong> <span style={{ fontFamily: 'monospace' }}>{detailData.pasien.nik}</span></div>
                         <div><strong>No. RM:</strong> {detailData.pasien.no_rm}</div>
                         <div><strong>Penjamin:</strong> {detailData.pasien.jenis_pembayaran || 'MANDIRI'}</div>

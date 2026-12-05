@@ -185,7 +185,8 @@ export class AuthRepository {
         await db.queryInTx(
           tx,
           `UPDATE [Pasien]
-              SET email = @email,
+              SET nama = @nama,
+                  email = @email,
                   no_telepon = @noHp,
                   jenis_kelamin = @jk,
                   jenis_pembayaran = @jp,
@@ -193,6 +194,7 @@ export class AuthRepository {
             WHERE pasien_id = @id`,
           {
             id: pasienId,
+            nama: input.nama,
             email: input.email,
             noHp: input.noHp,
             jk,

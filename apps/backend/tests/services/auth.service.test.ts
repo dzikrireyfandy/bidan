@@ -37,7 +37,9 @@ const buatRepo = () => ({
   findActiveOtp: jest.fn(),
   updatePassword: jest.fn().mockResolvedValue(undefined),
   markOtpUsed: jest.fn().mockResolvedValue(undefined),
-  recordAudit: jest.fn().mockResolvedValue(undefined)
+  recordAudit: jest.fn().mockResolvedValue(undefined),
+  findAkunByNik: jest.fn().mockResolvedValue(null),
+  registerPasienAkun: jest.fn()
 });
 
 type RepoMock = ReturnType<typeof buatRepo>;
@@ -239,5 +241,31 @@ describe('AuthService', () => {
     expect(reminderHtml).toContain('28-11-2026');
     expect(reminderHtml).toContain('08:00 - 12:00 WIB');
     expect(reminderHtml).not.toContain('{{');
+  });
+
+  test('registerPasien menormalisasi penulisan nama menjadi Title Case sebelum disimpan', async () => {
+    repo.findAkunIdByEmail.mockResolvedValue(null);
+    repo.registerPasienAkun.mockResolvedValue({
+      akun_id: 'akun-pasien-1',
+      pasien_id: 'pasien-1',
+      no_rm: '000123'
+    });
+
+    const hasil = await service.registerPasien({
+      nik: '1571012345678901',
+      nama: '  ghazy   hikmatiar  ',
+      email: 'Ghazy@Example.com',
+      password: 'password123',
+      no_hp: '081234567890',
+      tgl_lahir: '2000-05-10'
+    });
+
+    expect(repo.registerPasienAkun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nama: 'Ghazy Hikmatiar',
+        email: 'ghazy@example.com'
+      })
+    );
+    expect(hasil.nama).toBe('Ghazy Hikmatiar');
   });
 });

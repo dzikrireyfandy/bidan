@@ -3,6 +3,19 @@ import { emailStringSchema, nikSchema, phoneSchema } from './common';
 
 const todayWibIso = (): string => new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
+export const toTitleCaseName = (raw: string): string =>
+  raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) =>
+      word
+        .toLowerCase()
+        .replace(/(^|['-])([a-zà-ÿ])/g, (_m, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`)
+    )
+    .join(' ');
+
 export const emptyBodySchema = z.object({});
 
 export const loginSchema = z.object({
@@ -24,7 +37,7 @@ export const registerPasienSchema = z
   .object({
     password: z.string().min(8, 'Kata sandi minimal 8 karakter').max(128),
     nik: nikSchema,
-    nama: z.string().trim().min(1, 'Nama lengkap wajib diisi').max(100),
+    nama: z.string().trim().min(1, 'Nama lengkap wajib diisi').max(100).transform(toTitleCaseName),
     email: emailStringSchema,
     no_hp: phoneSchema,
     jenis_kelamin: z.string().trim().optional(),

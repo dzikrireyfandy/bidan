@@ -19,6 +19,67 @@ export type NotifyFn = (text: string, type?: 'success' | 'error' | 'info') => vo
 export const todayIsoWib = (): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 
+export const formatWaktuWib = (raw?: string | null): string => {
+  if (!raw) return '-';
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed === '-') return '-';
+  // Normalisasi string SQL tanpa timezone menjadi eksplisit WIB (+07:00)
+  let normalized = trimmed;
+  if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+    const withSec = trimmed.length === 16 ? `${trimmed}:00` : trimmed;
+    normalized = `${withSec.replace(/\s+/, 'T')}+07:00`;
+  } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+    const withSec = trimmed.length === 16 ? `${trimmed}:00` : trimmed;
+    normalized = `${withSec}+07:00`;
+  }
+  const dt = new Date(normalized);
+  if (Number.isNaN(dt.getTime())) return trimmed;
+  const parts = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(dt);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value || '';
+  return `${pick('day')}/${pick('month')}/${pick('year')}, ${pick('hour')}:${pick('minute')}:${pick('second')} WIB`;
+};
+
+export const formatReadableLabel = (raw?: string | null): string => {
+  const cleaned = String(raw || '')
+    .replace(/_/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+  if (!cleaned) return '-';
+  return cleaned
+    .split(' ')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+};
+
+export const formatKategoriObat = (kategori?: string | null, golongan?: string | null): string => {
+  const katUpper = String(kategori || '').replace(/_/g, ' ').trim().toUpperCase();
+  const golUpper = String(golongan || '').replace(/_/g, ' ').trim().toUpperCase();
+  if (katUpper === 'ALKES' || golUpper === 'ALKES') {
+    return 'Alat Kesehatan';
+  }
+  if (golUpper) {
+    if (golUpper === 'BEBAS') return 'Obat Bebas';
+    if (golUpper === 'BEBAS TERBATAS') return 'Obat Bebas Terbatas';
+    if (golUpper === 'KERAS') return 'Obat Keras';
+    if (golUpper === 'SUPLEMEN') return 'Obat Suplemen';
+    if (golUpper.startsWith('OBAT ')) return formatReadableLabel(golongan);
+    return formatReadableLabel(golongan);
+  }
+  if (katUpper) {
+    return formatReadableLabel(kategori);
+  }
+  return 'Obat';
+};
+
 export interface RmeFormValues {
   tekanan_darah_sistolik: string;
   tekanan_darah_diastolik: string;
@@ -123,7 +184,7 @@ export const mapRmeRow = (
     sudah_dikoreksi: Boolean(item.sudah_dikoreksi),
     status_kelengkapan: item.status_kelengkapan ? String(item.status_kelengkapan) : undefined,
     dokter_nama: item.dokter_nama ? String(item.dokter_nama) : undefined,
-    waktu: item.waktu ? new Date(item.waktu).toLocaleString('id-ID') : fallback?.waktu || '-',
+    waktu: item.waktu ? formatWaktuWib(String(item.waktu)) : fallback?.waktu || '-',
     pasien_nama: String(item.pasien_nama || fallback?.pasien_nama || 'Pasien'),
     nik: String(item.nik || fallback?.nik || '-'),
     no_rm: String(item.no_rm || fallback?.no_rm || '-'),

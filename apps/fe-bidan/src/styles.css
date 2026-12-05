@@ -1757,3 +1757,388 @@ button {
     display: none;
   }
 }
+
+
+/* =========================================================
+   Testimonial Cards & Responsive Grid
+   ========================================================= */
+.testimonial-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.testimonial-card {
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  padding: 1.6rem 1.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 235px;
+  height: 100%;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.testimonial-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.testimonial-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.testimonial-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  color: #f59e0b;
+}
+
+.testimonial-quote {
+  font-size: 0.92rem;
+  color: var(--color-slate-700);
+  line-height: 1.65;
+  font-style: italic;
+  margin: 0;
+  word-break: break-word;
+}
+
+.testimonial-card-footer {
+  margin-top: 1.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.testimonial-author {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.testimonial-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+  font-weight: 800;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.testimonial-author-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+  line-height: 1.25;
+}
+
+.testimonial-author-role {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  margin-top: 0.1rem;
+}
+
+.testimonial-date {
+  font-size: 0.75rem;
+  color: var(--color-slate-400);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.testimonial-nav {
+  margin-top: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.testimonial-nav-btn {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.testimonial-nav-info {
+  font-size: 0.8125rem;
+  color: var(--color-slate-600);
+  font-weight: 500;
+}
+
+@media (max-width: 960px) {
+  .testimonial-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .testimonial-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .testimonial-card {
+    padding: 1.35rem;
+    min-height: auto;
+  }
+}
+
+/* =========================================================
+   RME Detail Modal, Aligned Key-Value, Alergi, Resep & SOAP
+   ========================================================= */
+.rme-detail-top-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.rme-detail-card {
+  padding: 1rem 1.15rem;
+  background: #f8fafc;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+}
+
+.rme-detail-card-alergi {
+  background: #fff7ed;
+  border-color: #fed7aa;
+}
+
+.rme-detail-card-hasil {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.rme-detail-heading {
+  margin: 0 0 0.75rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.rme-kv-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.rme-kv-row {
+  display: grid;
+  grid-template-columns: 150px 14px minmax(0, 1fr);
+  align-items: baseline;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #0f172a;
+}
+
+.rme-kv-row-compact {
+  grid-template-columns: 125px 12px minmax(0, 1fr);
+}
+
+.rme-kv-label {
+  font-weight: 700;
+  color: #475569;
+}
+
+.rme-kv-colon {
+  font-weight: 700;
+  color: #64748b;
+  text-align: center;
+}
+
+.rme-kv-value {
+  color: #0f172a;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.rme-hasil-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.5rem;
+}
+
+.rme-alergi-card {
+  padding: 0.75rem 0.9rem;
+  background: #ffffff;
+  border-radius: 0.6rem;
+  border: 1px solid #fed7aa;
+}
+
+.rme-alergi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.rme-alergi-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #7c2d12;
+  line-height: 1.35;
+}
+
+.rme-alergi-category {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #9a3412;
+  background: #ffedd5;
+  border: 1px solid #fed7aa;
+  padding: 0.16rem 0.55rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rme-alergi-desc {
+  margin-top: 0.3rem;
+  font-size: 0.8125rem;
+  color: #9a3412;
+  line-height: 1.45;
+}
+
+.rme-resep-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+}
+
+.rme-resep-left {
+  color: #0f172a;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.rme-resep-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.rme-resep-cat {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 0.18rem 0.6rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+/* SOAP Input Structured Cards */
+.rme-soap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+  align-items: stretch;
+}
+
+.rme-soap-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rme-soap-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.rme-soap-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.rme-soap-hint {
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.rme-soap-subfields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 155px;
+  gap: 0.5rem;
+}
+
+.rme-soap-control {
+  padding: 0.44rem 0.65rem;
+  font-size: 0.8rem;
+  background: #ffffff;
+}
+
+.rme-soap-textarea {
+  font-size: 0.84rem;
+  padding: 0.6rem 0.75rem;
+  line-height: 1.5;
+  background: #ffffff;
+  min-height: 82px;
+  resize: vertical;
+}
+
+@media (max-width: 768px) {
+  .rme-detail-top-grid,
+  .rme-hasil-grid,
+  .rme-soap-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rme-soap-subfields {
+    grid-template-columns: 1fr;
+  }
+
+  .rme-kv-row,
+  .rme-kv-row-compact {
+    grid-template-columns: 125px 12px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .rme-resep-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+}

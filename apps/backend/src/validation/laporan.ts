@@ -3,16 +3,19 @@ import { dateSchema } from './common';
 
 export const TIPE_KONTEN_VALUES = ['TESTIMONI', 'EDUKASI'] as const;
 
-export const isValidTestimoniInitials = (val: string): boolean => {
+export const TESTIMONI_NAME_ERROR_MSG =
+  'Nama pemberi testimoni wajib diisi (2–100 karakter) dan hanya boleh berisi huruf, spasi, titik, tanda hubung, atau apostrof.';
+
+export const isValidTestimoniName = (val: string): boolean => {
   const trimmed = val.trim();
-  if (!trimmed || trimmed.length > 10) return false;
-  // Hanya huruf, titik, dan spasi (maks 10 karakter)
-  if (!/^[A-Za-z.\s]{1,10}$/.test(trimmed)) return false;
-  // Tolak nama lengkap seperti "Budi S" atau "Siti" tanpa inisial/titik bila > 3 huruf tanpa titik
-  const tokens = trimmed.split(/\s+/).filter(Boolean);
-  if (tokens.some((t) => !t.includes('.') && t.length > 3)) return false;
+  if (trimmed.length < 2 || trimmed.length > 100) return false;
+  if (!/[A-Za-zÀ-ÿ]/.test(trimmed)) return false;
+  if (!/^[A-Za-zÀ-ÿ.'\-\s]+$/.test(trimmed)) return false;
   return true;
 };
+
+// Alias kompatibilitas bila diimpor tempat lain
+export const isValidTestimoniInitials = isValidTestimoniName;
 
 export const periodeSchema = z.object({
   jenis_periode: z.enum(['HARIAN', 'BULANAN']).optional(),
@@ -34,11 +37,11 @@ export const kontenSchema = z
     terbit: z.boolean().default(true)
   })
   .superRefine((val, ctx) => {
-    if (val.tipe === 'TESTIMONI' && !isValidTestimoniInitials(val.judul)) {
+    if (val.tipe === 'TESTIMONI' && !isValidTestimoniName(val.judul)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['judul'],
-        message: 'Nama testimoni harus berupa inisial saja (maks 10 karakter, contoh: Ny. S. atau R.D.), bukan nama lengkap.'
+        message: TESTIMONI_NAME_ERROR_MSG
       });
     }
   });
@@ -53,11 +56,11 @@ export const kontenUpdateSchema = z
     terbit: z.boolean().optional()
   })
   .superRefine((val, ctx) => {
-    if (val.tipe === 'TESTIMONI' && val.judul !== undefined && !isValidTestimoniInitials(val.judul)) {
+    if (val.tipe === 'TESTIMONI' && val.judul !== undefined && !isValidTestimoniName(val.judul)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['judul'],
-        message: 'Nama testimoni harus berupa inisial saja (maks 10 karakter, contoh: Ny. S. atau R.D.), bukan nama lengkap.'
+        message: TESTIMONI_NAME_ERROR_MSG
       });
     }
   });

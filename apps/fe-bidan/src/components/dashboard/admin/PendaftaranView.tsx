@@ -137,7 +137,7 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
         const exact = rows.find((r) => String(r.nik || '').trim() === clean);
         if (exact) {
           applySelectedPasien(exact);
-          notify(`Pasien terdaftar "${exact.nama}" ditemukan dari NIK. Data pribadi diisi otomatis.`, 'success');
+          notify(`Pasien "${exact.nama}" ditemukan.`, 'success');
         }
       } catch {
         // Abaikan error lookup otomatis
@@ -174,11 +174,22 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
         </div>
 
         {selectedPasien ? (
-          <div style={{ padding: '0.75rem 0.9rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '0.6rem', color: '#065f46', fontSize: '0.84rem' }}>
-            <strong>Pasien Terdaftar Dipilih:</strong> {selectedPasien.nama} — NIK{' '}
-            <span style={{ fontFamily: 'monospace' }}>{selectedPasien.nik}</span>
-            {selectedPasien.no_rm ? ` (No. RM: ${selectedPasien.no_rm})` : ''}.{' '}
-            Data pribadi otomatis terisi dan tidak perlu diinput ulang; silakan pilih jadwal sesi dan layanan pemeriksaan.
+          <div style={{ padding: '0.85rem 1rem', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '0.6rem', color: '#065f46', fontSize: '0.84rem', display: 'grid', gap: '0.3rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '85px 12px minmax(0, 1fr)', alignItems: 'baseline' }}>
+              <strong>Nama</strong>
+              <span>:</span>
+              <span style={{ fontWeight: 600 }}>{selectedPasien.nama}</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '85px 12px minmax(0, 1fr)', alignItems: 'baseline' }}>
+              <strong>NIK</strong>
+              <span>:</span>
+              <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedPasien.nik}</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '85px 12px minmax(0, 1fr)', alignItems: 'baseline' }}>
+              <strong>No. RM</strong>
+              <span>:</span>
+              <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedPasien.no_rm || '-'}</span>
+            </div>
           </div>
         ) : (
           <div style={{ position: 'relative' }}>
@@ -212,11 +223,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
                       fontSize: '0.83rem'
                     }}
                   >
-                    <div style={{ fontWeight: 700, color: '#0f172a' }}>
-                      {p.nama} {p.no_rm ? `(${p.no_rm})` : ''}
-                    </div>
+                    <div style={{ fontWeight: 700, color: '#0f172a' }}>{p.nama}</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                      NIK: {p.nik} | Telp: {p.no_telepon || '-'} | Penjamin: {p.jenis_pembayaran || 'MANDIRI'}
+                      NIK: <span style={{ fontFamily: 'monospace' }}>{p.nik}</span> &bull; No. RM: <span style={{ fontFamily: 'monospace' }}>{p.no_rm || '-'}</span>
                     </div>
                   </button>
                 ))}

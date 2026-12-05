@@ -5,7 +5,13 @@ import config from '../config/env';
 import { flushQueue } from '../jobs/cron';
 import { hitungPanjangHariInklusif, paginate, periodRange } from '../validation/common';
 import LaporanRepository, { type AgregatItemPeriode } from '../repositories/laporan.repository';
-import { isValidTestimoniInitials, type KontenBody, type KontenUpdateBody, type PeriodeInput } from '../validation/laporan';
+import {
+  isValidTestimoniName,
+  TESTIMONI_NAME_ERROR_MSG,
+  type KontenBody,
+  type KontenUpdateBody,
+  type PeriodeInput
+} from '../validation/laporan';
 import db from '../db/pool';
 
 const sanitizePlainText = (val: string): string =>
@@ -618,10 +624,8 @@ export class LaporanService {
     if (!sanitized.judul || !sanitized.isi) {
       throw ApiError.validation('Judul dan isi konten tidak boleh kosong setelah sanitasi.');
     }
-    if (sanitized.tipe === 'TESTIMONI' && !isValidTestimoniInitials(sanitized.judul)) {
-      throw ApiError.validation(
-        'Nama testimoni harus berupa inisial saja (maks 10 karakter, contoh: Ny. S. atau R.D.), bukan nama lengkap.'
-      );
+    if (sanitized.tipe === 'TESTIMONI' && !isValidTestimoniName(sanitized.judul)) {
+      throw ApiError.validation(TESTIMONI_NAME_ERROR_MSG);
     }
     const row = await this.repository.createKonten(sanitized);
     if (!row) {
@@ -648,10 +652,8 @@ export class LaporanService {
       if (!String(payload.judul)) {
         throw ApiError.validation('Judul konten tidak boleh kosong.');
       }
-      if (targetTipe === 'TESTIMONI' && !isValidTestimoniInitials(String(payload.judul))) {
-        throw ApiError.validation(
-          'Nama testimoni harus berupa inisial saja (maks 10 karakter, contoh: Ny. S. atau R.D.), bukan nama lengkap.'
-        );
+      if (targetTipe === 'TESTIMONI' && !isValidTestimoniName(String(payload.judul))) {
+        throw ApiError.validation(TESTIMONI_NAME_ERROR_MSG);
       }
     }
     if (body.isi !== undefined) {

@@ -35,6 +35,29 @@ const emptyForm = {
   terbit: true
 };
 
+const validateJudulKonten = (tipe: TipeKonten, raw: string): string => {
+  const trimmed = raw.trim();
+  if (tipe === 'TESTIMONI') {
+    if (!trimmed) {
+      return 'Nama pemberi testimoni wajib diisi.';
+    }
+    if (trimmed.length < 2 || trimmed.length > 100) {
+      return 'Nama pemberi testimoni harus terdiri dari 2 hingga 100 karakter.';
+    }
+    if (!/[A-Za-zÀ-ÿ]/.test(trimmed) || !/^[A-Za-zÀ-ÿ.'\-\s]+$/.test(trimmed)) {
+      return 'Nama pemberi testimoni tidak valid. Gunakan huruf saja (tanpa angka atau simbol khusus).';
+    }
+    return '';
+  }
+  if (!trimmed) {
+    return 'Judul konten wajib diisi.';
+  }
+  if (trimmed.length > 150) {
+    return 'Judul konten maksimal 150 karakter.';
+  }
+  return '';
+};
+
 export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) => {
   const [rows, setRows] = useState<KontenRow[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -44,6 +67,8 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editing, setEditing] = useState<KontenRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
+  const [judulError, setJudulError] = useState<string>('');
+  const [isiError, setIsiError] = useState<string>('');
   const [uploading, setUploading] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
@@ -67,6 +92,8 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
   const openCreate = () => {
     setEditing(null);
     setForm({ ...emptyForm, urutan: rows.length + 1 });
+    setJudulError('');
+    setIsiError('');
     setModalOpen(true);
   };
 
@@ -80,6 +107,8 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
       urutan: Number(row.urutan ?? 0),
       terbit: Boolean(row.terbit)
     });
+    setJudulError('');
+    setIsiError('');
     setModalOpen(true);
   };
 
@@ -113,12 +142,11 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.judul.trim() || form.judul.trim().length > 150) {
-      notify('Judul wajib diisi dan maksimal 150 karakter.', 'error');
-      return;
-    }
-    if (!form.isi.trim()) {
-      notify('Isi konten wajib diisi.', 'error');
+    const jErr = validateJudulKonten(form.tipe, form.judul);
+    const iErr = !form.isi.trim() ? 'Isi konten wajib diisi.' : '';
+    setJudulError(jErr);
+    setIsiError(iErr);
+    if (jErr || iErr) {
       return;
     }
 
@@ -141,8 +169,13 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
       }
       setModalOpen(false);
       await loadData();
-    } catch (err) {
-      notify(pesanErrorApi(err, 'Gagal menyimpan konten publik.'), 'error');
+    } catch (err: any) {
+      const msg = pesanErrorApi(err, 'Gagal menyimpan konten publik.');
+      if (form.tipe === 'TESTIMONI' && /nama|judul|testimoni/i.test(msg)) {
+        setJudulError(msg);
+      } else {
+        notify(msg, 'error');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -329,14 +362,20 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
                 {editing ? 'Edit Konten Publik' : 'Tambah Konten Publik Baru'}
               </h3>
             </div>
-            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
+            <form noValidate onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
               <div className="dash-grid-2">
                 <div>
                   <label className="dash-label">Tipe Konten *</label>
                   <select
                     className="dash-select"
                     value={form.tipe}
-                    onChange={(e) => setForm({ ...form, tipe: e.target.value as TipeKonten })}
+                    onChange={(e) => {
+                      const nextTipe = e.target.value as TipeKonten;
+                      setForm({ ...form, tipe: nextTipe });
+                      if (judulError) {
+                        setJudulError(validateJudulKonten(nextTipe, form.judul));
+                      }
+                    }}
                   >
                     {TIPE_OPTIONS.map((t) => (
                       <option key={t.value} value={t.value}>{t.label}</option>
@@ -358,30 +397,77 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
               <div>
                 <label className="dash-label">
                   {form.tipe === 'TESTIMONI'
-                    ? 'Inisial Pemberi Testimoni * (Maks 10 karakter, cth: Ny. S. / R.D.)'
+                    ? 'Nama Pemberi Testimoni *'
                     : 'Judul Konten * (Maks 150 karakter)'}
                 </label>
                 <input
                   type="text"
-                  required
-                  maxLength={form.tipe === 'TESTIMONI' ? 10 : 150}
+                  maxLength={form.tipe === 'TESTIMONI' ? 100 : 150}
+                  aria-invalid={Boolean(judulError)}
                   className="dash-input"
-                  placeholder={form.tipe === 'TESTIMONI' ? 'cth: Ny. S.' : 'Judul konten'}
+                  style={judulError ? { borderColor: '#dc2626', boxShadow: '0 0 0 2px rgba(220, 38, 38, 0.12)' } : undefined}
+                  placeholder={form.tipe === 'TESTIMONI' ? 'cth: Ghazy Hikmatiar' : 'Judul konten'}
                   value={form.judul}
-                  onChange={(e) => setForm({ ...form, judul: e.target.value })}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm({ ...form, judul: val });
+                    if (judulError || (form.tipe === 'TESTIMONI' && val.length > 0 && !/^[A-Za-zÀ-ÿ.'\-\s]*$/.test(val))) {
+                      setJudulError(validateJudulKonten(form.tipe, val));
+                    }
+                  }}
+                  onBlur={() => {
+                    if (form.judul.trim()) {
+                      setJudulError(validateJudulKonten(form.tipe, form.judul));
+                    }
+                  }}
                 />
+                {judulError && (
+                  <p
+                    role="alert"
+                    style={{
+                      margin: '0.32rem 0 0',
+                      fontSize: '0.76rem',
+                      color: '#dc2626',
+                      fontWeight: 600,
+                      lineHeight: 1.4
+                    }}
+                  >
+                    {judulError}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label className="dash-label">Isi Konten *</label>
+                <label className="dash-label">
+                  {form.tipe === 'TESTIMONI' ? 'Isi Testimoni *' : 'Isi Konten *'}
+                </label>
                 <textarea
                   rows={4}
-                  required
+                  aria-invalid={Boolean(isiError)}
                   className="dash-input"
+                  style={isiError ? { borderColor: '#dc2626', boxShadow: '0 0 0 2px rgba(220, 38, 38, 0.12)' } : undefined}
                   placeholder="Tulis isi konten yang akan ditampilkan..."
                   value={form.isi}
-                  onChange={(e) => setForm({ ...form, isi: e.target.value })}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm({ ...form, isi: val });
+                    if (isiError && val.trim()) setIsiError('');
+                  }}
                 />
+                {isiError && (
+                  <p
+                    role="alert"
+                    style={{
+                      margin: '0.32rem 0 0',
+                      fontSize: '0.76rem',
+                      color: '#dc2626',
+                      fontWeight: 600,
+                      lineHeight: 1.4
+                    }}
+                  >
+                    {isiError}
+                  </p>
+                )}
               </div>
 
               <div>

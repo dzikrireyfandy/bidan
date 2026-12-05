@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
-import { mapRmeRow, RmeSavedRow } from '../helpers';
+import {
+  formatKategoriObat,
+  formatReadableLabel,
+  formatWaktuWib,
+  mapRmeRow,
+  RmeSavedRow
+} from '../helpers';
 import { Pagination } from '../../common/Pagination';
 
 interface RmeRiwayatViewProps {
@@ -15,6 +21,7 @@ interface RmeDetailData {
   no_dokumen: string | null;
   status_kelengkapan: 'LENGKAP' | 'BELUM_LENGKAP' | string;
   waktu_pemeriksaan: string | null;
+  waktu_diperbarui?: string | null;
   pasien: {
     pasien_id: string;
     no_rm: string;
@@ -71,6 +78,9 @@ interface RmeDetailData {
   resep_list: Array<{
     nama_obat: string;
     kode_obat?: string | null;
+    kategori?: string | null;
+    golongan?: string | null;
+    bentuk?: string | null;
     satuan?: string | null;
     jumlah: number;
     aturan_pakai?: string | null;
@@ -78,6 +88,44 @@ interface RmeDetailData {
   }>;
   catatan_list: Array<{ isi: string; jenis?: string | null; waktu?: string | null; penulis?: string | null }>;
 }
+
+const hitungUmurPasien = (rawTgl: string | null | undefined): string => {
+  if (!rawTgl) return '-';
+  const birth = new Date(rawTgl);
+  if (Number.isNaN(birth.getTime())) return '-';
+  const now = new Date();
+  let years = now.getFullYear() - birth.getFullYear();
+  let months = now.getMonth() - birth.getMonth();
+  if (now.getDate() < birth.getDate()) months -= 1;
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  if (years < 0) return '-';
+  return years > 0 ? `${years} tahun` : `${months} bulan`;
+};
+
+const bersihkanRencanaDariResep = (rencana: string | null | undefined, hasResep: boolean): string => {
+  const raw = String(rencana || '').trim();
+  if (!raw) return '';
+  if (!hasResep) return raw;
+  return raw
+    .replace(/\s*\|\s*Resep:\s*.+$/i, '')
+    .replace(/^Resep:\s*.+$/i, '')
+    .trim();
+};
+
+const KvRow: React.FC<{ label: string; value: React.ReactNode; compact?: boolean }> = ({
+  label,
+  value,
+  compact = false
+}) => (
+  <div className={compact ? 'rme-kv-row rme-kv-row-compact' : 'rme-kv-row'}>
+    <span className="rme-kv-label">{label}</span>
+    <span className="rme-kv-colon">:</span>
+    <span className="rme-kv-value">{value}</span>
+  </div>
+);
 
 export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, refreshToken = 0 }) => {
   const [rmeSavedList, setRmeSavedList] = useState<RmeSavedRow[]>([]);
@@ -178,7 +226,10 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
             className="dash-input"
             placeholder="Cari nama, NIK, diagnosa..."
             value={rmeSearchTerm}
-            onChange={(e) => { setRmeSearchTerm(e.target.value); setRmeCurrentPage(1); }}
+            onChange={(e) => {
+              setRmeSearchTerm(e.target.value);
+              setRmeCurrentPage(1);
+            }}
           />
         </div>
       </div>
@@ -188,7 +239,7 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
           <thead>
             <tr>
               <th>No. Dokumen</th>
-              <th>Waktu</th>
+              <th>Waktu Pemeriksaan</th>
               <th>Nama Pasien</th>
               <th>NIK</th>
               <th>Tanda Vital</th>
@@ -214,7 +265,7 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
                     style={{ padding: '0.35rem 0.8rem', fontSize: '0.78rem' }}
                     onClick={() => setListReloadKey((key) => key + 1)}
                   >
-                    Coba lagi
+                    Coba Lagi
                   </button>
                 </td>
               </tr>
@@ -310,7 +361,7 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
               background: '#ffffff',
               borderRadius: '1rem',
               width: '100%',
-              maxWidth: '760px',
+              maxWidth: '800px',
               maxHeight: '90vh',
               overflowY: 'auto',
               boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.3)',
@@ -319,13 +370,21 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
           >
             <div style={{ padding: '1.15rem 1.4rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
               <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                <h3 style={{ fontSize: '1.12rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                   Rincian Rekam Medis Elektronik
                 </h3>
                 <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-                  No. Dokumen: <strong>{detailData?.no_dokumen || selectedRow.id}</strong>
+                  Nomor Dokumen: <strong>{detailData?.no_dokumen || selectedRow.id}</strong>
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={handleCloseDetail}
+                aria-label="Tutup rincian RME"
+                style={{ width: '32px', height: '32px', borderRadius: '50%', border: 'none', background: '#f1f5f9', color: '#475569', fontSize: '1.1rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                &times;
+              </button>
             </div>
 
             <div style={{ padding: '1.25rem 1.4rem' }}>
@@ -339,200 +398,269 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
                 </div>
               ) : detailData ? (
                 <div style={{ display: 'grid', gap: '1rem' }}>
-                  {/* Identitas Pasien & Tenaga Medis */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.9rem' }}>
-                    <div style={{ padding: '0.9rem', background: '#f8fafc', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-                        Identitas Pasien
+                  {/* 1. Identitas Pasien & Pemeriksaan */}
+                  <div className="rme-detail-top-grid">
+                    <section className="rme-detail-card">
+                      <h4 className="rme-detail-heading">Identitas Pasien</h4>
+                      <div className="rme-kv-list">
+                        <KvRow label="Nama" value={detailData.pasien.nama || '-'} />
+                        <KvRow label="Umur" value={hitungUmurPasien(detailData.pasien.tgl_lahir)} />
+                        <KvRow
+                          label="NIK"
+                          value={<span style={{ fontFamily: 'monospace' }}>{detailData.pasien.nik || '-'}</span>}
+                        />
+                        <KvRow
+                          label="Nomor RM"
+                          value={<span style={{ fontFamily: 'monospace' }}>{detailData.pasien.no_rm || '-'}</span>}
+                        />
+                        <KvRow
+                          label="Penjamin"
+                          value={formatReadableLabel(detailData.pasien.jenis_pembayaran || 'MANDIRI')}
+                        />
+                        <KvRow label="Alamat" value={detailData.pasien.alamat || '-'} />
                       </div>
-                      <div style={{ fontSize: '0.85rem', color: '#0f172a', display: 'grid', gap: '0.25rem' }}>
-                        <div><strong>Nama:</strong> {detailData.pasien.nama}</div>
-                        <div>
-                          <strong>Umur:</strong>{' '}
-                          {(() => {
-                            const rawTgl = detailData.pasien.tgl_lahir;
-                            if (!rawTgl) return '-';
-                            const birth = new Date(rawTgl);
-                            if (Number.isNaN(birth.getTime())) return '-';
-                            const now = new Date();
-                            let years = now.getFullYear() - birth.getFullYear();
-                            let months = now.getMonth() - birth.getMonth();
-                            if (now.getDate() < birth.getDate()) months -= 1;
-                            if (months < 0) {
-                              years -= 1;
-                              months += 12;
-                            }
-                            if (years < 0) return '-';
-                            return years > 0 ? `${years} tahun` : `${months} bulan`;
-                          })()}
-                        </div>
-                        <div><strong>NIK:</strong> <span style={{ fontFamily: 'monospace' }}>{detailData.pasien.nik}</span></div>
-                        <div><strong>No. RM:</strong> {detailData.pasien.no_rm}</div>
-                        <div><strong>Penjamin:</strong> {detailData.pasien.jenis_pembayaran || 'MANDIRI'}</div>
-                        <div><strong>Alamat:</strong> {detailData.pasien.alamat || '-'}</div>
-                      </div>
-                    </div>
+                    </section>
 
-                    <div style={{ padding: '0.9rem', background: '#f8fafc', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-                        Pemeriksaan &amp; Tenaga Medis
+                    <section className="rme-detail-card">
+                      <h4 className="rme-detail-heading">Pemeriksaan</h4>
+                      <div className="rme-kv-list">
+                        <KvRow
+                          label="Waktu Pemeriksaan"
+                          value={
+                            detailData.waktu_pemeriksaan
+                              ? formatWaktuWib(detailData.waktu_pemeriksaan)
+                              : selectedRow.waktu
+                          }
+                        />
+                        {detailData.waktu_diperbarui && (
+                          <KvRow
+                            label="Terakhir Diperbarui"
+                            value={formatWaktuWib(detailData.waktu_diperbarui)}
+                          />
+                        )}
+                        <KvRow label="Tenaga Medis" value={detailData.tenaga_medis.nama || '-'} />
+                        <KvRow
+                          label="Status Koreksi"
+                          value={detailData.sudah_dikoreksi ? 'Sudah Dikoreksi' : 'Asli'}
+                        />
                       </div>
-                      <div style={{ fontSize: '0.85rem', color: '#0f172a', display: 'grid', gap: '0.25rem' }}>
-                        <div>
-                          <strong>Waktu Pemeriksaan:</strong>{' '}
-                          {detailData.waktu_pemeriksaan
-                            ? new Date(detailData.waktu_pemeriksaan).toLocaleString('id-ID')
-                            : selectedRow.waktu}
-                        </div>
-                        <div><strong>Tenaga Medis:</strong> {detailData.tenaga_medis.nama || '-'}</div>
-                        <div><strong>Profesi:</strong> {detailData.tenaga_medis.profesi || '-'}</div>
-                        <div><strong>Unit:</strong> {detailData.tenaga_medis.unit_nama || '-'}</div>
-                        <div>
-                          <strong>Status Koreksi:</strong>{' '}
-                          {detailData.sudah_dikoreksi ? 'Sudah Dikoreksi' : 'Asli'}
-                        </div>
-                      </div>
-                    </div>
+                    </section>
                   </div>
 
-                  <div style={{ padding: '0.9rem', background: '#fff7ed', borderRadius: '0.75rem', border: '1px solid #fed7aa' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#9a3412', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
+                  {/* 2. Alergi */}
+                  <section className="rme-detail-card rme-detail-card-alergi">
+                    <h4 className="rme-detail-heading" style={{ color: '#9a3412', borderBottomColor: '#fed7aa' }}>
                       Alergi &amp; Kondisi Khusus
-                    </div>
-                    {detailData.alergi_list.length === 0 ? (
-                      <div style={{ fontSize: '0.84rem', color: '#9a3412' }}>Tidak ada alergi atau kondisi khusus tercatat.</div>
-                    ) : (
-                      <div style={{ display: 'grid', gap: '0.45rem' }}>
-                        {detailData.alergi_list.map((a) => {
-                          const aktif = a.aktif !== false && a.aktif !== 0;
-                          return (
-                            <div key={a.alergi_id} style={{ padding: '0.55rem 0.7rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #fed7aa', fontSize: '0.83rem', color: '#7c2d12' }}>
-                              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
-                                <strong>[{a.kategori}] {a.nama}</strong>
-                                <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '0.1rem 0.4rem', borderRadius: '9999px', background: aktif ? '#ecfdf5' : '#f1f5f9', color: aktif ? '#065f46' : '#64748b', border: `1px solid ${aktif ? '#a7f3d0' : '#e2e8f0'}` }}>{aktif ? 'Aktif' : 'Nonaktif'}</span>
-                                {a.kunjungan_id && a.kunjungan_id === detailData.kunjungan_id && (
-                                  <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#9a3412' }}>Kunjungan ini</span>
+                    </h4>
+                    {(() => {
+                      const alergiTampil = detailData.alergi_list.filter(
+                        (a) => a.aktif !== false && a.aktif !== 0
+                      );
+                      if (alergiTampil.length === 0) {
+                        return (
+                          <div style={{ fontSize: '0.84rem', color: '#9a3412' }}>
+                            Tidak ada alergi atau kondisi khusus tercatat.
+                          </div>
+                        );
+                      }
+                      return (
+                        <div style={{ display: 'grid', gap: '0.55rem' }}>
+                          {alergiTampil.map((a) => {
+                            const deskripsiParts = [
+                              a.nama_obat ? `Obat terkait: ${a.nama_obat}` : '',
+                              a.keterangan || ''
+                            ].filter(Boolean);
+                            return (
+                              <div key={a.alergi_id} className="rme-alergi-card">
+                                <div className="rme-alergi-top">
+                                  <div className="rme-alergi-name">{a.nama}</div>
+                                  <span className="rme-alergi-category">
+                                    {formatReadableLabel(a.kategori)}
+                                  </span>
+                                </div>
+                                {deskripsiParts.length > 0 && (
+                                  <div className="rme-alergi-desc">{deskripsiParts.join(' — ')}</div>
                                 )}
                               </div>
-                              {a.nama_obat && <div style={{ fontSize: '0.78rem', color: '#9a3412' }}>Obat: {a.nama_obat}</div>}
-                              {a.keterangan && <div style={{ fontSize: '0.78rem', color: '#9a3412' }}>{a.keterangan}</div>}
-                              {a.created_at && <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Dicatat: {new Date(a.created_at).toLocaleString('id-ID')}</div>}
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
+                  </section>
+
+                  {/* 3. Hasil */}
+                  <section className="rme-detail-card rme-detail-card-hasil">
+                    <h4 className="rme-detail-heading" style={{ color: '#166534', borderBottomColor: '#bbf7d0' }}>
+                      Hasil
+                    </h4>
+                    <div className="rme-hasil-grid">
+                      <KvRow
+                        compact
+                        label="Tekanan Darah"
+                        value={
+                          detailData.tanda_vital.sistolik != null && detailData.tanda_vital.diastolik != null
+                            ? `${detailData.tanda_vital.sistolik}/${detailData.tanda_vital.diastolik} mmHg`
+                            : '-'
+                        }
+                      />
+                      <KvRow
+                        compact
+                        label="Nadi"
+                        value={detailData.tanda_vital.nadi != null ? `${detailData.tanda_vital.nadi} x/mnt` : '-'}
+                      />
+                      <KvRow
+                        compact
+                        label="Respirasi"
+                        value={
+                          detailData.tanda_vital.frekuensi_napas != null
+                            ? `${detailData.tanda_vital.frekuensi_napas} x/mnt`
+                            : '-'
+                        }
+                      />
+                      <KvRow
+                        compact
+                        label="Suhu"
+                        value={detailData.tanda_vital.suhu != null ? `${detailData.tanda_vital.suhu} °C` : '-'}
+                      />
+                      <KvRow
+                        compact
+                        label="SpO2"
+                        value={detailData.tanda_vital.spo2 != null ? `${detailData.tanda_vital.spo2}%` : '-'}
+                      />
+                      <KvRow
+                        compact
+                        label="Berat Badan"
+                        value={detailData.tanda_vital.berat_badan != null ? `${detailData.tanda_vital.berat_badan} kg` : '-'}
+                      />
+                      <KvRow
+                        compact
+                        label="Tinggi Badan"
+                        value={detailData.tanda_vital.tinggi_badan != null ? `${detailData.tanda_vital.tinggi_badan} cm` : '-'}
+                      />
+                      <KvRow
+                        compact
+                        label="DJJ"
+                        value={detailData.pemeriksaan.djj != null ? `${detailData.pemeriksaan.djj} dpm` : '-'}
+                      />
+                      <KvRow
+                        compact
+                        label="Tinggi Fundus"
+                        value={
+                          detailData.pemeriksaan.tinggi_fundus != null
+                            ? `${detailData.pemeriksaan.tinggi_fundus} cm`
+                            : '-'
+                        }
+                      />
+                    </div>
+                  </section>
+
+                  {/* 4. Catatan Pemeriksaan (SOAP) */}
+                  <section className="rme-detail-card">
+                    <h4 className="rme-detail-heading">Catatan Pemeriksaan (SOAP)</h4>
+                    <div className="rme-kv-list">
+                      <KvRow label="Subjektif" value={detailData.pemeriksaan.keluhan || '-'} />
+                      <KvRow label="Objektif" value={detailData.pemeriksaan.pemeriksaan_fisik || '-'} />
+                      <KvRow
+                        label="Asesmen"
+                        value={
+                          detailData.diagnosa_list.length > 0 ? (
+                            <div style={{ display: 'grid', gap: '0.2rem' }}>
+                              {detailData.diagnosa_list.map((d, idx) => (
+                                <div key={idx}>
+                                  {d.nama}
+                                  {d.kode_icd && d.kode_icd !== '-' ? ` (${d.kode_icd})` : ''}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            detailData.pemeriksaan.asesmen || '-'
+                          )
+                        }
+                      />
+                      <KvRow
+                        label="Rencana Tindakan"
+                        value={(() => {
+                          const rencanaBersih = bersihkanRencanaDariResep(
+                            detailData.pemeriksaan.rencana,
+                            detailData.resep_list.length > 0
+                          );
+                          const adaTindakan = detailData.tindakan_list.length > 0;
+                          if (!rencanaBersih && !adaTindakan) return '-';
+                          return (
+                            <div style={{ display: 'grid', gap: '0.25rem' }}>
+                              {rencanaBersih && <div>{rencanaBersih}</div>}
+                              {adaTindakan &&
+                                detailData.tindakan_list.map((t, idx) => (
+                                  <div key={idx}>
+                                    &bull; {t.nama}
+                                    {t.pelaksana ? ` — ${t.pelaksana}` : ''}
+                                  </div>
+                                ))}
+                            </div>
+                          );
+                        })()}
+                      />
+                      {detailData.pemeriksaan.tgl_kontrol_ulang && (
+                        <KvRow label="Kontrol Ulang" value={detailData.pemeriksaan.tgl_kontrol_ulang} />
+                      )}
+                      {detailData.pemeriksaan.protokol_tambahan && (
+                        <KvRow label="Protokol" value={detailData.pemeriksaan.protokol_tambahan} />
+                      )}
+                      {detailData.pemeriksaan.catatan_edukasi && (
+                        <KvRow label="Catatan Edukasi" value={detailData.pemeriksaan.catatan_edukasi} />
+                      )}
+                      {detailData.pemeriksaan.catatan_bebas && (
+                        <KvRow label="Catatan Lainnya" value={detailData.pemeriksaan.catatan_bebas} />
+                      )}
+                    </div>
+                  </section>
+
+                  {/* 5. Bagian Resep */}
+                  <section className="rme-detail-card">
+                    <h4 className="rme-detail-heading">Resep</h4>
+                    {detailData.resep_list.length === 0 ? (
+                      <div style={{ fontSize: '0.84rem', color: '#64748b' }}>
+                        Tidak ada resep obat tercatat.
+                      </div>
+                    ) : (
+                      <div style={{ display: 'grid', gap: '0.5rem' }}>
+                        {detailData.resep_list.map((r, idx) => {
+                          const satuanClean = String(r.satuan || 'unit').toLowerCase();
+                          const kategoriClean = formatKategoriObat(r.kategori, r.golongan);
+                          return (
+                            <div key={idx} className="rme-resep-row">
+                              <div className="rme-resep-left">
+                                <strong>{r.nama_obat}</strong>{' '}
+                                <span style={{ color: '#475569', fontWeight: 500 }}>
+                                  ({r.jumlah} {satuanClean})
+                                </span>
+                              </div>
+                              <div className="rme-resep-right">
+                                <span className="rme-resep-cat">{kategoriClean}</span>
+                              </div>
                             </div>
                           );
                         })}
                       </div>
                     )}
-                  </div>
+                  </section>
 
-                  {/* Tanda Vital & Pemeriksaan Fisik */}
-                  <div style={{ padding: '0.9rem', background: '#f0fdf4', borderRadius: '0.75rem', border: '1px solid #bbf7d0' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#166534', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-                      Hasil Pemeriksaan Fisik &amp; Tanda Vital
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.45rem', fontSize: '0.83rem', color: '#14532d' }}>
-                      <div>
-                        <strong>Tekanan Darah:</strong>{' '}
-                        {detailData.tanda_vital.sistolik != null && detailData.tanda_vital.diastolik != null
-                          ? `${detailData.tanda_vital.sistolik}/${detailData.tanda_vital.diastolik} mmHg`
-                          : '-'}
-                      </div>
-                      <div><strong>Nadi:</strong> {detailData.tanda_vital.nadi != null ? `${detailData.tanda_vital.nadi} x/mnt` : '-'}</div>
-                      <div><strong>Respirasi:</strong> {detailData.tanda_vital.frekuensi_napas != null ? `${detailData.tanda_vital.frekuensi_napas} x/mnt` : '-'}</div>
-                      <div><strong>Suhu:</strong> {detailData.tanda_vital.suhu != null ? `${detailData.tanda_vital.suhu} °C` : '-'}</div>
-                      <div><strong>SpO2:</strong> {detailData.tanda_vital.spo2 != null ? `${detailData.tanda_vital.spo2}%` : '-'}</div>
-                      <div><strong>Berat Badan:</strong> {detailData.tanda_vital.berat_badan != null ? `${detailData.tanda_vital.berat_badan} kg` : '-'}</div>
-                      <div><strong>Tinggi Badan:</strong> {detailData.tanda_vital.tinggi_badan != null ? `${detailData.tanda_vital.tinggi_badan} cm` : '-'}</div>
-                      <div><strong>DJJ:</strong> {detailData.pemeriksaan.djj != null ? `${detailData.pemeriksaan.djj} dpm` : '-'}</div>
-                      <div><strong>TFU:</strong> {detailData.pemeriksaan.tinggi_fundus != null ? `${detailData.pemeriksaan.tinggi_fundus} cm` : '-'}</div>
-                    </div>
-                  </div>
-
-                  {/* SOAP: Keluhan Utama, Pemeriksaan Fisik, Diagnosis, Rencana */}
-                  <div style={{ display: 'grid', gap: '0.75rem', padding: '0.9rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0', background: '#ffffff' }}>
-                    <div>
-                      <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569' }}>Keluhan Utama (Subjektif)</div>
-                      <div style={{ fontSize: '0.86rem', color: '#0f172a', marginTop: '0.2rem' }}>{detailData.pemeriksaan.keluhan || '-'}</div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569' }}>Riwayat &amp; Pemeriksaan Fisik (Objektif)</div>
-                      <div style={{ fontSize: '0.86rem', color: '#0f172a', marginTop: '0.2rem' }}>{detailData.pemeriksaan.pemeriksaan_fisik || '-'}</div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569' }}>Diagnosis (Asesmen)</div>
-                      <div style={{ fontSize: '0.86rem', color: '#0f172a', marginTop: '0.2rem' }}>
-                        {detailData.diagnosa_list.length > 0
-                          ? detailData.diagnosa_list.map((d, idx) => (
-                              <div key={idx}>• {d.nama}{d.kode_icd ? ` (${d.kode_icd})` : ''}</div>
-                            ))
-                          : detailData.pemeriksaan.asesmen || '-'}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569' }}>Rencana &amp; Tindakan Medis</div>
-                      <div style={{ fontSize: '0.86rem', color: '#0f172a', marginTop: '0.2rem' }}>
-                        {detailData.pemeriksaan.rencana && <div style={{ marginBottom: '0.3rem' }}>{detailData.pemeriksaan.rencana}</div>}
-                        {detailData.tindakan_list.length > 0 ? (
-                          detailData.tindakan_list.map((t, idx) => (
-                            <div key={idx}>• {t.nama}{t.pelaksana ? ` — ${t.pelaksana}` : ''}</div>
-                          ))
-                        ) : (
-                          !detailData.pemeriksaan.rencana && '-'
-                        )}
-                      </div>
-                    </div>
-                    {detailData.pemeriksaan.tgl_kontrol_ulang && (
-                      <div>
-                        <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569' }}>Kontrol Ulang</div>
-                        <div style={{ fontSize: '0.86rem', color: '#0f172a', marginTop: '0.2rem' }}>{detailData.pemeriksaan.tgl_kontrol_ulang}</div>
-                      </div>
-                    )}
-                    {(detailData.pemeriksaan.protokol_tambahan || detailData.pemeriksaan.catatan_edukasi || detailData.pemeriksaan.catatan_bebas) && (
-                      <div>
-                        <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569' }}>Catatan Tambahan</div>
-                        <div style={{ fontSize: '0.86rem', color: '#0f172a', marginTop: '0.2rem', display: 'grid', gap: '0.2rem' }}>
-                          {detailData.pemeriksaan.protokol_tambahan && <div>Protokol: {detailData.pemeriksaan.protokol_tambahan}</div>}
-                          {detailData.pemeriksaan.catatan_edukasi && <div>Edukasi: {detailData.pemeriksaan.catatan_edukasi}</div>}
-                          {detailData.pemeriksaan.catatan_bebas && <div>Catatan: {detailData.pemeriksaan.catatan_bebas}</div>}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Resep / Pengobatan */}
-                  <div style={{ padding: '0.9rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
-                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#475569', marginBottom: '0.4rem' }}>
-                      Resep / Pengobatan
-                    </div>
-                    {detailData.resep_list.length === 0 ? (
-                      <div style={{ fontSize: '0.84rem', color: '#64748b' }}>Tidak ada resep obat tercatat.</div>
-                    ) : (
-                      <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.84rem', color: '#0f172a', display: 'grid', gap: '0.25rem' }}>
-                        {detailData.resep_list.map((r, idx) => (
-                          <li key={idx}>
-                            <strong>{r.nama_obat}</strong> ({r.jumlah} {r.satuan || 'unit'})
-                            {r.aturan_pakai ? ` — ${r.aturan_pakai}` : ''}
-                            {r.status ? ` (${r.status})` : ''}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  {/* Catatan Medis Lainnya */}
+                  {/* 6. Catatan Medis Lainnya */}
                   {detailData.catatan_list.length > 0 && (
-                    <div style={{ padding: '0.9rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0', background: '#fffbeb' }}>
-                      <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#92400e', marginBottom: '0.4rem' }}>
+                    <section className="rme-detail-card" style={{ background: '#fffbeb', borderColor: '#fde68a' }}>
+                      <h4 className="rme-detail-heading" style={{ color: '#92400e', borderBottomColor: '#fde68a' }}>
                         Catatan Medis Lainnya
-                      </div>
+                      </h4>
                       <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.84rem', color: '#78350f' }}>
                         {detailData.catatan_list.map((c, idx) => (
                           <div key={idx}>
-                            • {c.isi}
+                            &bull; {c.isi}
                             {c.penulis ? ` — (${c.penulis})` : ''}
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </section>
                   )}
                 </div>
               ) : null}

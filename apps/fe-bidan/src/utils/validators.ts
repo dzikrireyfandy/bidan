@@ -5,6 +5,28 @@ export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
+export function formatTitleCaseName(value: string): string {
+  return value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) =>
+      word
+        .toLowerCase()
+        .replace(/(^|['-])([a-zà-ÿ])/g, (_m, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`)
+    )
+    .join(' ');
+}
+
+export function formatLiveTitleCaseName(value: string): string {
+  return value.replace(/\S+/g, (word) =>
+    word
+      .toLowerCase()
+      .replace(/(^|['-])([a-zà-ÿ])/g, (_m, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`)
+  );
+}
+
 export function validateEmail(value: string, required = true): string | null {
   const raw = value.trim();
   if (!raw) {

@@ -6,6 +6,7 @@ import { RmeSoapForm } from './RmeSoapForm';
 import { RmeResepPanel } from './RmeResepPanel';
 import { pesanErrorApi } from '../../../api/errors';
 import {
+  formatReadableLabel,
   GUID_CLIENT_REGEX,
   MasterLayananRow,
   NotifyFn,
@@ -19,7 +20,14 @@ interface RmeInputViewProps {
   queue: any[];
   patients: any[];
   masterLayananList: MasterLayananRow[];
-  masterObatList: Array<{ obat_id: string; nama_generik: string; harga_jual: number; satuan?: string }>;
+  masterObatList: Array<{
+    obat_id: string;
+    nama_generik: string;
+    harga_jual: number;
+    satuan?: string;
+    kategori?: string;
+    golongan?: string;
+  }>;
   handoff?: RmeHandoff | null;
   onHandoffConsumed?: () => void;
   onSaved?: () => void;
@@ -84,6 +92,9 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
     nama: string;
     qty: number;
     harga_satuan: number;
+    satuan?: string;
+    kategori?: string;
+    golongan?: string;
   }>>([]);
   const [rmeForm, setRmeForm] = useState({
     tekanan_darah_sistolik: '',
@@ -163,7 +174,10 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
             obat_id: found.obat_id,
             nama: found.nama_generik,
             qty,
-            harga_satuan: found.harga_jual
+            harga_satuan: found.harga_jual,
+            satuan: found.satuan,
+            kategori: found.kategori,
+            golongan: found.golongan
           }
         ];
       });
@@ -240,10 +254,8 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         return;
       }
 
-      const obatSummaryText = rmeObatItems.map((o) => `${o.nama} (${o.qty}x)`).join(', ');
-      const combinedPlan = [rmeForm.tindakan_resep.trim(), obatSummaryText ? `Resep: ${obatSummaryText}` : '']
-        .filter(Boolean)
-        .join(' | ');
+      const planText = rmeForm.tindakan_resep.trim();
+      const combinedPlan = planText || (rmeObatItems.length > 0 ? 'Pemberian terapi obat sesuai resep' : '');
 
       if (!combinedPlan) {
         notify('Isi rencana tindakan (P — Plan) atau tambahkan minimal satu resep obat.', 'error');
@@ -501,43 +513,47 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
                 )}
               {existingAlergi
                 .filter((a) => a.aktif !== false && a.aktif !== 0 && !alergiNonaktifIds.includes(a.alergi_id))
-                .map((a) => {
-                  const tglSrc = a.kunjungan_waktu || a.kunjungan_tanggal || a.created_at;
-                  const tglLabel = tglSrc
-                    ? new Date(tglSrc).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' })
-                    : '-';
-                  return (
+                .map((a) => (
                     <div
                       key={a.alergi_id}
                       style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.7rem', background: '#ffffff', borderRadius: '6px', border: '1px solid #fde68a', fontSize: '0.78rem' }}
                     >
-                      <div>
-                        <strong style={{ color: '#9a3412' }}>[{a.kategori}] {a.nama}</strong>
-                        {a.keterangan ? ` — ${a.keterangan}` : ''}
-                        <span style={{ color: '#64748b', marginLeft: '0.45rem' }}>
-                          (Dicatat saat kunjungan: {tglLabel})
-                        </span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                          <strong style={{ color: '#9a3412' }}>{a.nama}</strong>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#9a3412', background: '#ffedd5', padding: '0.1rem 0.45rem', borderRadius: '9999px', flexShrink: 0 }}>
+                            {formatReadableLabel(a.kategori)}
+                          </span>
+                        </div>
+                        {a.keterangan && (
+                          <div style={{ color: '#78350f', marginTop: '0.15rem' }}>{a.keterangan}</div>
+                        )}
                       </div>
                       <button
                         type="button"
                         className="btn btn-secondary"
-                        style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem', color: '#dc2626' }}
+                        style={{ padding: '0.2rem 0.55rem', fontSize: '0.72rem', color: '#dc2626', flexShrink: 0 }}
                         onClick={() => setAlergiNonaktifIds((prev) => [...prev, a.alergi_id])}
                       >
                         Nonaktifkan
                       </button>
                     </div>
-                  );
-                })}
+                  ))}
               {alergiBaruList.map((a, idx) => (
                 <div
                   key={`new-${idx}`}
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.7rem', background: '#fef3c7', borderRadius: '6px', border: '1px dashed #d97706', fontSize: '0.78rem' }}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.65rem', padding: '0.5rem 0.75rem', background: '#fef3c7', borderRadius: '6px', border: '1px dashed #d97706', fontSize: '0.78rem' }}
                 >
-                  <div>
-                    <strong style={{ color: '#92400e' }}>[BARU: {a.kategori}] {a.nama}</strong>
-                    {a.obat_nama ? ` (Obat: ${a.obat_nama})` : ''}
-                    {a.keterangan ? ` — ${a.keterangan}` : ''}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                      <strong style={{ color: '#92400e' }}>{a.nama}{a.obat_nama ? ` (${a.obat_nama})` : ''}</strong>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#92400e', background: '#fde68a', padding: '0.1rem 0.45rem', borderRadius: '9999px', flexShrink: 0 }}>
+                        {formatReadableLabel(a.kategori)}
+                      </span>
+                    </div>
+                    {a.keterangan && (
+                      <div style={{ color: '#78350f', marginTop: '0.15rem' }}>{a.keterangan}</div>
+                    )}
                   </div>
                   <button
                     type="button"

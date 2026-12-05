@@ -4,6 +4,7 @@ import ApiError from '../errors/ApiError';
 import { signToken } from '../middleware/auth';
 import type { AuthContext, Peran, SubPeran } from '../types';
 import AuthRepository from '../repositories/auth.repository';
+import { toTitleCaseName } from '../validation/auth';
 import { sendMail, urlSistemPublik } from '../jobs/mailer';
 import { renderOtpEmailHtml, SUBJECT_OTP_EMAIL } from '../jobs/emailTemplates';
 
@@ -314,6 +315,7 @@ export class AuthService {
     nama_asuransi?: string;
   }): Promise<LoginResult & { pasienId: string; nama: string; no_rm?: string }> {
     const cleanNik = input.nik.trim();
+    const cleanNama = toTitleCaseName(input.nama);
     const cleanEmail = input.email.trim().toLowerCase();
     const cleanHp = input.no_hp.trim();
 
@@ -343,7 +345,7 @@ export class AuthService {
     const created = await this.repository.registerPasienAkun({
       passwordHash: hash,
       nik: cleanNik,
-      nama: input.nama.trim(),
+      nama: cleanNama,
       email: cleanEmail,
       noHp: cleanHp,
       jenisKelamin: input.jenis_kelamin,
@@ -368,7 +370,7 @@ export class AuthService {
       pasienId: created.pasien_id,
       pasien_id: created.pasien_id,
       nik: cleanNik,
-      nama: input.nama.trim(),
+      nama: cleanNama,
       email: cleanEmail,
       no_telepon: cleanHp,
       no_rm: created.no_rm,

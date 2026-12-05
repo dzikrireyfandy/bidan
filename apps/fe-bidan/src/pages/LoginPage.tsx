@@ -3,7 +3,14 @@ import { apiClient, session } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { pesanErrorApi } from '../api/errors';
 import type { ApiSuccess, LoginResponse } from '../api/types';
-import { normalizeEmail, sanitizePhoneInput, validateEmail, validatePhone } from '../utils/validators';
+import {
+  formatLiveTitleCaseName,
+  formatTitleCaseName,
+  normalizeEmail,
+  sanitizePhoneInput,
+  validateEmail,
+  validatePhone
+} from '../utils/validators';
 
 interface LoginPageProps {
   onLoginSuccess: (role: 'SUPERADMIN' | 'ADMIN_LOKAL' | 'DOKTER' | 'PASIEN') => void;
@@ -190,8 +197,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
     setLoading(true);
     try {
       const normalizedEmail = normalizeEmail(regForm.email);
+      const formattedNama = formatTitleCaseName(regForm.nama);
       const payload: Record<string, unknown> = {
-        nama: regForm.nama.trim(),
+        nama: formattedNama,
         nik: regForm.nik.trim(),
         email: normalizedEmail,
         password: regForm.password,
@@ -204,12 +212,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         nama_asuransi: regForm.jenis_pembayaran === 'ASURANSI' ? regForm.nama_asuransi.trim() : undefined
       };
 
-      const res = await apiClient.post<ApiSuccess<{ token: string; peran: string }>>('/auth/register-pasien', payload);
+      const res = await apiClient.post<ApiSuccess<{ token: string; peran: string; nama?: string }>>('/auth/register-pasien', payload);
 
       if (res.data && res.data.success) {
+        const savedNama = formatTitleCaseName(res.data.data?.nama || formattedNama);
         localStorage.setItem('bidan_user_identifier', regForm.nik.trim());
-        localStorage.setItem('bidan_user_nama', regForm.nama.trim());
-        localStorage.setItem('bidan_pasien_nama', regForm.nama.trim());
+        localStorage.setItem('bidan_user_nama', savedNama);
+        localStorage.setItem('bidan_pasien_nama', savedNama);
         localStorage.setItem('bidan_user_nik', regForm.nik.trim());
         localStorage.setItem('bidan_user_email', normalizedEmail);
         localStorage.setItem('bidan_user_no_hp', regForm.no_hp.trim());
@@ -217,7 +226,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         setAuthMode('login');
         setIdentifier(regForm.nik.trim());
         setSecret('');
-        setNotice(`Akun ${regForm.nama.trim()} berhasil dibuat! Silakan masuk menggunakan NIK (${regForm.nik.trim()}) dan kata sandi Anda.`);
+        setNotice(`Akun ${savedNama} berhasil dibuat! Silakan masuk menggunakan NIK (${regForm.nik.trim()}) dan kata sandi Anda.`);
         setRegForm({
           nama: '',
           nik: '',
@@ -556,8 +565,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                   type="text"
                   required
                   value={regForm.nama}
-                  onChange={(e) => setRegForm({ ...regForm, nama: e.target.value })}
-                  placeholder="cth: Ratna Dewi"
+                  onChange={(e) => setRegForm({ ...regForm, nama: formatLiveTitleCaseName(e.target.value) })}
+                  onBlur={() => setRegForm((prev) => ({ ...prev, nama: formatTitleCaseName(prev.nama) }))}
+                  placeholder="cth: Ghazy Hikmatiar"
                   style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
                 />
               </div>

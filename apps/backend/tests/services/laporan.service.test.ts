@@ -124,6 +124,37 @@ describe('LaporanService', () => {
     expect(err.statusCode).toBe(500);
   });
 
+  test('createKonten TESTIMONI menerima nama lengkap dan menolak nama tidak valid', async () => {
+    repo.createKonten.mockResolvedValueOnce({
+      konten_id: 'testi-1',
+      tipe: 'TESTIMONI',
+      judul: 'Ghazy Hikmatiar',
+      isi: 'Pelayanan sangat ramah dan nyaman.'
+    });
+
+    const ok = await service.createKonten({
+      tipe: 'TESTIMONI',
+      judul: 'Ghazy Hikmatiar',
+      isi: 'Pelayanan sangat ramah dan nyaman.',
+      media_url: '',
+      urutan: 1,
+      terbit: true
+    });
+    expect(ok.judul).toBe('Ghazy Hikmatiar');
+
+    const invalidErr = await ambilError(
+      service.createKonten({
+        tipe: 'TESTIMONI',
+        judul: 'Ghazy 12345',
+        isi: 'Ulasan',
+        media_url: '',
+        urutan: 1,
+        terbit: true
+      })
+    );
+    expect(invalidErr.statusCode).toBe(422);
+  });
+
   test('listAudit menolak periode lebih dari 366 hari', () => {
     const err = ambilErrorSync(() =>
       service.listAudit({ dari: '2025-01-01', sampai: '2026-06-01' })

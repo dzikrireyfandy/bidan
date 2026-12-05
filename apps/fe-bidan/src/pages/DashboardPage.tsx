@@ -89,7 +89,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
   // Master Data & Harga
   const [masterLayananList, setMasterLayananList] = useState<MasterLayananRow[]>([]);
-  const [masterObatList, setMasterObatList] = useState<Array<{ obat_id: string; nama_generik: string; harga_jual: number; satuan?: string }>>([]);
+  const [masterObatList, setMasterObatList] = useState<Array<{ obat_id: string; nama_generik: string; harga_jual: number; satuan?: string; kategori?: string; golongan?: string }>>([]);
 
   // Antrean, Pasien, & Sesi
   const [queueList, setQueueList] = useState<any[]>([]);
@@ -152,7 +152,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                 obat_id: String(o.obat_id || ''),
                 nama_generik: nd && nd.toLowerCase() !== ng.toLowerCase() ? `${nd} (${ng})` : ng,
                 harga_jual: Number(o.harga_jual || o.harga || 0),
-                satuan: String(o.satuan || 'pcs')
+                satuan: String(o.satuan || 'pcs'),
+                kategori: String(o.kategori || 'OBAT'),
+                golongan: String(o.golongan || '')
               };
             })
           );

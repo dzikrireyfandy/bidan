@@ -145,10 +145,12 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
             const jMulai = formatJam(s.jam_mulai || (idx === 0 ? '08:00' : '16:00'));
             const jSelesai = formatJam(s.jam_selesai || (idx === 0 ? '12:00' : '20:00'));
             const tglVal = s.tanggal ? String(s.tanggal).split('T')[0] : '';
-            const tglLabel = tglVal ? `${tglVal} ` : '';
+            const jamMulaiHour = parseInt(jMulai.slice(0, 2), 10) || 8;
+            const namaSesiBersih =
+              jamMulaiHour < 12 ? 'Sesi Pagi' : jamMulaiHour < 15 ? 'Sesi Siang' : 'Sesi Sore';
             return {
               sesi_id: s.jadwal_id || s.sesi_id || `SESI-${idx}`,
-              nama: `Sesi ${tglLabel}(${jMulai} - ${jSelesai} WIB)`,
+              nama: namaSesiBersih,
               tanggal: tglVal,
               jam_mulai: jMulai,
               jam_selesai: jSelesai,
@@ -361,11 +363,21 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                   style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
                 >
                   <option value="">-- Tolong Pilih Sesi Jadwal --</option>
-                  {sesiList.map((s) => (
-                    <option key={s.sesi_id} value={s.sesi_id} disabled={s.sisa_kuota <= 0}>
-                      {s.nama} ({s.jam_mulai} - {s.jam_selesai} WIB) - Sisa {s.sisa_kuota} Kuota {s.sisa_kuota <= 0 ? '(Penuh)' : ''}
-                    </option>
-                  ))}
+                  {sesiList.map((s) => {
+                    const tglOpt = s.tanggal
+                      ? (() => {
+                          const dt = new Date(`${s.tanggal}T00:00:00`);
+                          return Number.isNaN(dt.getTime())
+                            ? s.tanggal
+                            : dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                        })()
+                      : '';
+                    return (
+                      <option key={s.sesi_id} value={s.sesi_id} disabled={s.sisa_kuota <= 0}>
+                        {tglOpt ? `${tglOpt} — ` : ''}{s.nama} ({s.jam_mulai} - {s.jam_selesai} WIB) — Sisa {s.sisa_kuota} Kuota {s.sisa_kuota <= 0 ? '(Penuh)' : ''}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -580,19 +592,28 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Nomor Antrean Anda
                 </span>
-                <div style={{ fontSize: '3rem', fontWeight: 900, color: 'var(--color-primary-dark)', margin: '0.5rem 0' }}>
+                <div style={{ fontSize: '3rem', fontWeight: 900, color: 'var(--color-primary-dark)', margin: '0.5rem 0', lineHeight: 1.1 }}>
                   {successTicket.nomorAntrean}
                 </div>
-                <div style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-800)' }}>
+                <div style={{ fontSize: '0.925rem', fontWeight: 700, color: 'var(--color-slate-800)' }}>
                   {successTicket.layananNama}
                 </div>
-                <div style={{ fontSize: '0.8125rem', color: 'var(--color-slate-600)', marginTop: '0.25rem', fontWeight: 600 }}>
-                  {successTicket.sesiNama} ({successTicket.estimasiJam})
+                <div style={{ fontSize: '0.84rem', color: 'var(--color-slate-700)', marginTop: '0.45rem', fontWeight: 600 }}>
+                  {(() => {
+                    const cleanSesi = (successTicket.sesiNama || '')
+                      .replace(/\([^)]*WIB[^)]*\)/gi, '')
+                      .replace(/\b\d{4}-\d{2}-\d{2}\b/g, '')
+                      .replace(/\s+/g, ' ')
+                      .trim();
+                    return cleanSesi && cleanSesi !== 'Sesi'
+                      ? `${cleanSesi} • ${successTicket.estimasiJam}`
+                      : successTicket.estimasiJam;
+                  })()}
                 </div>
                 {successTicket.tanggal && (
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', marginTop: '0.15rem' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-slate-500)', marginTop: '0.25rem' }}>
                     Tanggal Kunjungan: {(() => {
-                      const d = new Date(successTicket.tanggal);
+                      const d = new Date(`${String(successTicket.tanggal).slice(0, 10)}T00:00:00`);
                       return isNaN(d.getTime())
                         ? successTicket.tanggal
                         : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });

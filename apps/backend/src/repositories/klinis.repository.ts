@@ -856,7 +856,7 @@ export class KlinisRepository {
         `INSERT INTO [Pemeriksaan]
            (pemeriksaan_id, kunjungan_id, staf_id, keluhan, pemeriksaan_fisik, asesmen, rencana, catatan_bebas, waktu)
          VALUES
-           (@pemId, @kid, @sid, @keluhan, @fisik, @asesmen, @rencana, @catatan, SYSDATETIME())`,
+           (@pemId, @kid, @sid, @keluhan, @fisik, @asesmen, @rencana, @catatan, DATEADD(HOUR, 7, SYSUTCDATETIME()))`,
         {
           pemId: pemeriksaanId,
           kid: kunjunganId,
@@ -874,7 +874,7 @@ export class KlinisRepository {
         `INSERT INTO [Tanda_Vital]
            (vital_id, pemeriksaan_id, sistolik, diastolik, nadi, suhu, frekuensi_napas, spo2, berat_badan, tinggi_badan, waktu)
          VALUES
-           (@vitId, @pemId, @sis, @dia, @nadi, @suhu, @rr, @spo2, @bb, @tb, SYSDATETIME())`,
+           (@vitId, @pemId, @sis, @dia, @nadi, @suhu, @rr, @spo2, @bb, @tb, DATEADD(HOUR, 7, SYSUTCDATETIME()))`,
         {
           vitId: randomUUID().toUpperCase(),
           pemId: pemeriksaanId,
@@ -1339,11 +1339,18 @@ export class KlinisRepository {
 
   async listRme(limit: number, pasienId?: string): Promise<Record<string, unknown>[]> {
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit)
-              pem.pemeriksaan_id AS id,
+      `DECLARE @pid UNIQUEIDENTIFIER = TRY_CAST(@pasien_id AS UNIQUEIDENTIFIER);
+       WITH TopPem AS (
+         SELECT TOP (@limit) pem.pemeriksaan_id, pem.kunjungan_id, pem.staf_id, pem.waktu
+           FROM [Pemeriksaan] pem
+           JOIN [Kunjungan] k ON k.kunjungan_id = pem.kunjungan_id
+          WHERE (@pid IS NULL OR k.pasien_id = @pid)
+          ORDER BY pem.waktu DESC
+       )
+       SELECT tp.pemeriksaan_id AS id,
               k.kunjungan_id,
               k.koreksi_dari_id,
-              CONVERT(VARCHAR(16), pem.waktu, 120) AS waktu,
+              CONVERT(VARCHAR(19), tp.waktu, 126) + '+07:00' AS waktu,
               p.pasien_id,
               p.nama AS pasien_nama,
               p.nik,
@@ -1355,7 +1362,7 @@ export class KlinisRepository {
               CONCAT(tv.sistolik, '/', tv.diastolik, ' mmHg') AS tekanan_darah,
               pem.keluhan,
               pem.pemeriksaan_fisik,
-              COALESCE(dm.no_dokumen, 'RME-' + RIGHT(CAST(pem.pemeriksaan_id AS VARCHAR(36)), 6)) AS no_dokumen,
+              COALESCE(dm.no_dokumen, 'RME-' + RIGHT(CAST(tp.pemeriksaan_id AS VARCHAR(36)), 6)) AS no_dokumen,
               dm.isi AS isi_dokumen,
               ISNULL(st.nama, N'Bidan Praktik') AS dokter_nama,
               CASE WHEN LEN(LTRIM(RTRIM(ISNULL(pem.keluhan, N'')))) > 0
@@ -1367,12 +1374,23 @@ export class KlinisRepository {
                 SELECT 1 FROM [Kunjungan] k_kor
                  WHERE k_kor.koreksi_dari_id = k.kunjungan_id AND k_kor.status <> 'BATAL'
               ) THEN 1 ELSE 0 END AS sudah_dikoreksi
-         FROM [Pemeriksaan] pem
-         JOIN [Kunjungan] k ON k.kunjungan_id = pem.kunjungan_id
+         FROM TopPem tp
+         JOIN [Pemeriksaan] pem ON pem.pemeriksaan_id = tp.pemeriksaan_id
+         JOIN [Kunjungan] k ON k.kunjungan_id = tp.kunjungan_id
          JOIN [Pasien] p ON p.pasien_id = k.pasien_id
-         LEFT JOIN [Staf] st ON st.staf_id = pem.staf_id
-         LEFT JOIN [Tanda_Vital] tv ON tv.pemeriksaan_id = pem.pemeriksaan_id
-         LEFT JOIN [Dokumen_Medis] dm ON dm.kunjungan_id = k.kunjungan_id AND dm.jenis = 'RME'
+         LEFT JOIN [Staf] st ON st.staf_id = tp.staf_id
+         OUTER APPLY (
+           SELECT TOP 1 tv1.sistolik, tv1.diastolik
+             FROM [Tanda_Vital] tv1
+            WHERE tv1.pemeriksaan_id = tp.pemeriksaan_id
+            ORDER BY tv1.waktu DESC
+         ) tv
+         OUTER APPLY (
+           SELECT TOP 1 dm1.no_dokumen, dm1.isi
+             FROM [Dokumen_Medis] dm1
+            WHERE dm1.kunjungan_id = k.kunjungan_id AND dm1.jenis = 'RME'
+            ORDER BY dm1.tgl_terbit DESC
+         ) dm
          OUTER APPLY (
            SELECT TOP 1 d.diagnosa_id, d.kode_icd, d.nama
              FROM [Kunjungan_Diagnosa] kd
@@ -1380,8 +1398,7 @@ export class KlinisRepository {
             WHERE kd.kunjungan_id = k.kunjungan_id
             ORDER BY CASE WHEN kd.jenis = 'UTAMA' THEN 0 ELSE 1 END ASC
          ) diagUtama
-        WHERE (@pasien_id IS NULL OR p.pasien_id = @pasien_id)
-        ORDER BY pem.waktu DESC`,
+        ORDER BY tp.waktu DESC`,
       { limit, pasien_id: pasienId ?? null }
     );
     return result.recordset;
@@ -1389,13 +1406,29 @@ export class KlinisRepository {
 
   async getRmeDetail(id: string): Promise<Record<string, unknown> | null> {
     const headerRes = await db.query<Record<string, unknown>>(
-      `SELECT TOP 1
+      `DECLARE @uid UNIQUEIDENTIFIER = TRY_CAST(@id AS UNIQUEIDENTIFIER);
+       DECLARE @targetPemId UNIQUEIDENTIFIER = (
+         SELECT TOP 1 cand.pemeriksaan_id
+           FROM (
+             SELECT pemeriksaan_id, waktu, 0 AS prio
+               FROM [Pemeriksaan]
+              WHERE pemeriksaan_id = @uid
+             UNION ALL
+             SELECT TOP 1 pemeriksaan_id, waktu, 1 AS prio
+               FROM [Pemeriksaan]
+              WHERE kunjungan_id = @uid
+              ORDER BY waktu DESC
+           ) cand
+          ORDER BY cand.prio ASC, cand.waktu DESC
+       );
+       SELECT TOP 1
               pem.pemeriksaan_id,
               k.kunjungan_id,
               k.koreksi_dari_id,
               k.status AS status_kunjungan,
               k.jenis_kunjungan,
-              CONVERT(VARCHAR(16), pem.waktu, 120) AS waktu_pemeriksaan,
+              CONVERT(VARCHAR(19), pem.waktu, 126) + '+07:00' AS waktu_pemeriksaan,
+              korInfo.waktu_koreksi AS waktu_diperbarui,
               p.pasien_id,
               p.no_rm,
               RTRIM(p.nik) AS nik,
@@ -1424,10 +1457,7 @@ export class KlinisRepository {
               tv.spo2,
               tv.berat_badan,
               tv.tinggi_badan,
-              CASE WHEN EXISTS (
-                SELECT 1 FROM [Kunjungan] k_kor
-                 WHERE k_kor.koreksi_dari_id = k.kunjungan_id AND k_kor.status <> 'BATAL'
-              ) THEN 1 ELSE 0 END AS sudah_dikoreksi
+              CASE WHEN korInfo.waktu_koreksi IS NOT NULL THEN 1 ELSE 0 END AS sudah_dikoreksi
          FROM [Pemeriksaan] pem
          JOIN [Kunjungan] k ON k.kunjungan_id = pem.kunjungan_id
          JOIN [Pasien] p ON p.pasien_id = k.pasien_id
@@ -1436,8 +1466,14 @@ export class KlinisRepository {
          LEFT JOIN [Unit_Pelayanan] u ON u.unit_id = k.unit_id
          LEFT JOIN [Tanda_Vital] tv ON tv.pemeriksaan_id = pem.pemeriksaan_id
          LEFT JOIN [Dokumen_Medis] dm ON dm.kunjungan_id = k.kunjungan_id AND dm.jenis = 'RME'
-        WHERE pem.pemeriksaan_id = @id OR k.kunjungan_id = @id
-        ORDER BY pem.waktu DESC`,
+         OUTER APPLY (
+           SELECT TOP 1 CONVERT(VARCHAR(19), p_kor.waktu, 126) + '+07:00' AS waktu_koreksi
+             FROM [Kunjungan] k_kor
+             JOIN [Pemeriksaan] p_kor ON p_kor.kunjungan_id = k_kor.kunjungan_id
+            WHERE k_kor.koreksi_dari_id = k.kunjungan_id AND k_kor.status <> 'BATAL'
+            ORDER BY p_kor.waktu DESC
+         ) korInfo
+        WHERE @targetPemId IS NOT NULL AND pem.pemeriksaan_id = @targetPemId`,
       { id }
     );
 
@@ -1472,7 +1508,8 @@ export class KlinisRepository {
         `SELECT r.resep_id, r.status, r.override_alergi, r.alasan_override,
                 rd.obat_id, ob.kode AS kode_obat,
                 COALESCE(ob.nama_dagang, ob.nama_generik) AS nama_obat,
-                ob.nama_generik, ob.satuan, rd.jumlah, rd.aturan_pakai
+                ob.nama_generik, ob.kategori, ob.golongan, ob.bentuk, ob.satuan,
+                rd.jumlah, rd.aturan_pakai
            FROM [Resep] r
            JOIN [Resep_Detail] rd ON rd.resep_id = r.resep_id
            JOIN [Obat] ob ON ob.obat_id = rd.obat_id
@@ -1527,6 +1564,7 @@ export class KlinisRepository {
       sudah_dikoreksi: Boolean(header['sudah_dikoreksi']),
       no_dokumen: header['no_dokumen'],
       waktu_pemeriksaan: header['waktu_pemeriksaan'],
+      waktu_diperbarui: header['waktu_diperbarui'] ?? null,
       status_kunjungan: header['status_kunjungan'],
       jenis_kunjungan: header['jenis_kunjungan'],
       status_kelengkapan: isLengkap ? 'LENGKAP' : 'BELUM_LENGKAP',

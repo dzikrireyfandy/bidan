@@ -55,18 +55,21 @@ export class PublicRepository {
   async listAntreanPublik(tanggal: string | null, layananId: string | null): Promise<Record<string, unknown>[]> {
     const result = await db.query<Record<string, unknown>>(
       `SELECT r.reservasi_id,
+              r.jadwal_id,
               r.nomor_antrean,
               r.status,
               CONVERT(VARCHAR(5), r.estimasi_jam, 108) AS estimasi_jam,
+              CONVERT(VARCHAR(5), j.jam_mulai, 108) AS jam_mulai,
+              CONVERT(VARCHAR(5), j.jam_selesai, 108) AS jam_selesai,
               l.nama AS nama_layanan,
               CONVERT(VARCHAR(10), ISNULL(r.tanggal_antrean, j.tanggal), 23) AS tanggal
          FROM [Reservasi] r
          JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
          JOIN [Layanan_Medis] l ON l.layanan_id = r.layanan_id
-        WHERE r.status NOT IN ('BATAL')
+        WHERE r.status = 'MENUNGGU'
           AND (@tanggal IS NULL OR ISNULL(r.tanggal_antrean, j.tanggal) = CAST(@tanggal AS DATE))
           AND (@layanan_id IS NULL OR r.layanan_id = @layanan_id)
-        ORDER BY j.tanggal ASC, r.nomor_antrean ASC`,
+        ORDER BY j.tanggal ASC, j.jam_mulai ASC, r.nomor_antrean ASC`,
       { tanggal, layanan_id: layananId }
     );
     return result.recordset;
@@ -179,22 +182,21 @@ export class PublicRepository {
     pasienId: string;
     jadwalId: string;
     layananId: string;
-    nomor: number;
     offset: number;
     jam: string;
     metode: string;
   }): Promise<Record<string, unknown> | undefined> {
     const result = await db.query<Record<string, unknown>>(
-      `INSERT INTO [Reservasi]
-         (pasien_id, jadwal_id, layanan_id, nomor_antrean, estimasi_jam, status, metode_daftar)
-       OUTPUT INSERTED.reservasi_id, INSERTED.nomor_antrean, INSERTED.estimasi_jam
-       VALUES (@pasien_id, @jadwal_id, @layanan_id, @nomor,
-               DATEADD(MINUTE, @offset, CAST(@jam AS TIME(0))), 'MENUNGGU', @metode)`,
+      `DECLARE @tgl DATE = (SELECT CAST(tanggal AS DATE) FROM [Jadwal_Praktik] WHERE jadwal_id = @jadwal_id);
+       INSERT INTO [Reservasi]
+         (pasien_id, jadwal_id, layanan_id, estimasi_jam, status, metode_daftar, tanggal_antrean)
+       OUTPUT INSERTED.reservasi_id
+       VALUES (@pasien_id, @jadwal_id, @layanan_id,
+               DATEADD(MINUTE, @offset, CAST(@jam AS TIME(0))), 'MENUNGGU', @metode, @tgl);`,
       {
         pasien_id: input.pasienId,
         jadwal_id: input.jadwalId,
         layanan_id: input.layananId,
-        nomor: input.nomor,
         offset: input.offset,
         jam: input.jam,
         metode: input.metode

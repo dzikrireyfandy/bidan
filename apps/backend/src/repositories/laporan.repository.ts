@@ -472,7 +472,7 @@ export class LaporanRepository {
               n.created_at,
               COALESCE(pInfo.nama, N'Pengguna Akun') AS pasien_nama,
               CASE
-                WHEN r.nomor_antrean IS NOT NULL THEN 'A-' + RIGHT('000' + CAST(r.nomor_antrean AS VARCHAR(10)), 3)
+                WHEN r.nomor_antrean IS NOT NULL THEN 'A' + RIGHT('000' + CAST(r.nomor_antrean AS VARCHAR(10)), 3)
                 ELSE NULL
               END AS nomor_antrean,
               l.nama AS nama_layanan,

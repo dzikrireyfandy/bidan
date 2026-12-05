@@ -164,23 +164,26 @@ export class PasienRepository {
             WHERE jadwal_id = @jid AND status NOT IN ('BATAL', 'TIDAK_HADIR')`,
           { jid: jadwal.jadwal_id }
         );
-        nomorAntrean = (cntRes.recordset[0]?.jml ?? 0) + 1;
-        const offset = (nomorAntrean - 1) * (jadwal.durasi_per_pasien || 20);
-        const rsvOut = await db.query<{ reservasi_id: string }>(
-          `INSERT INTO [Reservasi]
-             (pasien_id, jadwal_id, layanan_id, nomor_antrean, estimasi_jam, status, metode_daftar)
+        const urutan = (cntRes.recordset[0]?.jml ?? 0) + 1;
+        const offset = (urutan - 1) * (jadwal.durasi_per_pasien || 20);
+        const rsvOut = await db.query<{ reservasi_id: string; nomor_antrean: number }>(
+          `DECLARE @tgl DATE = (SELECT CAST(tanggal AS DATE) FROM [Jadwal_Praktik] WHERE jadwal_id = @jid);
+           INSERT INTO [Reservasi]
+             (pasien_id, jadwal_id, layanan_id, estimasi_jam, status, metode_daftar, tanggal_antrean)
            OUTPUT INSERTED.reservasi_id
-           VALUES (@pid, @jid, @lid, @nomor, DATEADD(MINUTE, @offset, CAST(@jam AS TIME(0))), 'MENUNGGU', 'MANUAL_ADMIN')`,
+           VALUES (@pid, @jid, @lid,
+                   DATEADD(MINUTE, @offset, CAST(@jam AS TIME(0))), 'MENUNGGU', 'MANUAL_ADMIN', @tgl);`,
           {
             pid: input.pasienId,
             jid: jadwal.jadwal_id,
             lid: targetLayananId,
-            nomor: nomorAntrean,
             offset,
             jam: jadwal.jam_mulai || '08:00:00'
           }
         );
-        const createdRsvId = rsvOut.recordset[0]?.reservasi_id;
+        const createdRsv = rsvOut.recordset[0];
+        const createdRsvId = createdRsv?.reservasi_id;
+        nomorAntrean = createdRsv?.nomor_antrean;
         if (createdRsvId) {
           await db.query(
             `DECLARE @pEmail NVARCHAR(255) = (SELECT TOP 1 email FROM [Pasien] WHERE pasien_id = @pid);

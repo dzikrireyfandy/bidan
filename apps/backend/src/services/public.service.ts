@@ -37,11 +37,14 @@ export class PublicService {
     const list = await this.repository.listAntreanPublik(tanggal ?? null, layananId ?? null);
     return list.map((item) => ({
       antrean_id: item.reservasi_id ?? item.antrean_id,
+      jadwal_id: item.jadwal_id,
       nomor_antrean: item.nomor_antrean,
       nama_samaran: `Pasien ${String(item.nomor_antrean).padStart(3, '0')}`,
       status: item.status,
       waktu_estimasi: item.estimasi_jam,
       nama_layanan: item.nama_layanan,
+      jam_mulai: item.jam_mulai,
+      jam_selesai: item.jam_selesai,
       tanggal: item.tanggal
     }));
   }
@@ -100,7 +103,6 @@ export class PublicService {
       pasienId,
       jadwalId,
       layananId: body.layanan_id,
-      nomor: urutan,
       offset: (urutan - 1) * slot.durasi_per_pasien,
       jam: slot.jam_mulai,
       metode: body.metode_daftar ?? 'ONLINE'

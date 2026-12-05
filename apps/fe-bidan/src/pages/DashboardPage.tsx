@@ -175,7 +175,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       .catch(() => {});
   };
 
-  const isKasirRole = authenticatedRole === 'ADMIN_LOKAL' || authenticatedRole === 'SUPERADMIN';
   const isStaffInternalRole = authenticatedRole !== 'PASIEN';
 
   useEffect(() => {
@@ -204,15 +203,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       })
       .catch(() => {});
 
-    if (isStaffInternalRole) {
-    }
-
-    if (isKasirRole) {
-    }
+    // Semua role (termasuk PASIEN) butuh data reservasi untuk tiket antrean.
+    refreshReservasi();
 
     if (isStaffInternalRole) {
-      refreshReservasi();
-
       apiClient
         .post('/pasien/identitas/list', { limit: 200 })
         .then((res) => {

@@ -116,7 +116,7 @@ export const flushQueue = async (): Promise<void> => {
               n.pesan,
               pInfo.nama AS pasien_nama,
               CASE
-                WHEN r.nomor_antrean IS NOT NULL THEN 'A-' + RIGHT('000' + CAST(r.nomor_antrean AS VARCHAR(10)), 3)
+                WHEN r.nomor_antrean IS NOT NULL THEN 'A' + RIGHT('000' + CAST(r.nomor_antrean AS VARCHAR(10)), 3)
                 ELSE NULL
               END AS nomor_antrean,
               l.nama AS nama_layanan,
@@ -168,7 +168,7 @@ export const flushQueue = async (): Promise<void> => {
         const dateMatch = String(row.pesan ?? '').match(/(\d{2}-\d{2}-\d{4})/);
         html = renderPengingatEmailHtml({
           namaPasien: row.pasien_nama ?? 'Pasien',
-          nomorAntrean: row.nomor_antrean ?? 'A-001',
+          nomorAntrean: row.nomor_antrean ?? 'A001',
           namaLayanan: row.nama_layanan ?? defaultLayanan,
           tanggalKunjungan: row.tanggal_kunjungan ?? dateMatch?.[1] ?? new Date().toLocaleDateString('id-ID'),
           sesiPraktik: row.sesi_praktik ?? '08:00 - 12:00 WIB',

@@ -22,6 +22,10 @@ export const todayIsoWib = (): string =>
 export interface RmeFormValues {
   tekanan_darah_sistolik: string;
   tekanan_darah_diastolik: string;
+  nadi: string;
+  suhu: string;
+  frekuensi_napas: string;
+  spo2: string;
   tinggi_fundus: string;
   djj: string;
   berat_badan: string;
@@ -63,7 +67,7 @@ export interface RmeHandoff {
 }
 
 export const mapReservasiRows = (rows: any[]) =>
-  rows.map((r: any, idx: number) => {
+  rows.map((r: any) => {
     const jMulai = r.jam_mulai ? String(r.jam_mulai).slice(0, 5) : '08:00';
     const jSelesai = r.jam_selesai ? String(r.jam_selesai).slice(0, 5) : '12:00';
     return {
@@ -77,7 +81,7 @@ export const mapReservasiRows = (rows: any[]) =>
       no_telepon: String(r.no_telepon || '').trim(),
       alamat: String(r.alamat || '').trim(),
       tanggal: r.tanggal ? String(r.tanggal).split('T')[0] : '',
-      no: r.nomor_antrean ? `A-${String(r.nomor_antrean).padStart(3, '0')}` : `A-${String(idx + 1).padStart(3, '0')}`,
+      no: r.nomor_antrean ? `A${String(r.nomor_antrean).padStart(3, '0')}` : '-',
       nama: String(r.nama_pasien || 'Pasien').trim(),
       layanan: String(r.nama_layanan || 'Pemeriksaan Kebidanan').replace(/Dokter\s+Umum/gi, 'Pemeriksaan Umum'),
       sesi: `${jMulai} - ${jSelesai} WIB`,

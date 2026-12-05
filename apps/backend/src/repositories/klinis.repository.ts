@@ -431,6 +431,8 @@ export class KlinisRepository {
     diastolik?: number;
     nadi?: number;
     suhu?: number;
+    frekuensi_napas?: number;
+    spo2?: number;
     berat_badan?: number;
     tinggi_badan?: number;
     djj?: number;
@@ -872,7 +874,7 @@ export class KlinisRepository {
         `INSERT INTO [Tanda_Vital]
            (vital_id, pemeriksaan_id, sistolik, diastolik, nadi, suhu, frekuensi_napas, spo2, berat_badan, tinggi_badan, waktu)
          VALUES
-           (@vitId, @pemId, @sis, @dia, @nadi, @suhu, 20, 98, @bb, @tb, SYSDATETIME())`,
+           (@vitId, @pemId, @sis, @dia, @nadi, @suhu, @rr, @spo2, @bb, @tb, SYSDATETIME())`,
         {
           vitId: randomUUID().toUpperCase(),
           pemId: pemeriksaanId,
@@ -880,6 +882,8 @@ export class KlinisRepository {
           dia: input.diastolik ?? 80,
           nadi: input.nadi ?? 80,
           suhu: input.suhu ?? 36.5,
+          rr: input.frekuensi_napas ?? 20,
+          spo2: input.spo2 ?? 98,
           bb: input.berat_badan ?? 55,
           tb: input.tinggi_badan ?? 155
         }
@@ -1444,7 +1448,7 @@ export class KlinisRepository {
 
     const kunjunganId = String(header['kunjungan_id']);
 
-    const [diagnosaRes, tindakanRes, resepRes, catatanRes] = await Promise.all([
+    const [diagnosaRes, tindakanRes, resepRes, catatanRes, alergiRes] = await Promise.all([
       db.query<Record<string, unknown>>(
         `SELECT kd.diagnosa_id, d.kode_icd, d.nama, kd.jenis, kd.keterangan
            FROM [Kunjungan_Diagnosa] kd
@@ -1484,6 +1488,17 @@ export class KlinisRepository {
           WHERE ck.kunjungan_id = @kid
           ORDER BY ck.waktu ASC`,
         { kid: kunjunganId }
+      ),
+      db.query<Record<string, unknown>>(
+        `SELECT a.alergi_id, a.kategori, a.nama, a.keterangan, a.aktif,
+                a.obat_id, COALESCE(o.nama_dagang, o.nama_generik) AS nama_obat,
+                CONVERT(VARCHAR(19), a.created_at, 120) AS created_at,
+                CONVERT(VARCHAR(36), a.kunjungan_id) AS kunjungan_id
+           FROM [Alergi_Kondisi] a
+           LEFT JOIN [Obat] o ON o.obat_id = a.obat_id
+          WHERE a.pasien_id = @pid
+          ORDER BY a.created_at DESC`,
+        { pid: String(header['pasien_id']) }
       )
     ]);
 
@@ -1556,6 +1571,7 @@ export class KlinisRepository {
         tinggi_badan: header['tinggi_badan'] ?? null
       },
       diagnosa_list: diagnosaRes.recordset,
+      alergi_list: alergiRes.recordset,
       tindakan_list: tindakanRes.recordset,
       resep_list: resepRes.recordset,
       catatan_list: catatanRes.recordset

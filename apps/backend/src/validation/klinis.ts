@@ -104,6 +104,8 @@ export const rmeSimpanSchema = z.object({
   diastolik: z.coerce.number().optional().default(80),
   nadi: z.coerce.number().optional().default(80),
   suhu: z.coerce.number().optional().default(36.5),
+  frekuensi_napas: z.coerce.number().optional().default(20),
+  spo2: z.coerce.number().optional().default(98),
   berat_badan: z.coerce.number().optional().default(55),
   tinggi_badan: z.coerce.number().optional().default(155),
   djj: z.coerce.number().optional(),

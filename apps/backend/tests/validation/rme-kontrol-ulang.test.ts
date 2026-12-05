@@ -35,4 +35,14 @@ describe('validasi tgl_kontrol_ulang RME', () => {
     expect(rmeSimpanSchema.safeParse({ ...base, tgl_kontrol_ulang: '' }).success).toBe(true);
     expect(rmeSimpanSchema.safeParse({ ...base, tgl_kontrol_ulang: '03-12-2026' }).success).toBe(false);
   });
+
+  test('default respirasi/SpO2 dan menerima nilai input', () => {
+    const defaults = rmeSimpanSchema.parse(base);
+    expect(defaults.frekuensi_napas).toBe(20);
+    expect(defaults.spo2).toBe(98);
+
+    const custom = rmeSimpanSchema.parse({ ...base, frekuensi_napas: '23', spo2: '96' });
+    expect(custom.frekuensi_napas).toBe(23);
+    expect(custom.spo2).toBe(96);
+  });
 });

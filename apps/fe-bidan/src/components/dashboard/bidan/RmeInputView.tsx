@@ -54,6 +54,18 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
     keterangan?: string | null;
   }>>([]);
   const [alergiNonaktifIds, setAlergiNonaktifIds] = useState<string[]>([]);
+  const [existingAlergi, setExistingAlergi] = useState<Array<{
+    alergi_id: string;
+    kategori: string;
+    nama: string;
+    keterangan?: string | null;
+    aktif?: boolean | number;
+    kunjungan_waktu?: string | null;
+    kunjungan_tanggal?: string | null;
+    created_at?: string | null;
+  }>>([]);
+  const [alergiLoading, setAlergiLoading] = useState(false);
+  const [alergiReloadKey, setAlergiReloadKey] = useState(0);
   const [alergiDraft, setAlergiDraft] = useState({
     kategori: 'ALERGI_OBAT',
     nama: '',
@@ -76,6 +88,10 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
   const [rmeForm, setRmeForm] = useState({
     tekanan_darah_sistolik: '',
     tekanan_darah_diastolik: '',
+    nadi: '',
+    suhu: '',
+    frekuensi_napas: '',
+    spo2: '',
     tinggi_fundus: '',
     djj: '',
     berat_badan: '',
@@ -156,9 +172,28 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
     };
 
     useEffect(() => {
+      const pid = selectedRmePatient?.pasien_id;
       setAlergiBaruList([]);
       setAlergiNonaktifIds([]);
-    }, [selectedRmePatient?.pasien_id]);
+      setExistingAlergi([]);
+      if (!pid || !GUID_CLIENT_REGEX.test(String(pid))) return;
+      let active = true;
+      setAlergiLoading(true);
+      apiClient
+        .post(`/pasien/${encodeURIComponent(String(pid))}/rme/detail`, {})
+        .then((res) => {
+          if (active) setExistingAlergi(Array.isArray(res.data?.data?.alergi) ? res.data.data.alergi : []);
+        })
+        .catch(() => {
+          if (active) setExistingAlergi([]);
+        })
+        .finally(() => {
+          if (active) setAlergiLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }, [selectedRmePatient?.pasien_id, alergiReloadKey]);
 
     const handleSaveRme = async () => {
       const activePatient = resolvePatientRecord(selectedRmePatient);
@@ -268,6 +303,10 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
           protokol_tambahan: rmeForm.protokol_tambahan || undefined,
           sistolik,
           diastolik,
+          nadi: rmeForm.nadi ? Number(rmeForm.nadi) : undefined,
+          suhu: rmeForm.suhu ? Number(rmeForm.suhu) : undefined,
+          frekuensi_napas: rmeForm.frekuensi_napas ? Number(rmeForm.frekuensi_napas) : undefined,
+          spo2: rmeForm.spo2 ? Number(rmeForm.spo2) : undefined,
           tinggi_fundus: rmeForm.tinggi_fundus ? Number(rmeForm.tinggi_fundus) : undefined,
           djj: rmeForm.djj ? Number(rmeForm.djj) : undefined,
           berat_badan: rmeForm.berat_badan ? Number(rmeForm.berat_badan) : undefined,
@@ -302,9 +341,14 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         setRmeAlasanOverride('');
         setAlergiBaruList([]);
         setAlergiNonaktifIds([]);
+        setAlergiReloadKey((key) => key + 1);
         setRmeForm({
           tekanan_darah_sistolik: '',
           tekanan_darah_diastolik: '',
+          nadi: '',
+          suhu: '',
+          frekuensi_napas: '',
+          spo2: '',
           tinggi_fundus: '',
           djj: '',
           berat_badan: '',
@@ -445,16 +489,18 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
             </span> */}
           </div>
 
-          {/* {alergiLoading ? (
+          {alergiLoading ? (
             <p style={{ fontSize: '0.78rem', color: '#78350f', margin: '0 0 0.6rem' }}>Memuat riwayat alergi pasien...</p>
-          ) : existingAlergi.length === 0 && alergiBaruList.length === 0 ? (
-            <p style={{ fontSize: '0.78rem', color: '#78350f', margin: '0 0 0.6rem' }}>
-              Belum ada alergi atau kondisi khusus aktif tercatat untuk pasien ini.
-            </p>
           ) : (
             <div style={{ display: 'grid', gap: '0.4rem', marginBottom: '0.75rem' }}>
+              {existingAlergi.filter((a) => a.aktif !== false && a.aktif !== 0 && !alergiNonaktifIds.includes(a.alergi_id)).length === 0 &&
+                alergiBaruList.length === 0 && (
+                  <p style={{ fontSize: '0.78rem', color: '#78350f', margin: 0 }}>
+                    Belum ada alergi atau kondisi khusus aktif tercatat untuk pasien ini.
+                  </p>
+                )}
               {existingAlergi
-                .filter((a) => !alergiNonaktifIds.includes(a.alergi_id))
+                .filter((a) => a.aktif !== false && a.aktif !== 0 && !alergiNonaktifIds.includes(a.alergi_id))
                 .map((a) => {
                   const tglSrc = a.kunjungan_waktu || a.kunjungan_tanggal || a.created_at;
                   const tglLabel = tglSrc
@@ -504,7 +550,7 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
                 </div>
               ))}
             </div>
-          )} */}
+          )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem', alignItems: 'end' }}>
             <div>
@@ -649,6 +695,10 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
                 setRmeForm({
                   tekanan_darah_sistolik: '',
                   tekanan_darah_diastolik: '',
+                  nadi: '',
+                  suhu: '',
+                  frekuensi_napas: '',
+                  spo2: '',
                   tinggi_fundus: '',
                   djj: '',
                   berat_badan: '',

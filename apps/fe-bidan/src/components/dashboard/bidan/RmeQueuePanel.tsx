@@ -153,18 +153,9 @@ export const RmeQueuePanel: React.FC<RmeQueuePanelProps> = ({
             visibleQueueCards.map((q, idx) => {
               const resolvedQ = resolvePatientRecord(q);
               const isSelected = Boolean(
-                activePatientView &&
-                  ((activePatientView.reservasi_id &&
-                    q.reservasi_id &&
-                    activePatientView.reservasi_id === q.reservasi_id) ||
-                    (!activePatientView.reservasi_id &&
-                      activePatientView.kunjungan_id &&
-                      q.kunjungan_id &&
-                      activePatientView.kunjungan_id === q.kunjungan_id) ||
-                    (!activePatientView.reservasi_id &&
-                      !activePatientView.kunjungan_id &&
-                      ((resolvedQ?.pasien_id && activePatientView.pasien_id === resolvedQ.pasien_id) ||
-                        (resolvedQ?.nik && activePatientView.nik === resolvedQ.nik))))
+                activePatientView?.reservasi_id &&
+                  q.reservasi_id &&
+                  activePatientView.reservasi_id === q.reservasi_id
               );
 
               return (

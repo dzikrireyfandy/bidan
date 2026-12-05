@@ -257,7 +257,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
 
       const newTicketObj = {
         kode: d.kode_reservasi || `RES-${Date.now().toString().slice(-6)}`,
-        nomorAntrean: d.nomor_antrean ? `A-${String(d.nomor_antrean).padStart(3, '0')}` : `A-${Math.floor(Math.random() * 20 + 1).toString().padStart(3, '0')}`,
+        nomorAntrean: d.nomor_antrean ? `A${String(d.nomor_antrean).padStart(3, '0')}` : '-',
         estimasiJam: sesiTimeClean,
         layananNama: targetLayanan?.nama || 'Pemeriksaan Medis',
         sesiNama: targetSesi?.nama || 'Sesi Terjadwal',

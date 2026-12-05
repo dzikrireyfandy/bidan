@@ -55,29 +55,39 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
     setAntreanPage(1);
   }, [queueStatusFilter, queueDateFilter, queueLayananFilter, queueSearch]);
 
-  const handleCallQueue = (nomor: string, nama: string, reservasi_id?: string) => {
+  const handleCallQueue = async (reservasiId: string, nomor: string, nama: string) => {
+    if (!reservasiId) {
+      notify('ID antrean tidak ditemukan. Muat ulang daftar antrean.', 'error');
+      return;
+    }
     setActiveQueueNum(nomor);
     setCallAlert(`Memanggil antrean ${nomor} (${nama}) ke Ruang Periksa.`);
     setQueueList((prev) =>
-      prev.map((q) => ((reservasi_id && q.reservasi_id === reservasi_id) || q.no === nomor ? { ...q, status: 'DIPANGGIL' } : q))
+      prev.map((q) => (q.reservasi_id === reservasiId ? { ...q, status: 'DIPANGGIL' } : q))
     );
-    if (reservasi_id) {
-      apiClient.patch(`/reservasi/${reservasi_id}/status`, { status: 'DIPANGGIL' }).catch(() => {});
+    try {
+      await apiClient.patch(`/reservasi/${reservasiId}/status`, { status: 'DIPANGGIL' });
+    } catch {
+      notify('Gagal memanggil antrean.', 'error');
+      refreshQueue();
     }
     setTimeout(() => setCallAlert(null), 4000);
   };
 
-  const handleFinishQueue = async (nomor: string, reservasi_id?: string) => {
+  const handleFinishQueue = async (reservasiId: string, nomor: string) => {
+    if (!reservasiId) {
+      notify('ID antrean tidak ditemukan. Muat ulang daftar antrean.', 'error');
+      return;
+    }
     setQueueList((prev) =>
-      prev.map((q) => ((reservasi_id && q.reservasi_id === reservasi_id) || q.no === nomor ? { ...q, status: 'SELESAI' } : q))
+      prev.map((q) => (q.reservasi_id === reservasiId ? { ...q, status: 'SELESAI' } : q))
     );
-    if (reservasi_id) {
-      try {
-        await apiClient.patch(`/reservasi/${reservasi_id}/status`, { status: 'SELESAI' });
-        notify(`Kunjungan antrean ${nomor} selesai. Tagihan otomatis tersedia di menu Kasir.`, 'success');
-      } catch {
-        notify('Gagal memperbarui status antrean.', 'error');
-      }
+    try {
+      await apiClient.patch(`/reservasi/${reservasiId}/status`, { status: 'SELESAI' });
+      notify(`Kunjungan antrean ${nomor} selesai. Tagihan otomatis tersedia di menu Kasir.`, 'success');
+    } catch {
+      notify('Gagal memperbarui status antrean.', 'error');
+      refreshQueue();
     }
   };
 
@@ -145,7 +155,7 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
               return nextPatient ? (
                 <button
                   type="button"
-                  onClick={() => handleCallQueue(nextPatient.no, nextPatient.nama, nextPatient.reservasi_id)}
+                  onClick={() => handleCallQueue(nextPatient.reservasi_id, nextPatient.no, nextPatient.nama)}
                   className="btn btn-primary"
                   style={{ fontSize: '0.78rem', padding: '0.52rem 0.9rem', borderRadius: '8px' }}
                 >
@@ -267,7 +277,7 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                           <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
                             <button
                               type="button"
-                              onClick={() => handleCallQueue(q.no, q.nama, q.reservasi_id)}
+                              onClick={() => handleCallQueue(q.reservasi_id, q.no, q.nama)}
                               className="btn btn-secondary"
                               style={{ padding: '0.28rem 0.65rem', fontSize: '0.75rem', borderRadius: '6px' }}
                             >
@@ -275,7 +285,7 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleFinishQueue(q.no, q.reservasi_id)}
+                              onClick={() => handleFinishQueue(q.reservasi_id, q.no)}
                               className="btn btn-secondary"
                               style={{ padding: '0.28rem 0.65rem', fontSize: '0.75rem', borderRadius: '6px', color: '#065f46', background: '#ecfdf5', borderColor: '#a7f3d0' }}
                             >

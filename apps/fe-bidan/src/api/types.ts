@@ -65,11 +65,15 @@ export interface SesiPraktikItem {
 
 export interface AntreanItem {
   antrean_id: string;
-  nomor_antrean: string;
+  jadwal_id?: string;
+  nomor_antrean: string | number;
   status: 'MENUNGGU' | 'DIPERIKSA' | 'SELESAI' | 'BATAL';
   waktu_estimasi: string;
   nama_samaran: string;
   nama_layanan: string;
+  jam_mulai?: string;
+  jam_selesai?: string;
+  tanggal?: string;
 }
 
 export interface ReservasiData {

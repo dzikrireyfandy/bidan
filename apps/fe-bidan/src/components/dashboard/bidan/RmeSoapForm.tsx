@@ -170,6 +170,59 @@ export const RmeSoapForm: React.FC<RmeSoapFormProps> = ({
                     />
                   </div>
                   <div>
+                    <label className="dash-label" style={{ fontSize: '0.72rem' }}>Nadi (x/mnt)</label>
+                    <input
+                      type="number"
+                      min="30"
+                      max="220"
+                      className="dash-input tabular-nums"
+                      style={{ padding: '0.46rem 0.6rem', fontSize: '0.84rem', fontWeight: 600 }}
+                      placeholder="80"
+                      value={rmeForm.nadi}
+                      onChange={(e) => setRmeForm({ ...rmeForm, nadi: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="dash-label" style={{ fontSize: '0.72rem' }}>Suhu (°C)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="30"
+                      max="45"
+                      className="dash-input tabular-nums"
+                      style={{ padding: '0.46rem 0.6rem', fontSize: '0.84rem', fontWeight: 600 }}
+                      placeholder="36.5"
+                      value={rmeForm.suhu}
+                      onChange={(e) => setRmeForm({ ...rmeForm, suhu: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="dash-label" style={{ fontSize: '0.72rem' }}>Respirasi (x/mnt)</label>
+                    <input
+                      type="number"
+                      min="5"
+                      max="60"
+                      className="dash-input tabular-nums"
+                      style={{ padding: '0.46rem 0.6rem', fontSize: '0.84rem', fontWeight: 600 }}
+                      placeholder="20"
+                      value={rmeForm.frekuensi_napas}
+                      onChange={(e) => setRmeForm({ ...rmeForm, frekuensi_napas: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="dash-label" style={{ fontSize: '0.72rem' }}>SpO2 (%)</label>
+                    <input
+                      type="number"
+                      min="50"
+                      max="100"
+                      className="dash-input tabular-nums"
+                      style={{ padding: '0.46rem 0.6rem', fontSize: '0.84rem', fontWeight: 600 }}
+                      placeholder="98"
+                      value={rmeForm.spo2}
+                      onChange={(e) => setRmeForm({ ...rmeForm, spo2: e.target.value })}
+                    />
+                  </div>
+                  <div>
                     <label className="dash-label" style={{ fontSize: '0.72rem' }}>Berat Badan (kg)</label>
                     <input
                       type="number"

@@ -13,7 +13,6 @@ export const Pagination: React.FC<PaginationProps> = ({
 }) => {
   if (totalPages <= 1) return null;
 
-  // Calculate page numbers: max 3 visible numbers with ellipsis logic
   const getPageNumbers = () => {
     const pages: (number | string)[] = [];
     if (totalPages <= 3) {
@@ -32,7 +31,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.4rem', padding: '0.75rem 1rem', borderTop: '1px solid #e5e7eb' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.4rem', padding: '0.75rem 1rem'}}>
       <button
         type="button"
         disabled={currentPage <= 1}

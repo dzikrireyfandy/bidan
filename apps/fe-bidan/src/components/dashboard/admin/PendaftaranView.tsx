@@ -281,7 +281,7 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             const res = await apiClient.post('/pasien/walk-in', payload);
 
             const noUrut = res.data?.data?.nomor_antrean;
-            const labelNo = noUrut ? `A-${String(noUrut).padStart(3, '0')}` : 'Baru';
+            const labelNo = noUrut ? `A${String(noUrut).padStart(3, '0')}` : 'Baru';
             notify(`Pendaftaran layanan ${walkinForm.nama} berhasil (${labelNo}). Tagihan layanan awal otomatis tercatat.`, 'success');
 
             resetSelectedPasien();

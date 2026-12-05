@@ -1,28 +1,40 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '../../api/client';
+import { Pagination } from '../common/Pagination';
 
 interface ReservasiRow {
-  reservasi_id: string;
-  pasien_id: string;
-  nik: string;
-  nama: string;
-  tangal: string;
-  sesi: string;
-  nomor: string;
-  layanan: string;
-  status: string;
+  reservasi_id?: string;
+  pasien_id?: string;
+  no_rm?: string;
+  nama_pasien?: string;
+  nik_pasien?: string;
+  nama_layanan?: string | null;
+  nomor_antrean?: number | string;
+  estimasi_jam?: string | null;
+  jam_mulai?: string | null;
+  jam_selesai?: string | null;
+  status?: string;
+  tanggal?: string | null;
+  tanggal_antrean?: string | null;
 }
 
 const PAGE_SIZE = 5;
 
-const formatTanggal = (tanggal: string) => {
+const formatTanggal = (tanggal?: string | null) => {
   if (!tanggal) return '-';
-  return new Date(`${tanggal}T00:00:00`).toLocaleDateString('id-ID', {
+  const d = new Date(tanggal);
+  if (Number.isNaN(d.getTime())) return '-';
+  return d.toLocaleDateString('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric'
   });
+};
+
+const formatSesi = (r: ReservasiRow) => {
+  if (r.jam_mulai && r.jam_selesai) return `${r.jam_mulai}–${r.jam_selesai}`;
+  return r.estimasi_jam || '-';
 };
 
 const statusStyle = (status: string) => {
@@ -39,7 +51,7 @@ const statusStyle = (status: string) => {
       return { background: '#f1f5f9', color: '#475569' };
     default:
       return { background: '#fef3c7', color: '#92400e' };
-  };
+  }
 };
 
 export const PatientReservationHistoryView: React.FC = () => {
@@ -47,7 +59,6 @@ export const PatientReservationHistoryView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
 
-  // BACA IDENTITAS PASIEN Dari localStorage SETELAH LOGIN
   const loggedInPasienId = (localStorage.getItem('bidan_user_pasien_id') || '').trim();
   const loggedInNik = (localStorage.getItem('bidan_user_nik') || '').trim();
   const loggedInNama = (
@@ -57,35 +68,43 @@ export const PatientReservationHistoryView: React.FC = () => {
   ).toLowerCase().trim();
 
   useEffect(() => {
-    // Langkah 1: Coba filter server-side dengan pasien_id dulu
-    const fetchBody = loggedInPasienId
-      ? { limit: 200, pasien_id: loggedInPasienId }
-      : { limit: 200 };
+    let aktif = true;
+    setLoading(true);
 
+    // ponytail: ambil 200 reservasi terbaru lalu saring milik pasien di klien.
+    // Pindah ke filter pasien_id server-side kalau total reservasi > 200.
     apiClient
-      .post('/reservasi/list', fetchBody)
+      .post('/reservasi/list', { limit: 200 })
       .then((res: any) => {
-        const allData = res?.data || [];
-
-        // Filter di klien berdasarkan identitas pasien
-        const milikPasien = allData.filter((r: any) => {
-          const rPasienId = String(r.pasien_id || '').trim();
-          const rNik = String(r.nik_pasien || r.nik || '').trim();
-          const rNama = (String(r.nama_pasien || '').toLowerCase() || '').trim();
-
-          // Prioritas: pasien_id > NIK > nama
-          if (loggedInPasienId && rPasienId === loggedInPasienId) return true;
-          if (loggedInNik && rNik === loggedInNik) return true;
-          return Boolean(loggedInNama && rNama.includes(loggedInNama));
+        const data = res?.data?.data;
+        if (!Array.isArray(data)) {
+          if (aktif) setRows([]);
+          return;
+        }
+        const milikPasien = data.filter((r: ReservasiRow) => {
+          const pid = String(r.pasien_id || '').trim();
+          const nik = String(r.nik_pasien || '').trim();
+          const nama = String(r.nama_pasien || '').toLowerCase().trim();
+          if (loggedInPasienId) return pid === loggedInPasienId;
+          if (loggedInNik) return nik === loggedInNik;
+          return Boolean(loggedInNama && nama.includes(loggedInNama));
         });
-
-        setRows(milikPasien);
+        if (aktif) {
+          setRows(milikPasien);
+          setPage(1);
+        }
       })
       .catch((err) => {
         console.error('Gagal mengambil riwayat reservasi:', err);
-        setRows([]);
+        if (aktif) setRows([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (aktif) setLoading(false);
+      });
+
+    return () => {
+      aktif = false;
+    };
   }, [loggedInPasienId, loggedInNik, loggedInNama]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -95,12 +114,13 @@ export const PatientReservationHistoryView: React.FC = () => {
     [rows, safePage]
   );
 
-  const goToPage = (next: number) => setPage(Math.min(Math.max(1, next), totalPages));
-
   return (
     <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
       <div style={{ padding: '1.15rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
         <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Riwayat Reservasi Saya</h3>
+        <p style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '0.2rem' }}>
+          Daftar reservasi kunjungan yang pernah Anda buat.
+        </p>
       </div>
 
       <div className="dash-table-wrap">
@@ -128,12 +148,12 @@ export const PatientReservationHistoryView: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              pageRows.map((r: ReservasiRow) => (
-                <tr key={r.reservasi_id || `${r.tangal}-${r.nomor}`}>
-                  <td style={{ fontWeight: 600 }}>{formatTanggal(r.tangal)}</td>
-                  <td>{r.sesi}</td>
-                  <td>{r.nomor}</td>
-                  <td>{r.layanan}</td>
+              pageRows.map((r, idx) => (
+                <tr key={r.reservasi_id || `${r.tanggal_antrean || r.tanggal}-${r.nomor_antrean}-${idx}`}>
+                  <td style={{ fontWeight: 600 }}>{formatTanggal(r.tanggal_antrean || r.tanggal)}</td>
+                  <td>{formatSesi(r)}</td>
+                  <td>{r.nomor_antrean != null ? `A${String(r.nomor_antrean).padStart(3, '0')}` : '-'}</td>
+                  <td>{r.nama_layanan || '-'}</td>
                   <td>
                     <span
                       style={{
@@ -141,10 +161,10 @@ export const PatientReservationHistoryView: React.FC = () => {
                         fontWeight: 700,
                         padding: '0.2rem 0.55rem',
                         borderRadius: '9999px',
-                        ...statusStyle(r.status)
+                        ...statusStyle(r.status || 'MENUNGGU')
                       }}
                     >
-                      {r.status}
+                      {r.status || 'MENUNGGU'}
                     </span>
                   </td>
                 </tr>
@@ -154,52 +174,13 @@ export const PatientReservationHistoryView: React.FC = () => {
         </table>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.9rem 1.25rem', borderTop: '1px solid #e2e8f0' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', padding: '0.9rem 1.25rem' }}>
         <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
           {rows.length === 0
             ? '0 reservasi'
             : `Menampilkan ${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(safePage * PAGE_SIZE, rows.length)} dari ${rows.length} reservasi`}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ padding: '0.35rem 0.7rem', fontSize: '0.78rem' }}
-            onClick={() => goToPage(safePage - 1)}
-            disabled={safePage <= 1}
-          >
-            Sebelumnya
-          </button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((nomor) => (
-            <button
-              key={nomor}
-              type="button"
-              onClick={() => goToPage(nomor)}
-              style={{
-                minWidth: '32px',
-                padding: '0.35rem 0.5rem',
-                borderRadius: '7px',
-                border: nomor === safePage ? '1px solid var(--color-primary)' : '1px solid #cbd5e1',
-                background: nomor === safePage ? 'var(--color-primary)' : '#ffffff',
-                color: nomor === safePage ? '#ffffff' : '#334155',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                cursor: 'pointer'
-              }}
-            >
-              {nomor}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ padding: '0.35rem 0.7rem', fontSize: '0.78rem' }}
-            onClick={() => goToPage(safePage + 1)}
-            disabled={safePage >= totalPages}
-          >
-            Berikutnya
-          </button>
-        </div>
+        <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
       </div>
     </div>
   );

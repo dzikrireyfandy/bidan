@@ -618,7 +618,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                   required
                   value={regForm.jenis_kelamin}
                   onChange={(e) => setRegForm({ ...regForm, jenis_kelamin: e.target.value })}
-                  style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem', background: '#ffffff' }}
+                  style={{ width: '100%', padding: '0.65rem 2.25rem 0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem', backgroundColor: '#ffffff' }}
                 >
                   <option value="P">Perempuan (P)</option>
                   <option value="L">Laki-laki (L)</option>
@@ -704,7 +704,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
               <select
                 value={regForm.jenis_pembayaran}
                 onChange={(e) => handleJenisPembayaranChange(e.target.value as JenisPembayaran)}
-                style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem', background: '#ffffff' }}
+                style={{ width: '100%', padding: '0.65rem 2.25rem 0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem', backgroundColor: '#ffffff' }}
               >
                 <option value="MANDIRI">Mandiri / Umum (Bayar Langsung)</option>
                 <option value="BPJS">BPJS Kesehatan</option>

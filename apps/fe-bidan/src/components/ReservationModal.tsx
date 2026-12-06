@@ -342,7 +342,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 <select
                   value={formData.layanan_id}
                   onChange={(e) => setFormData({ ...formData, layanan_id: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
+                  style={{ width: '100%', padding: '0.75rem 2.25rem 0.75rem 0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
                 >
                   <option value="">-- Pilih Layanan Kebidanan --</option>
                   {layananList.map((l) => (
@@ -360,7 +360,7 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
                 <select
                   value={formData.sesi_id}
                   onChange={(e) => setFormData({ ...formData, sesi_id: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
+                  style={{ width: '100%', padding: '0.75rem 2.25rem 0.75rem 0.75rem', borderRadius: '10px', border: '1px solid var(--border-medium)', fontSize: '0.9375rem', outline: 'none' }}
                 >
                   <option value="">-- Tolong Pilih Sesi Jadwal --</option>
                   {sesiList.map((s) => {

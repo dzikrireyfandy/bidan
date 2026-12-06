@@ -91,7 +91,7 @@ export const RmeSoapForm: React.FC<RmeSoapFormProps> = ({
         </label>
         <select
           className="dash-select"
-          style={{ padding: '0.48rem 0.7rem', fontSize: '0.82rem', fontWeight: 600 }}
+          style={{ padding: '0.48rem 2.25rem 0.48rem 0.7rem', fontSize: '0.82rem', fontWeight: 600 }}
           value={rmeLayananId}
           onChange={(e) => setRmeLayananId(e.target.value)}
         >

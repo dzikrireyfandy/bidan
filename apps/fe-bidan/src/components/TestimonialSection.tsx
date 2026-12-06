@@ -1,4 +1,10 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { A11y, Autoplay, Navigation } from 'swiper/modules';
+import type { Swiper as SwiperClass } from 'swiper';
+import 'swiper/css';
+import 'swiper/css/autoplay';
+import 'swiper/css/a11y';
 import { apiClient } from '../api/client';
 import type { KontenPublik } from '../api/types';
 
@@ -114,12 +120,27 @@ const TestimonialCard: React.FC<{ item: TestimonialItem }> = ({ item }) => {
   );
 };
 
-const CARDS_PER_PAGE = 3;
-
 export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoading: propLoading = false }) => {
   const [testimonies, setTestimonies] = useState<TestimonialItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pageIndex, setPageIndex] = useState(0);
+  const [prefersReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const swiperRef = useRef<SwiperClass | null>(null);
+
+  const pauseAutoplay = () => {
+    if (testimonies.length > 1 && !prefersReducedMotion) {
+      const autoplay = swiperRef.current?.autoplay;
+      if (autoplay) autoplay.pause();
+    }
+  };
+
+  const resumeAutoplay = () => {
+    if (testimonies.length > 1 && !prefersReducedMotion) {
+      const autoplay = swiperRef.current?.autoplay;
+      if (autoplay) autoplay.resume();
+    }
+  };
 
   useEffect(() => {
     apiClient
@@ -144,7 +165,6 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
               };
             });
           setTestimonies(filtered);
-          setPageIndex(0);
         } else {
           setTestimonies([]);
         }
@@ -158,14 +178,18 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
   }, []);
 
   const isShowLoading = propLoading || loading;
-  if (!isShowLoading && testimonies.length === 0) {
-    return null;
-  }
 
-  const totalPages = Math.max(1, Math.ceil(testimonies.length / CARDS_PER_PAGE));
-  const safePage = Math.min(pageIndex, totalPages - 1);
-  const startIdx = safePage * CARDS_PER_PAGE;
-  const visibleTestimonies = testimonies.slice(startIdx, startIdx + CARDS_PER_PAGE);
+  // Gandakan array testimoni hingga minimal 12 slide agar infinite loop terasa panjang & mulus
+  const targetMinSlides = 12;
+  const loopRepeat =
+    testimonies.length > 1 && testimonies.length < targetMinSlides
+      ? Math.ceil(targetMinSlides / testimonies.length)
+      : 1;
+
+  const carouselTestimonies =
+    loopRepeat > 1
+      ? Array.from({ length: loopRepeat }, () => testimonies).flat()
+      : testimonies;
 
   return (
     <section style={{ padding: '5.5rem 0', background: 'var(--bg-page)' }}>
@@ -204,34 +228,66 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
             </p>
           </div>
         ) : (
-          <div>
-            <div className="testimonial-grid">
-              {visibleTestimonies.map((t) => (
-                <TestimonialCard key={t.id} item={t} />
+          <div
+            onFocusCapture={pauseAutoplay}
+            onBlurCapture={(event) => {
+              if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+                resumeAutoplay();
+              }
+            }}
+          >
+            <Swiper
+              key={`testimonial-loop-${carouselTestimonies.length}`}
+              className="testimonial-swiper"
+              aria-label="Ulasan pasien"
+              modules={[Autoplay, Navigation, A11y]}
+              spaceBetween={24}
+              slidesPerView={1}
+              slidesPerGroup={1}
+              speed={700}
+              loop={testimonies.length > 1}
+              loopAdditionalSlides={4}
+              watchSlidesProgress={true}
+              autoplay={
+                testimonies.length > 1 && !prefersReducedMotion
+                  ? {
+                      delay: 3500,
+                      disableOnInteraction: false,
+                      pauseOnMouseEnter: true,
+                      reverseDirection: false
+                    }
+                  : false
+              }
+              navigation={{ prevEl: '.testimonial-nav-prev', nextEl: '.testimonial-nav-next' }}
+              a11y={{ enabled: true, prevSlideMessage: 'Ulasan sebelumnya', nextSlideMessage: 'Ulasan berikutnya' }}
+              onSwiper={(swiper) => {
+                swiperRef.current = swiper;
+              }}
+              breakpoints={{
+                640: { slidesPerView: 2, spaceBetween: 20 },
+                1024: { slidesPerView: 3, spaceBetween: 24 }
+              }}
+            >
+              {carouselTestimonies.map((t, index) => (
+                <SwiperSlide key={`${t.id}-loop-${index}`}>
+                  <TestimonialCard item={t} />
+                </SwiperSlide>
               ))}
-            </div>
-
-            {totalPages > 1 && (
+            </Swiper>
+            {testimonies.length > 1 && (
               <div className="testimonial-nav">
                 <button
                   type="button"
-                  disabled={safePage === 0}
-                  onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
-                  className="btn btn-secondary testimonial-nav-btn"
+                  className="btn btn-secondary testimonial-nav-btn testimonial-nav-prev"
                   aria-label="Ulasan sebelumnya"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="15 18 9 12 15 6" />
                   </svg>
                 </button>
-                <span className="testimonial-nav-info">
-                  Menampilkan {startIdx + 1}&ndash;{Math.min(startIdx + CARDS_PER_PAGE, testimonies.length)} dari {testimonies.length} ulasan
-                </span>
                 <button
                   type="button"
-                  disabled={safePage >= totalPages - 1}
-                  onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
-                  className="btn btn-secondary testimonial-nav-btn"
+                  className="btn btn-secondary testimonial-nav-btn testimonial-nav-next"
                   aria-label="Ulasan berikutnya"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

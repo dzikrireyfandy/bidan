@@ -144,7 +144,7 @@ export const QueueStatusSection: React.FC<QueueStatusSectionProps> = ({ isLoadin
                       id="pilih-sesi-antrean"
                       value={activeSession?.jadwal_id ?? ''}
                       onChange={(event) => setSelectedJadwalId(event.target.value)}
-                      style={{ width: '100%', maxWidth: '520px', padding: '0.7rem 1rem', borderRadius: '10px', border: '1px solid var(--border-medium)', background: '#ffffff', fontSize: '0.9375rem', fontWeight: 600, color: 'var(--color-slate-800)' }}
+                      style={{ width: '100%', maxWidth: '520px', padding: '0.7rem 2.25rem 0.7rem 1rem', borderRadius: '10px', border: '1px solid var(--border-medium)', backgroundColor: '#ffffff', fontSize: '0.9375rem', fontWeight: 600, color: 'var(--color-slate-800)' }}
                     >
                       {sessions.map((session) => (
                         <option key={session.jadwal_id} value={session.jadwal_id}>

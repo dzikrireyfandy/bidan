@@ -62,7 +62,7 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', alignItems: 'center' }}>
         <select
           className="dash-select"
-          style={{ flex: '1 1 240px', padding: '0.48rem 0.7rem', fontSize: '0.82rem', background: '#ffffff' }}
+          style={{ flex: '1 1 240px', padding: '0.48rem 2.25rem 0.48rem 0.7rem', fontSize: '0.82rem', backgroundColor: '#ffffff' }}
           value={rmePickObatId}
           onChange={(e) => setRmePickObatId(e.target.value)}
         >
@@ -139,7 +139,7 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
         <label className="dash-label" style={{ fontSize: '0.76rem' }}>Protokol Tambahan</label>
         <select
           className="dash-select"
-          style={{ padding: '0.48rem 0.65rem', fontSize: '0.82rem' }}
+          style={{ padding: '0.48rem 2.25rem 0.48rem 0.65rem', fontSize: '0.82rem' }}
           value={rmeForm.protokol_tambahan}
           onChange={(e) => setRmeForm({ ...rmeForm, protokol_tambahan: e.target.value })}
         >

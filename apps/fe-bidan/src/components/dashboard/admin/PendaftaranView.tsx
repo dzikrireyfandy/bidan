@@ -336,7 +336,7 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
               required
               disabled={isLocked}
               className="dash-select"
-              style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
+              style={isLocked ? { backgroundColor: '#f1f5f9', color: '#475569' } : undefined}
               value={walkinForm.jenis_kelamin}
               onChange={(e) => setWalkinForm({ ...walkinForm, jenis_kelamin: e.target.value as 'L' | 'P' })}
             >

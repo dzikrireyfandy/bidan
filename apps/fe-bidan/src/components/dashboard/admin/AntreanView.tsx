@@ -221,7 +221,7 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                 className="dash-input"
                 value={queueLayananFilter}
                 onChange={(e) => setQueueLayananFilter(e.target.value)}
-                style={{ width: '170px', padding: '0.38rem 0.65rem', fontSize: '0.78rem' }}
+                style={{ width: '170px', padding: '0.38rem 2.25rem 0.38rem 0.65rem', fontSize: '0.78rem' }}
               >
                 <option value="SEMUA">Semua Layanan</option>
                 {queueLayananOptions.map((layanan) => (

@@ -20,29 +20,39 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
   const [activeQueueNum, setActiveQueueNum] = useState<string>('-');
   const [callAlert, setCallAlert] = useState<string | null>(null);
   const [antreanPage, setAntreanPage] = useState<number>(1);
-  const [antreanTotalPages, setAntreanTotalPages] = useState<number>(1);
 
-  const refreshQueue = () => {
-    apiClient
-      .post('/reservasi/list', { limit: 10, page: antreanPage })
-      .then((res) => {
-        const data = res.data?.data;
-        const meta = res.data?.meta;
-        if (Array.isArray(data)) {
-          setQueueList(mapReservasiRows(data));
+  const refreshQueue = async (tanggalFilter = queueDateFilter) => {
+    try {
+      const baseBody: Record<string, unknown> = { limit: 200, page: 1 };
+      if (tanggalFilter) {
+        baseBody.tanggal = tanggalFilter;
+      }
+      const firstRes = await apiClient.post('/reservasi/list', baseBody);
+      const firstRows: any[] = Array.isArray(firstRes.data?.data) ? firstRes.data.data : [];
+      const totalServerPages = Math.min(10, Math.max(1, Number(firstRes.data?.meta?.total_pages) || 1));
+
+      if (totalServerPages > 1) {
+        const extraPromises = [];
+        for (let p = 2; p <= totalServerPages; p += 1) {
+          extraPromises.push(apiClient.post('/reservasi/list', { ...baseBody, page: p }));
         }
-        if (meta) {
-          setAntreanTotalPages(Number(meta.total_pages) || 1);
-          if (antreanPage > Number(meta.total_pages || 1)) {
-            setAntreanPage(1);
+        const extraResponses = await Promise.all(extraPromises);
+        const combinedRows = [...firstRows];
+        for (const r of extraResponses) {
+          if (Array.isArray(r.data?.data)) {
+            combinedRows.push(...r.data.data);
           }
         }
-      })
-      .catch(() => {});
+        setQueueList(mapReservasiRows(combinedRows));
+      } else {
+        setQueueList(mapReservasiRows(firstRows));
+      }
+    } catch {
+      // Pertahankan daftar antrean sebelumnya bila jaringan gagal sesaat
+    }
   };
 
   useEffect(() => {
-    refreshQueue();
     apiClient
       .post('/public/sesi/list', {})
       .then((res) => {
@@ -50,6 +60,11 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    refreshQueue(queueDateFilter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queueDateFilter]);
 
   useEffect(() => {
     setAntreanPage(1);
@@ -109,6 +124,11 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
     }
     return true;
   });
+
+  const PAGE_SIZE = 10;
+  const computedTotalPages = Math.max(1, Math.ceil(filteredQueueList.length / PAGE_SIZE));
+  const safePage = Math.min(antreanPage, computedTotalPages);
+  const pagedQueueList = filteredQueueList.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <>
@@ -241,14 +261,14 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                 </tr>
               </thead>
               <tbody>
-                {filteredQueueList.length === 0 ? (
+                {pagedQueueList.length === 0 ? (
                   <tr>
                     <td colSpan={7} style={{ padding: '2.25rem', textAlign: 'center', color: '#6b7280' }}>
                       Tidak ada data antrean pada filter ini.
                     </td>
                   </tr>
                 ) : (
-                  filteredQueueList.map((q, idx) => (
+                  pagedQueueList.map((q, idx) => (
                     <tr key={q.reservasi_id || `${q.tanggal}-${q.no}-${idx}`} style={{ background: q.status === 'DIPANGGIL' ? '#faf5fe' : 'transparent' }}>
                       <td style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--color-primary-dark)' }}>{q.no}</td>
                       <td style={{ whiteSpace: 'nowrap', color: '#6b7280' }}>
@@ -304,13 +324,11 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
               </tbody>
             </table>
           </div>
-          {antreanTotalPages > 1 && (
-            <Pagination
-              currentPage={antreanPage}
-              totalPages={antreanTotalPages}
-              onPageChange={setAntreanPage}
-            />
-          )}
+          <Pagination
+            currentPage={safePage}
+            totalPages={computedTotalPages}
+            onPageChange={setAntreanPage}
+          />
         </div>
       </div>
     </>

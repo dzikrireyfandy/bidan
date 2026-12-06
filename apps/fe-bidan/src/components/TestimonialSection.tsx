@@ -146,7 +146,7 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
                       </svg>
                     </div>
 
-                    <p className="testimonial-quote">&ldquo;{t.ulasan}&rdquo;</p>
+                    <p className="testimonial-quote" title={t.ulasan}>&ldquo;{t.ulasan}&rdquo;</p>
                   </div>
 
                   <div className="testimonial-card-footer">

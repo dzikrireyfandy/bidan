@@ -44,6 +44,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
     no_hp: '',
     jenis_kelamin: 'P',
     tgl_lahir: '',
+    alamat: '',
     jenis_pembayaran: 'MANDIRI' as JenisPembayaran,
     no_bpjs: '',
     no_asuransi: '',
@@ -175,6 +176,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
       setError(msg);
       return;
     }
+    if (!regForm.alamat.trim()) {
+      setError('Alamat lengkap wajib diisi.');
+      return;
+    }
     if (regForm.password.length < 8) {
       setError('Kata sandi minimal 8 karakter.');
       return;
@@ -206,6 +211,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         no_hp: regForm.no_hp.trim(),
         jenis_kelamin: regForm.jenis_kelamin,
         tgl_lahir: regForm.tgl_lahir,
+        alamat: regForm.alamat.trim(),
         jenis_pembayaran: regForm.jenis_pembayaran,
         no_bpjs: regForm.jenis_pembayaran === 'BPJS' ? regForm.no_bpjs.trim() : undefined,
         no_asuransi: regForm.jenis_pembayaran === 'ASURANSI' ? regForm.no_asuransi.trim() : undefined,
@@ -222,6 +228,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         localStorage.setItem('bidan_user_nik', regForm.nik.trim());
         localStorage.setItem('bidan_user_email', normalizedEmail);
         localStorage.setItem('bidan_user_no_hp', regForm.no_hp.trim());
+        localStorage.setItem('bidan_user_alamat', regForm.alamat.trim());
 
         setAuthMode('login');
         setIdentifier(regForm.nik.trim());
@@ -235,6 +242,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
           no_hp: '',
           jenis_kelamin: 'P',
           tgl_lahir: '',
+          alamat: '',
           jenis_pembayaran: 'MANDIRI',
           no_bpjs: '',
           no_asuransi: '',
@@ -673,6 +681,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
               {regTglLahirError && (
                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.72rem', color: '#dc2626', fontWeight: 600 }}>{regTglLahirError}</p>
               )}
+            </div>
+
+            <div style={{ marginBottom: '1rem' }}>
+              <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Alamat Domisili *</label>
+              <input
+                type="text"
+                required
+                maxLength={255}
+                value={regForm.alamat}
+                onChange={(e) => setRegForm({ ...regForm, alamat: e.target.value })}
+                placeholder="cth: Jl. Pattimura No. 12, Simpang Rimbo, Kota Jambi"
+                style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
+              />
             </div>
 
             {/* Jenis Pembayaran & Penjamin Kondisional */}

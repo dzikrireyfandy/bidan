@@ -230,25 +230,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
   }, []);
 
-  // Handoff tunggal admin -> workspace RME
-  const openRme = (patient: any) => {
-    setRmeHandoff({ patient });
-    setCurrentRole('DOKTER');
-    setRmeTab('input');
-    setSidebarOpen(false);
-    try {
-      const params = new URLSearchParams();
-      params.set('view', 'rme');
-      if (patient?.pasien_id) params.set('pasien_id', patient.pasien_id);
-      if (patient?.no_rm) params.set('no_rm', patient.no_rm);
-      window.history.pushState({}, '', `/app/dashboard?${params.toString()}`);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch {
-      // ignore history error
-    }
-    notify(`Membuka pemeriksaan RME: ${patient?.nama || 'Pasien'}.`, 'info');
-  };
-
   // Handoff riwayat RME -> form koreksi
   const startKoreksi = (item: RmeSavedRow) => {
     setRmeHandoff({
@@ -263,11 +244,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
     setRmeTab('input');
   };
 
-  // Deep-link ?view=rme&pasien_id=... / no_rm
+  // Deep-link ?view=rme&pasien_id=... / no_rm (khusus Bidan / Superadmin, bukan Admin / Pasien)
   useEffect(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('view') !== 'rme' || authenticatedRole === 'PASIEN') return;
+      if (
+        urlParams.get('view') !== 'rme' ||
+        authenticatedRole === 'PASIEN' ||
+        authenticatedRole === 'ADMIN_LOKAL'
+      ) {
+        return;
+      }
       const qPid = urlParams.get('pasien_id');
       const qRm = urlParams.get('no_rm');
       const fromUrl = registeredPatients.find(
@@ -447,7 +434,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
 
                 {/* 3. DATA PASIEN TERDAFTAR */}
                 {adminTab === 'pasien' && (
-                  <DataPasienView notify={notify} onOpenRme={openRme} />
+                  <DataPasienView notify={notify} />
                 )}
 
                 {/* 4. JADWAL SESI & KUOTA */}

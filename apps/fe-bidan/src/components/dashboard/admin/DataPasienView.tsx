@@ -6,10 +6,9 @@ import { Pagination } from '../../common/Pagination';
 
 interface DataPasienViewProps {
   notify: NotifyFn;
-  onOpenRme: (patient: any) => void;
 }
 
-export const DataPasienView: React.FC<DataPasienViewProps> = ({ notify, onOpenRme }) => {
+export const DataPasienView: React.FC<DataPasienViewProps> = ({ notify }) => {
   const [registeredPatients, setRegisteredPatients] = useState<Array<any>>([]);
   const [patientSearchTerm, setPatientSearchTerm] = useState<string>('');
   const [patientPage, setPatientPage] = useState<number>(1);
@@ -68,7 +67,6 @@ export const DataPasienView: React.FC<DataPasienViewProps> = ({ notify, onOpenRm
               <th>Tgl Lahir</th>
               <th>Telepon</th>
               <th>Alamat</th>
-              <th style={{ textAlign: 'right' }}>Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -84,7 +82,7 @@ export const DataPasienView: React.FC<DataPasienViewProps> = ({ notify, onOpenRm
               if (paged.length === 0) {
                 return (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', padding: '2.25rem', color: '#64748b' }}>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '2.25rem', color: '#64748b' }}>
                       Belum ada data pasien terdaftar.
                     </td>
                   </tr>
@@ -102,18 +100,8 @@ export const DataPasienView: React.FC<DataPasienViewProps> = ({ notify, onOpenRm
                     {p.tgl_lahir ? new Date(p.tgl_lahir).toLocaleDateString('id-ID') : '-'}
                   </td>
                   <td style={{ color: '#475569' }}>{p.no_telepon || '-'}</td>
-                  <td style={{ color: '#64748b', maxWidth: '180px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <td style={{ color: '#64748b', maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {p.alamat || '-'}
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenRme(p)}
-                      className="btn btn-secondary"
-                      style={{ fontSize: '0.75rem', padding: '0.3rem 0.65rem' }}
-                    >
-                      Pilih RME
-                    </button>
                   </td>
                 </tr>
               ));

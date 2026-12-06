@@ -373,6 +373,7 @@ export class AuthService {
       nama: cleanNama,
       email: cleanEmail,
       no_telepon: cleanHp,
+      alamat: input.alamat?.trim() || null,
       no_rm: created.no_rm,
       jenis_pembayaran: jenisPembayaran,
       no_kartu: noKartu,

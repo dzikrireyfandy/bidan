@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { apiClient } from '../api/client';
 import type { KontenPublik } from '../api/types';
 
@@ -29,6 +29,89 @@ export const formatInisialNama = (raw: string): string => {
     .filter((part) => part.length > 0);
   if (parts.length === 0) return 'P.';
   return parts.map((part) => `${part.charAt(0).toUpperCase()}.`).join(' ');
+};
+
+const TestimonialCard: React.FC<{ item: TestimonialItem }> = ({ item }) => {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  const updateScrollState = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const isScrollable = el.scrollHeight > el.clientHeight + 2;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    setHasMoreBelow(isScrollable && !atBottom);
+  };
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollState();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => updateScrollState());
+      ro.observe(el);
+    }
+
+    if (typeof document !== 'undefined' && (document as any).fonts?.ready) {
+      (document as any).fonts.ready.then(() => updateScrollState()).catch(() => {});
+    }
+
+    return () => {
+      if (ro) ro.disconnect();
+    };
+  }, [item.ulasan]);
+
+  return (
+    <article className="testimonial-card card-hover">
+      <div className="testimonial-card-body">
+        <div className="testimonial-card-top">
+          <div className="testimonial-stars" aria-label={`Rating ${item.rating} dari 5`}>
+            {[...Array(item.rating)].map((_, idx) => (
+              <svg key={idx} width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            ))}
+          </div>
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            style={{ color: 'var(--color-primary-tint)', flexShrink: 0 }}
+            aria-hidden="true"
+          >
+            <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
+          </svg>
+        </div>
+
+        <div className={`testimonial-quote-wrap ${hasMoreBelow ? 'testimonial-quote-wrap--fade' : ''}`}>
+          <div
+            ref={scrollRef}
+            data-lenis-prevent=""
+            onScroll={updateScrollState}
+            className="testimonial-quote-scroll"
+          >
+            <p className="testimonial-quote">&ldquo;{item.ulasan}&rdquo;</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="testimonial-card-footer">
+        <div className="testimonial-author">
+          <div className="testimonial-avatar" aria-hidden="true">
+            {item.hurufAvatar}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="testimonial-author-name">{item.namaInisial}</div>
+            <div className="testimonial-author-role">{item.layanan}</div>
+          </div>
+        </div>
+        <span className="testimonial-date">{item.waktu}</span>
+      </div>
+    </article>
+  );
 };
 
 const CARDS_PER_PAGE = 3;
@@ -124,44 +207,7 @@ export const TestimonialSection: React.FC<TestimonialSectionProps> = ({ isLoadin
           <div>
             <div className="testimonial-grid">
               {visibleTestimonies.map((t) => (
-                <article key={t.id} className="testimonial-card card-hover">
-                  <div className="testimonial-card-body">
-                    <div className="testimonial-card-top">
-                      <div className="testimonial-stars" aria-label={`Rating ${t.rating} dari 5`}>
-                        {[...Array(t.rating)].map((_, idx) => (
-                          <svg key={idx} width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                          </svg>
-                        ))}
-                      </div>
-                      <svg
-                        width="22"
-                        height="22"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        style={{ color: 'var(--color-primary-tint)', flexShrink: 0 }}
-                        aria-hidden="true"
-                      >
-                        <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
-                      </svg>
-                    </div>
-
-                    <p className="testimonial-quote" title={t.ulasan}>&ldquo;{t.ulasan}&rdquo;</p>
-                  </div>
-
-                  <div className="testimonial-card-footer">
-                    <div className="testimonial-author">
-                      <div className="testimonial-avatar" aria-hidden="true">
-                        {t.hurufAvatar}
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div className="testimonial-author-name">{t.namaInisial}</div>
-                        <div className="testimonial-author-role">{t.layanan}</div>
-                      </div>
-                    </div>
-                    <span className="testimonial-date">{t.waktu}</span>
-                  </div>
-                </article>
+                <TestimonialCard key={t.id} item={t} />
               ))}
             </div>
 

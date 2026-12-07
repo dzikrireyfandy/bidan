@@ -64,6 +64,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   );
   const [navTooltip, setNavTooltip] = useState<{ label: string; top: number } | null>(null);
   const [unpaidCount, setUnpaidCount] = useState<number>(0);
+  const sidebarDisplayName = currentRole === 'DOKTER' ? 'Bidan' : activeUserName;
 
   const toggleSidebarCollapse = () => {
     setSidebarCollapsed((prev) => {
@@ -422,7 +423,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           {sidebarCollapsed ? (
             <>
               <div
-                {...navHoverProps(`${activeUserName} (${roleDisplayLabel})`)}
+                {...navHoverProps(`${sidebarDisplayName} (${roleDisplayLabel})`)}
                 style={{
                   width: '34px',
                   height: '34px',
@@ -437,7 +438,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                   border: '1px solid var(--border-medium)'
                 }}
               >
-                {activeUserName.charAt(0).toUpperCase()}
+                {sidebarDisplayName.charAt(0).toUpperCase()}
               </div>
               {onGoToHome && (
                 <button
@@ -466,7 +467,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
             <>
               <div style={{ marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid #f1f5f9', width: '100%' }}>
                 <div style={{ fontSize: '0.825rem', fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {activeUserName}
+                  {sidebarDisplayName}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
                   {currentRole === 'DOKTER' ? `SIPB: ${KLINIK_INFO.sipb}` : roleDisplayLabel}

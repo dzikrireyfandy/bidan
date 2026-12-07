@@ -10,7 +10,8 @@ export const reservasiListSchema = z.object({
 export const jadwalUlangSchema = z.object({
   jadwal_id: uuidSchema,
   nomor_antrean: z.number().int().min(1).optional(),
-  estimasi_jam: z.string().max(20).optional()
+  estimasi_jam: z.string().max(20).optional(),
+  alasan: z.string().trim().max(500).optional()
 });
 
 export const statusSchema = z.object({

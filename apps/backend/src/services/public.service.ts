@@ -88,6 +88,15 @@ export class PublicService {
       throw ApiError.badRequest('pasien_id atau NIK pasien wajib diisi');
     }
 
+    if (typeof this.repository.createReservasiTransactional === 'function') {
+      return this.repository.createReservasiTransactional({
+        pasienId,
+        jadwalId,
+        layananId: body.layanan_id,
+        metode: body.metode_daftar ?? 'ONLINE'
+      });
+    }
+
     const slot = await this.repository.findJadwalSlot(jadwalId);
     if (!slot) {
       throw ApiError.notFound('Jadwal tidak tersedia');

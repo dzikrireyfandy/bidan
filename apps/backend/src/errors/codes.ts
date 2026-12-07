@@ -82,7 +82,7 @@ export const ERROR_MESSAGE: Record<ErrorCode, string> = {
   'ERR-RSV-01': 'Kuota sesi penuh. Silakan pilih sesi berikutnya',
   'ERR-RSV-02': 'NIK sudah terdaftar. Periksa data pasien berikut',
   'ERR-RSV-03': 'Reservasi tidak dapat diubah',
-  'ERR-RSV-04': 'Anda sudah memiliki reservasi pada sesi ini',
+  'ERR-RSV-04': 'Anda sudah memiliki antrean aktif pada sesi ini. Silakan gunakan reservasi yang sudah terdaftar.',
   'ERR-RSV-05': 'Kuota tidak boleh kurang dari jumlah reservasi aktif',
   'ERR-RME-01': 'Peringatan: obat pada resep tercatat sebagai alergi pasien',
   'ERR-RME-02': 'Centang "sudah membaca peringatan" terlebih dahulu',

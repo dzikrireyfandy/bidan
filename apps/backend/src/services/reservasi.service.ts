@@ -23,24 +23,28 @@ export class ReservasiService {
     }));
   }
 
-  async reschedule(id: string, body: JadwalUlangBody): Promise<Record<string, unknown>> {
+  async reschedule(id: string, body: JadwalUlangBody, stafId?: string | null): Promise<Record<string, unknown>> {
     const slot = await this.repository.findJadwal(body.jadwal_id);
     if (!slot) {
       throw ApiError.notFound('Jadwal tidak ditemukan');
     }
-    const row = await this.repository.reschedule(id, {
+    const payload: { jadwalId: string; nomor?: number; jam?: string; alasan?: string; stafId?: string | null } = {
       jadwalId: body.jadwal_id,
       nomor: body.nomor_antrean,
       jam: body.estimasi_jam
-    });
+    };
+    if (body.alasan !== undefined) payload.alasan = body.alasan;
+    if (stafId !== undefined) payload.stafId = stafId;
+
+    const row = await this.repository.reschedule(id, payload);
     if (!row) {
       throw ApiError.notFound('Reservasi tidak ditemukan');
     }
     return row;
   }
 
-  async cancel(id: string): Promise<Record<string, unknown>> {
-    const row = await this.repository.cancel(id);
+  async cancel(id: string, opts?: { alasan?: string; stafId?: string | null }): Promise<Record<string, unknown>> {
+    const row = opts ? await this.repository.cancel(id, opts) : await this.repository.cancel(id);
     if (!row) {
       throw ApiError.notFound('Reservasi tidak ditemukan');
     }

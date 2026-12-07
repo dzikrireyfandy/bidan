@@ -273,7 +273,16 @@ export const ReservationModal: React.FC<ReservationModalProps> = ({
       localStorage.setItem('bidan_pasien_nama', formData.nama.trim());
       setStep(3);
     } catch (err: unknown) {
-      const msg = pesanErrorApi(err, 'Gagal memproses reservasi ke database. Pastikan data lengkap.');
+      let msg = pesanErrorApi(err, 'Gagal memproses reservasi ke database. Pastikan data lengkap.');
+      const details = (err as { response?: { data?: { error?: { details?: { existing_reservasi?: any } } } } })
+        ?.response?.data?.error?.details;
+      const existing = details?.existing_reservasi;
+      if (existing) {
+        const noAnt = existing.nomor_antrean ? `A${String(existing.nomor_antrean).padStart(3, '0')}` : '-';
+        const tglAnt = existing.tanggal_antrean || '-';
+        const jamAnt = existing.jam_mulai && existing.jam_selesai ? `${existing.jam_mulai} - ${existing.jam_selesai} WIB` : '-';
+        msg = `${msg} (No. Antrean: ${noAnt} | Tanggal: ${tglAnt} | Sesi: ${jamAnt} | Status: ${existing.status || 'MENUNGGU'})`;
+      }
       setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);

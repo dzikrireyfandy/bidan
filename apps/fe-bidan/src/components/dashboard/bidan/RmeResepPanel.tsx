@@ -9,6 +9,9 @@ interface RmeObatSelectedItem {
   satuan?: string;
   kategori?: string;
   golongan?: string;
+  stok_tersedia?: number;
+  ketersediaan_status?: 'CUKUP' | 'SEBAGIAN' | 'TIDAK_TERSEDIA';
+  pesan_ketersediaan?: string;
 }
 
 interface RmeResepPanelProps {
@@ -23,12 +26,18 @@ interface RmeResepPanelProps {
     satuan?: string;
     kategori?: string;
     golongan?: string;
+    stok_saat_ini?: number;
   }>;
   rmePickObatId: string;
   setRmePickObatId: (v: string) => void;
   rmePickObatQty: number;
   setRmePickObatQty: (v: number) => void;
-  handleAddRmeObat: () => void;
+  handleAddRmeObat: () => void | Promise<void>;
+  resepStockFeedback?: {
+    type: 'success' | 'warning' | 'info';
+    message: string;
+  } | null;
+  checkingStock?: boolean;
 }
 
 export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
@@ -41,7 +50,9 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
   setRmePickObatId,
   rmePickObatQty,
   setRmePickObatQty,
-  handleAddRmeObat
+  handleAddRmeObat,
+  resepStockFeedback = null,
+  checkingStock = false
 }) => (
   <div className="rme-section-box">
     <div className="rme-section-header">
@@ -67,11 +78,17 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
           onChange={(e) => setRmePickObatId(e.target.value)}
         >
           <option value="">-- Pilih Obat / Vitamin / Alat Kesehatan (Opsional) --</option>
-          {masterObatList.map((o) => (
-            <option key={o.obat_id} value={o.obat_id}>
-              {o.nama_generik}{o.harga_jual > 0 ? ` — Rp ${o.harga_jual.toLocaleString('id-ID')}` : ''}
-            </option>
-          ))}
+          {masterObatList.map((o) => {
+            const satuanOpt = (o.satuan || 'unit').toLowerCase();
+            const stokOpt = o.stok_saat_ini !== undefined ? Number(o.stok_saat_ini) : undefined;
+            return (
+              <option key={o.obat_id} value={o.obat_id}>
+                {o.nama_generik}
+                {stokOpt !== undefined ? ` — Stok PMB: ${stokOpt} ${satuanOpt}` : ''}
+                {o.harga_jual > 0 ? ` — Rp ${o.harga_jual.toLocaleString('id-ID')}` : ''}
+              </option>
+            );
+          })}
         </select>
         <input
           type="number"
@@ -84,14 +101,48 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
         />
         <button
           type="button"
-          disabled={!rmePickObatId}
+          disabled={!rmePickObatId || checkingStock}
           onClick={handleAddRmeObat}
           className="btn btn-secondary"
           style={{ padding: '0.48rem 0.95rem', fontSize: '0.8rem', borderRadius: '8px', background: '#ffffff' }}
         >
-          Tambah Obat
+          {checkingStock ? 'Memeriksa...' : 'Tambah Obat'}
         </button>
       </div>
+
+      {resepStockFeedback && (
+        <div
+          role="status"
+          style={{
+            marginTop: '0.65rem',
+            padding: '0.6rem 0.85rem',
+            borderRadius: '8px',
+            fontSize: '0.79rem',
+            fontWeight: 600,
+            background:
+              resepStockFeedback.type === 'success'
+                ? '#ecfdf5'
+                : resepStockFeedback.type === 'warning'
+                ? '#fffbeb'
+                : '#eff6ff',
+            border: `1px solid ${
+              resepStockFeedback.type === 'success'
+                ? '#a7f3d0'
+                : resepStockFeedback.type === 'warning'
+                ? '#fde68a'
+                : '#bfdbfe'
+            }`,
+            color:
+              resepStockFeedback.type === 'success'
+                ? '#065f46'
+                : resepStockFeedback.type === 'warning'
+                ? '#92400e'
+                : '#1e40af'
+          }}
+        >
+          {resepStockFeedback.message}
+        </div>
+      )}
 
       {rmeObatItems.length > 0 && (
         <div style={{ marginTop: '0.75rem', display: 'grid', gap: '0.45rem' }}>
@@ -99,15 +150,44 @@ export const RmeResepPanel: React.FC<RmeResepPanelProps> = ({
             const master = masterObatList.find((m) => m.obat_id === item.obat_id);
             const satuanLabel = (item.satuan || master?.satuan || 'unit').toLowerCase();
             const kategoriLabel = formatKategoriObat(item.kategori ?? master?.kategori, item.golongan ?? master?.golongan);
+            const stokNow = item.stok_tersedia ?? (master?.stok_saat_ini !== undefined ? Number(master.stok_saat_ini) : undefined);
+            const statusKind =
+              item.ketersediaan_status ??
+              (stokNow === undefined
+                ? 'CUKUP'
+                : stokNow <= 0
+                ? 'TIDAK_TERSEDIA'
+                : stokNow < item.qty
+                ? 'SEBAGIAN'
+                : 'CUKUP');
+            const badgeStyle =
+              statusKind === 'CUKUP'
+                ? { bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46', text: `Tersedia di PMB${stokNow !== undefined ? ` (Stok: ${stokNow} ${satuanLabel})` : ''}` }
+                : statusKind === 'SEBAGIAN'
+                ? { bg: '#fffbeb', border: '#fde68a', color: '#92400e', text: `Sebagian PMB: ${stokNow ?? 0} ${satuanLabel} • Sisa ${Math.max(0, item.qty - (stokNow ?? 0))} ${satuanLabel} apotek luar` }
+                : { bg: '#fef2f2', border: '#fecaca', color: '#991b1b', text: 'Kosong di PMB — Tebus di apotek luar' };
             return (
-              <div key={item.obat_id} className="rme-resep-row">
+              <div key={item.obat_id} className="rme-resep-row" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
                 <div className="rme-resep-left">
                   <strong>{item.nama}</strong>{' '}
                   <span style={{ color: '#475569', fontWeight: 500 }}>
                     ({item.qty} {satuanLabel})
                   </span>
                 </div>
-                <div className="rme-resep-right">
+                <div className="rme-resep-right" style={{ flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      padding: '0.16rem 0.5rem',
+                      borderRadius: '6px',
+                      background: badgeStyle.bg,
+                      border: `1px solid ${badgeStyle.border}`,
+                      color: badgeStyle.color
+                    }}
+                  >
+                    {badgeStyle.text}
+                  </span>
                   <span className="rme-resep-cat">{kategoriLabel}</span>
                   <button
                     type="button"

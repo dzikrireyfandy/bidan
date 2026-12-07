@@ -47,6 +47,7 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
   const [emailError, setEmailError] = useState<string>('');
   const [kirimEmailNotif, setKirimEmailNotif] = useState<boolean>(true);
   const [walkinSubmitting, setWalkinSubmitting] = useState<boolean>(false);
+  const [walkinError, setWalkinError] = useState<string>('');
 
   useEffect(() => {
     apiClient
@@ -257,6 +258,7 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             }
           }
 
+          setWalkinError('');
           setWalkinSubmitting(true);
           try {
             const unitRes = await apiClient.post('/unit-pelayanan/list', {});
@@ -293,15 +295,42 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
             const labelNo = noUrut ? `A${String(noUrut).padStart(3, '0')}` : 'Baru';
             notify(`Pendaftaran layanan ${walkinForm.nama} berhasil (${labelNo}). Tagihan layanan awal otomatis tercatat.`, 'success');
 
+            setWalkinError('');
             resetSelectedPasien();
             onNavigateAntrean();
           } catch (err) {
-            notify(pesanErrorApi(err, 'Gagal mendaftarkan pasien walk-in.'), 'error');
+            let errMsg = pesanErrorApi(err, 'Gagal mendaftarkan pasien walk-in.');
+            const details = (err as { response?: { data?: { error?: { details?: { existing_reservasi?: any } } } } })
+              ?.response?.data?.error?.details;
+            const existing = details?.existing_reservasi;
+            if (existing) {
+              const noAnt = existing.nomor_antrean ? `A${String(existing.nomor_antrean).padStart(3, '0')}` : '-';
+              errMsg = `${errMsg} (Antrean terdaftar: ${noAnt} | ${existing.tanggal_antrean || '-'} | ${existing.jam_mulai || '-'} - ${existing.jam_selesai || '-'} | Status: ${existing.status || 'MENUNGGU'})`;
+            }
+            setWalkinError(errMsg);
+            notify(errMsg, 'error');
           } finally {
             setWalkinSubmitting(false);
           }
         }}
       >
+        {walkinError && (
+          <div
+            role="alert"
+            style={{
+              marginBottom: '1rem',
+              padding: '0.75rem 0.9rem',
+              borderRadius: '8px',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#991b1b',
+              fontSize: '0.82rem',
+              fontWeight: 600
+            }}
+          >
+            {walkinError}
+          </div>
+        )}
         <div className="dash-grid-3" style={{ marginBottom: '1rem' }}>
           <div>
             <label className="dash-label">Nomor Induk Kependudukan (NIK) *</label>

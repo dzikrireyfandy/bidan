@@ -131,9 +131,11 @@ export const mapReservasiRows = (rows: any[]) =>
   rows.map((r: any) => {
     const jMulai = r.jam_mulai ? String(r.jam_mulai).slice(0, 5) : '08:00';
     const jSelesai = r.jam_selesai ? String(r.jam_selesai).slice(0, 5) : '12:00';
+    const rawStatus = String(r.status || 'MENUNGGU').trim().toUpperCase();
     return {
       reservasi_id: String(r.reservasi_id || '').trim(),
       pasien_id: String(r.pasien_id || '').trim(),
+      jadwal_id: String(r.jadwal_id || '').trim(),
       layanan_id: String(r.layanan_id || '').trim(),
       no_rm: String(r.no_rm || '').trim(),
       nik: String(r.nik_pasien || r.nik || '').trim(),
@@ -147,7 +149,8 @@ export const mapReservasiRows = (rows: any[]) =>
       layanan: String(r.nama_layanan || 'Pemeriksaan Kebidanan').replace(/Dokter\s+Umum/gi, 'Pemeriksaan Umum'),
       sesi: `${jMulai} - ${jSelesai} WIB`,
       jam: r.estimasi_jam ? `${String(r.estimasi_jam).slice(0, 5)} WIB` : `${jMulai} - ${jSelesai} WIB`,
-      status: r.status === 'SELESAI' ? 'SELESAI' : r.status === 'DIPANGGIL' ? 'DIPANGGIL' : 'MENUNGGU'
+      alasan_batal: r.alasan_batal ? String(r.alasan_batal) : '',
+      status: rawStatus
     };
   });
 

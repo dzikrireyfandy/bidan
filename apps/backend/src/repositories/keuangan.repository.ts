@@ -298,6 +298,43 @@ export class KeuanganRepository {
     return result.recordset;
   }
 
+  async listResepByKunjungan(kunjunganId: string): Promise<Record<string, unknown>[]> {
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT r.resep_id,
+              r.kunjungan_id,
+              r.tanggal,
+              r.status,
+              ISNULL(r.status_penyerahan, 'BELUM_DISERAHKAN') AS resep_status_penyerahan,
+              rd.obat_id,
+              ob.kode AS kode_obat,
+              COALESCE(ob.nama_dagang, ob.nama_generik) AS nama_obat,
+              ob.nama_generik,
+              ob.satuan,
+              CAST(rd.jumlah AS INT) AS jumlah,
+              CAST(ISNULL(rd.qty_diserahkan, 0) AS INT) AS qty_diserahkan,
+              CAST(ISNULL(rd.qty_ditebus_luar, 0) AS INT) AS qty_ditebus_luar,
+              ISNULL(rd.status_penyerahan, 'BELUM_DISERAHKAN') AS status_penyerahan,
+              rd.sumber_pemenuhan,
+              rd.aturan_pakai,
+              ISNULL(ob.stok_saat_ini, 0) AS stok_tersedia,
+              ISNULL(ho.harga_jual, 0) AS harga_jual
+         FROM [Resep] r
+         JOIN [Resep_Detail] rd ON rd.resep_id = r.resep_id
+         JOIN [Obat] ob ON ob.obat_id = rd.obat_id
+         OUTER APPLY (
+           SELECT TOP 1 h.harga_jual
+             FROM [Harga_Obat] h
+            WHERE h.obat_id = ob.obat_id
+              AND (h.berlaku_sampai IS NULL OR h.berlaku_sampai >= CAST(SYSDATETIME() AS DATE))
+            ORDER BY CASE WHEN h.berlaku_sampai IS NULL THEN 0 ELSE 1 END ASC, h.berlaku_dari DESC
+         ) ho
+        WHERE r.kunjungan_id = @kid
+        ORDER BY r.tanggal DESC, ob.nama_generik ASC`,
+      { kid: kunjunganId }
+    );
+    return result.recordset;
+  }
+
   async findTagihan(tagihanId: string): Promise<Record<string, unknown> | undefined> {
     const result = await db.query<Record<string, unknown>>(
       `SELECT * FROM [Tagihan] WHERE tagihan_id = @id`,
@@ -451,7 +488,7 @@ export class KeuanganRepository {
          LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
         WHERE t.status = 'LUNAS'
           AND k.status <> 'BATAL'
-          AND (r.reservasi_id IS NULL OR r.status <> 'DIBATALKAN')
+          AND (r.reservasi_id IS NULL OR r.status NOT IN ('BATAL', 'DIBATALKAN'))
           AND pb.waktu_bayar >= CAST(@dari AS DATETIME2)
           AND pb.waktu_bayar < DATEADD(DAY, 1, CAST(@sampai AS DATETIME2))
         GROUP BY UPPER(pj.jenis)`,
@@ -477,7 +514,7 @@ export class KeuanganRepository {
          LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
         WHERE t.status = 'LUNAS'
           AND k.status <> 'BATAL'
-          AND (r.reservasi_id IS NULL OR r.status <> 'DIBATALKAN')
+          AND (r.reservasi_id IS NULL OR r.status NOT IN ('BATAL', 'DIBATALKAN'))
           AND pb.waktu_bayar >= CAST(@dari AS DATETIME2)
           AND pb.waktu_bayar < DATEADD(DAY, 1, CAST(@sampai AS DATETIME2))
         GROUP BY CONVERT(VARCHAR(10), CAST(pb.waktu_bayar AS DATE), 23), UPPER(pj.jenis), pb.metode
@@ -560,6 +597,7 @@ export class KeuanganRepository {
               o.nama_dagang,
               o.kategori,
               o.satuan,
+              ISNULL(o.stok_saat_ini, 0) AS stok_saat_ini,
               ISNULL(ho.harga_jual, 0) AS harga_jual,
               ho.berlaku_dari,
               ho.berlaku_sampai,

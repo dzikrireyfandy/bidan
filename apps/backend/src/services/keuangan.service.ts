@@ -87,7 +87,11 @@ export class KeuanganService {
         ? this.repository.listPembayaranTagihan(tagihanId)
         : Promise.resolve([])
     ]);
-    return { ...header, rincian, riwayat_pembayaran: riwayatPembayaran };
+    const result: Record<string, unknown> = { ...header, rincian, riwayat_pembayaran: riwayatPembayaran };
+    if (typeof this.repository.listResepByKunjungan === 'function') {
+      result['resep_items'] = await this.repository.listResepByKunjungan(targetKunjunganId);
+    }
+    return result;
   }
 
   async bayar(id: string, body: BayarBody, stafId: string | null): Promise<Record<string, unknown>> {

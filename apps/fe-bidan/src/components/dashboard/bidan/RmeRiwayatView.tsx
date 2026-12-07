@@ -83,6 +83,10 @@ interface RmeDetailData {
     bentuk?: string | null;
     satuan?: string | null;
     jumlah: number;
+    qty_diserahkan?: number;
+    qty_ditebus_luar?: number;
+    item_status_penyerahan?: string | null;
+    sumber_pemenuhan?: string | null;
     aturan_pakai?: string | null;
     status?: string | null;
   }>;
@@ -628,15 +632,45 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
                         {detailData.resep_list.map((r, idx) => {
                           const satuanClean = String(r.satuan || 'unit').toLowerCase();
                           const kategoriClean = formatKategoriObat(r.kategori, r.golongan);
+                          const stItem = String(r.item_status_penyerahan || 'BELUM_DISERAHKAN');
+                          const stLabel =
+                            stItem === 'SUDAH_DISERAHKAN'
+                              ? 'Sudah Diserahkan (PMB)'
+                              : stItem === 'DISERAHKAN_SEBAGIAN'
+                              ? `Diserahkan Sebagian (${Number(r.qty_diserahkan || 0)} PMB / ${Number(r.qty_ditebus_luar || 0)} Luar)`
+                              : stItem === 'DITEBUS_LUAR'
+                              ? 'Ditebus Apotek Luar'
+                              : 'Belum Diserahkan';
+                          const stStyle =
+                            stItem === 'SUDAH_DISERAHKAN'
+                              ? { bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46' }
+                              : stItem === 'DISERAHKAN_SEBAGIAN'
+                              ? { bg: '#fffbeb', border: '#fde68a', color: '#92400e' }
+                              : stItem === 'DITEBUS_LUAR'
+                              ? { bg: '#eff6ff', border: '#bfdbfe', color: '#1e40af' }
+                              : { bg: '#f8fafc', border: '#e2e8f0', color: '#475569' };
                           return (
-                            <div key={idx} className="rme-resep-row">
+                            <div key={idx} className="rme-resep-row" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
                               <div className="rme-resep-left">
                                 <strong>{r.nama_obat}</strong>{' '}
                                 <span style={{ color: '#475569', fontWeight: 500 }}>
                                   ({r.jumlah} {satuanClean})
                                 </span>
                               </div>
-                              <div className="rme-resep-right">
+                              <div className="rme-resep-right" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
+                                <span
+                                  style={{
+                                    fontSize: '0.7rem',
+                                    fontWeight: 700,
+                                    padding: '0.16rem 0.5rem',
+                                    borderRadius: '6px',
+                                    background: stStyle.bg,
+                                    border: `1px solid ${stStyle.border}`,
+                                    color: stStyle.color
+                                  }}
+                                >
+                                  {stLabel}
+                                </span>
                                 <span className="rme-resep-cat">{kategoriClean}</span>
                               </div>
                             </div>

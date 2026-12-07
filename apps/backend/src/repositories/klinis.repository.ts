@@ -1062,16 +1062,22 @@ export class KlinisRepository {
         }
       }
 
-      // 10. Tulis Resep, Resep_Detail, Pengeluaran_Obat, Pemotongan Stok_Batch FEFO, dan Mutasi_Stok ('PAKAI')
+      // 10. Tulis Resep & Resep_Detail terpisah dari penyerahan obat (stok PMB & tagihan obat TIDAK berubah saat resep ditulis)
       let resepId: string | null = null;
+      const resepRingkasan: Array<{
+        obat_id: string;
+        qty_diminta: number;
+        stok_tersedia: number;
+        status_penyerahan: string;
+      }> = [];
       if (resepItems.length > 0) {
         resepId = randomUUID().toUpperCase();
         await db.queryInTx(
           tx,
           `INSERT INTO [Resep]
-             (resep_id, kunjungan_id, staf_id, tanggal, status, override_alergi, alasan_override)
+             (resep_id, kunjungan_id, staf_id, tanggal, status, status_penyerahan, override_alergi, alasan_override)
            VALUES
-             (@rid, @kid, @sid, CAST(@tglVisit AS DATE), 'DISERAHKAN', @ovr, @alasan)`,
+             (@rid, @kid, @sid, CAST(@tglVisit AS DATE), 'MENUNGGU_PENYERAHAN', 'BELUM_DISERAHKAN', @ovr, @alasan)`,
           {
             rid: resepId,
             kid: kunjunganId,
@@ -1083,10 +1089,29 @@ export class KlinisRepository {
         );
 
         for (const item of resepItems) {
+          const stokRes = await db.queryInTx<{ total_batch: number; stok_col: number }>(
+            tx,
+            `SELECT ISNULL((
+                      SELECT CAST(SUM(sb.jumlah) AS DECIMAL(12,2))
+                        FROM [Stok_Batch] sb
+                        INNER JOIN [Batch_Obat] b ON b.batch_id = sb.batch_id
+                       WHERE b.obat_id = @oid
+                         AND b.tgl_kedaluwarsa >= CAST(SYSDATETIME() AS DATE)
+                         AND sb.jumlah > 0
+                    ), 0) AS total_batch,
+                    ISNULL((SELECT stok_saat_ini FROM [Obat] WHERE obat_id = @oid), 0) AS stok_col`,
+            { oid: item.obat_id }
+          );
+          const totalBatch = Number(stokRes.recordset[0]?.total_batch ?? 0);
+          const stokCol = Number(stokRes.recordset[0]?.stok_col ?? 0);
+          const stokTersedia = totalBatch > 0 ? totalBatch : Math.max(0, stokCol);
+
           await db.queryInTx(
             tx,
-            `INSERT INTO [Resep_Detail] (resep_id, obat_id, jumlah, aturan_pakai)
-             VALUES (@rid, @oid, @qty, @aturan)`,
+            `INSERT INTO [Resep_Detail]
+               (resep_id, obat_id, jumlah, aturan_pakai, qty_diserahkan, qty_ditebus_luar, status_penyerahan, sumber_pemenuhan)
+             VALUES
+               (@rid, @oid, @qty, @aturan, 0, 0, 'BELUM_DISERAHKAN', NULL)`,
             {
               rid: resepId,
               oid: item.obat_id,
@@ -1095,88 +1120,12 @@ export class KlinisRepository {
             }
           );
 
-          // Kunci baris Stok_Batch yang belum kedaluwarsa & urutkan secara FEFO (kedaluwarsa terdekat lebih dulu)
-          const batchRes = await db.queryInTx<{
-            batch_id: string;
-            gudang_id: string;
-            jumlah: number;
-          }>(
-            tx,
-            `SELECT sb.batch_id, sb.gudang_id, sb.jumlah
-               FROM [Stok_Batch] sb WITH (UPDLOCK, ROWLOCK)
-               INNER JOIN [Batch_Obat] b ON b.batch_id = sb.batch_id
-              WHERE b.obat_id = @oid
-                AND b.tgl_kedaluwarsa >= CAST(SYSDATETIME() AS DATE)
-                AND sb.jumlah > 0
-              ORDER BY b.tgl_kedaluwarsa ASC, b.tgl_masuk ASC, sb.batch_id ASC`,
-            { oid: item.obat_id }
-          );
-
-          const totalTersedia = batchRes.recordset.reduce((acc, b) => acc + Number(b.jumlah), 0);
-          if (totalTersedia < item.qty) {
-            throw ApiError.fromCode('ERR-INV-01', {
-              obat_id: item.obat_id,
-              diminta: item.qty,
-              tersedia: totalTersedia
-            });
-          }
-
-          let sisa = item.qty;
-          for (const batch of batchRes.recordset) {
-            if (sisa <= 0) break;
-            const ambil = Math.min(sisa, Number(batch.jumlah));
-            if (ambil <= 0) continue;
-
-            const upd = await db.queryInTx(
-              tx,
-              `UPDATE [Stok_Batch]
-                  SET jumlah = jumlah - @ambil
-                WHERE batch_id = @bid
-                  AND gudang_id = @gid
-                  AND jumlah >= @ambil`,
-              { ambil, bid: batch.batch_id, gid: batch.gudang_id }
-            );
-            if ((upd.rowsAffected[0] ?? 0) === 0) {
-              throw ApiError.fromCode('ERR-INV-01', { obat_id: item.obat_id });
-            }
-
-            await db.queryInTx(
-              tx,
-              `INSERT INTO [Pengeluaran_Obat]
-                 (pengeluaran_id, resep_id, obat_id, batch_id, gudang_id, apoteker_staf_id, jumlah, waktu)
-               VALUES
-                 (@pengId, @rid, @oid, @bid, @gid, @sid, @ambil, SYSDATETIME())`,
-              {
-                pengId: randomUUID().toUpperCase(),
-                rid: resepId,
-                oid: item.obat_id,
-                bid: batch.batch_id,
-                gid: batch.gudang_id,
-                sid: effectiveStafId,
-                ambil
-              }
-            );
-
-            await db.queryInTx(
-              tx,
-              `INSERT INTO [Mutasi_Stok]
-                 (mutasi_id, batch_id, gudang_id, kunjungan_id, staf_id, jenis, jumlah, waktu, keterangan)
-               VALUES
-                 (@mutId, @bid, @gid, @kid, @sid, 'PAKAI', @negAmbil, SYSDATETIME(), N'Pemakaian resep RME')`,
-              {
-                mutId: randomUUID().toUpperCase(),
-                bid: batch.batch_id,
-                gid: batch.gudang_id,
-                kid: kunjunganId,
-                sid: effectiveStafId,
-                negAmbil: -ambil
-              }
-            );
-
-            sisa -= ambil;
-          }
-
-          affectedObatIdsForSync.add(item.obat_id);
+          resepRingkasan.push({
+            obat_id: item.obat_id,
+            qty_diminta: item.qty,
+            stok_tersedia: stokTersedia,
+            status_penyerahan: 'BELUM_DISERAHKAN'
+          });
         }
       }
 
@@ -1236,7 +1185,13 @@ export class KlinisRepository {
       }
 
       if (tagihanStatus !== 'LUNAS') {
-        await db.queryInTx(tx, `DELETE FROM [Tagihan_Rincian] WHERE tagihan_id = @tid`, { tid: tagihanId });
+        await db.queryInTx(
+          tx,
+          `DELETE FROM [Tagihan_Rincian]
+            WHERE tagihan_id = @tid
+              AND (obat_id IS NULL OR @isKor = 1)`,
+          { tid: tagihanId, isKor: koreksiDariId ? 1 : 0 }
+        );
 
         for (const lid of uniqueLayananIds) {
           const hrgLayRes = await db.queryInTx<{ harga: number }>(
@@ -1263,35 +1218,8 @@ export class KlinisRepository {
           );
         }
 
-        for (const item of resepItems) {
-          let hargaObat = item.harga_satuan && item.harga_satuan > 0 ? Number(item.harga_satuan) : 0;
-          if (hargaObat <= 0) {
-            const hrgObtRes = await db.queryInTx<{ harga_jual: number }>(
-              tx,
-              `SELECT TOP 1 harga_jual
-                 FROM [Harga_Obat]
-                WHERE obat_id = @oid
-                  AND berlaku_dari <= CAST(@tglVisit AS DATE)
-                  AND (berlaku_sampai IS NULL OR berlaku_sampai >= CAST(@tglVisit AS DATE))
-                ORDER BY berlaku_dari DESC`,
-              { oid: item.obat_id, tglVisit: tglVisitIso }
-            );
-            hargaObat = Number(hrgObtRes.recordset[0]?.harga_jual ?? 0);
-          }
-
-          await db.queryInTx(
-            tx,
-            `INSERT INTO [Tagihan_Rincian] (rincian_id, tagihan_id, layanan_id, obat_id, paket_id, qty, harga_satuan, subtotal)
-             VALUES (@rid, @tid, NULL, @oid, NULL, @qty, @hrg, CAST(@hrg * @qty AS DECIMAL(14,2)))`,
-            {
-              rid: randomUUID().toUpperCase(),
-              tid: tagihanId,
-              oid: item.obat_id,
-              qty: item.qty,
-              hrg: hargaObat
-            }
-          );
-        }
+        // Catatan: Item obat pada resep TIDAK dimasukkan otomatis ke Tagihan_Rincian saat RME disimpan.
+        // Tagihan obat PMB hanya terbentuk saat obat benar-benar diserahkan dari PMB melalui modul Penyerahan Obat.
 
         const sumRes = await db.queryInTx<{ total: number }>(
           tx,
@@ -1327,6 +1255,7 @@ export class KlinisRepository {
         kunjungan_id: kunjunganId,
         koreksi_dari_id: koreksiDariId,
         resep_id: resepId,
+        resep_items: resepRingkasan,
         diagnosa_id: resolvedPrimaryDiag.diagnosaId,
         kode_icd: resolvedPrimaryDiag.kodeIcd,
         diagnosa: resolvedPrimaryDiag.nama,
@@ -1505,14 +1434,30 @@ export class KlinisRepository {
         { kid: kunjunganId }
       ),
       db.query<Record<string, unknown>>(
-        `SELECT r.resep_id, r.status, r.override_alergi, r.alasan_override,
+        `SELECT r.resep_id, r.status,
+                ISNULL(r.status_penyerahan, 'BELUM_DISERAHKAN') AS status_penyerahan,
+                r.override_alergi, r.alasan_override,
                 rd.obat_id, ob.kode AS kode_obat,
                 COALESCE(ob.nama_dagang, ob.nama_generik) AS nama_obat,
                 ob.nama_generik, ob.kategori, ob.golongan, ob.bentuk, ob.satuan,
-                rd.jumlah, rd.aturan_pakai
+                rd.jumlah,
+                ISNULL(rd.qty_diserahkan, 0) AS qty_diserahkan,
+                ISNULL(rd.qty_ditebus_luar, 0) AS qty_ditebus_luar,
+                ISNULL(rd.status_penyerahan, 'BELUM_DISERAHKAN') AS item_status_penyerahan,
+                rd.sumber_pemenuhan,
+                ISNULL(ob.stok_saat_ini, 0) AS stok_tersedia,
+                ISNULL(ho.harga_jual, 0) AS harga_jual,
+                rd.aturan_pakai
            FROM [Resep] r
            JOIN [Resep_Detail] rd ON rd.resep_id = r.resep_id
            JOIN [Obat] ob ON ob.obat_id = rd.obat_id
+           OUTER APPLY (
+             SELECT TOP 1 h.harga_jual
+               FROM [Harga_Obat] h
+              WHERE h.obat_id = ob.obat_id
+                AND (h.berlaku_sampai IS NULL OR h.berlaku_sampai >= CAST(SYSDATETIME() AS DATE))
+              ORDER BY CASE WHEN h.berlaku_sampai IS NULL THEN 0 ELSE 1 END ASC, h.berlaku_dari DESC
+           ) ho
           WHERE r.kunjungan_id = @kid
           ORDER BY ob.nama_generik ASC`,
         { kid: kunjunganId }

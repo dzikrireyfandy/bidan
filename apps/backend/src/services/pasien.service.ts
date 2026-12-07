@@ -38,6 +38,13 @@ export class PasienService {
       throw ApiError.internal('Gagal membuat data pasien');
     }
 
+    if (
+      (body.layanan_id || body.jadwal_id) &&
+      typeof this.repository.cekReservasiAktifUntukWalkIn === 'function'
+    ) {
+      await this.repository.cekReservasiAktifUntukWalkIn(pasienId, body.jadwal_id);
+    }
+
     const dpjp = body.dpjp_staf_id ?? (await this.repository.findDokterAktif());
     if (!dpjp) {
       throw ApiError.badRequest('Tidak ada dokter aktif untuk dijadikan DPJP');

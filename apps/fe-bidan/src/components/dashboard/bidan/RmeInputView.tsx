@@ -27,6 +27,7 @@ interface RmeInputViewProps {
     satuan?: string;
     kategori?: string;
     golongan?: string;
+    stok_saat_ini?: number;
   }>;
   handoff?: RmeHandoff | null;
   onHandoffConsumed?: () => void;
@@ -87,6 +88,11 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
   const [rmeLayananId, setRmeLayananId] = useState<string>('');
   const [rmePickObatId, setRmePickObatId] = useState<string>('');
   const [rmePickObatQty, setRmePickObatQty] = useState<number>(1);
+  const [checkingStock, setCheckingStock] = useState<boolean>(false);
+  const [resepStockFeedback, setResepStockFeedback] = useState<{
+    type: 'success' | 'warning' | 'info';
+    message: string;
+  } | null>(null);
   const [rmeObatItems, setRmeObatItems] = useState<Array<{
     obat_id: string;
     nama: string;
@@ -95,6 +101,9 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
     satuan?: string;
     kategori?: string;
     golongan?: string;
+    stok_tersedia?: number;
+    ketersediaan_status?: 'CUKUP' | 'SEBAGIAN' | 'TIDAK_TERSEDIA';
+    pesan_ketersediaan?: string;
   }>>([]);
   const [rmeForm, setRmeForm] = useState({
     tekanan_darah_sistolik: '',
@@ -158,26 +167,77 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoff]);
 
-    const handleAddRmeObat = () => {
+    const handleAddRmeObat = async () => {
       if (!rmePickObatId) return;
       const found = masterObatList.find((o) => o.obat_id === rmePickObatId);
       if (!found) return;
-      const qty = Math.max(1, Number(rmePickObatQty) || 1);
+      const qtyAdd = Math.max(1, Number(rmePickObatQty) || 1);
+
+      let stokTersedia = Number(found.stok_saat_ini ?? 0);
+      let satuan = (found.satuan || 'unit').toLowerCase();
+
+      setCheckingStock(true);
+      try {
+        const res = await apiClient.post('/inventaris/list', { obat_id: found.obat_id, limit: 1 });
+        const row = Array.isArray(res.data?.data) ? res.data.data[0] : null;
+        if (row) {
+          stokTersedia = Math.max(0, Number(row.stok_saat_ini !== undefined ? row.stok_saat_ini : row.stok_total ?? stokTersedia));
+          if (row.satuan) satuan = String(row.satuan).toLowerCase();
+        }
+      } catch {
+        // Fallback memakai cache masterObatList bila permintaan jaringan gagal
+      } finally {
+        setCheckingStock(false);
+      }
+
+      const existingItem = rmeObatItems.find((x) => x.obat_id === found.obat_id);
+      const totalDiminta = (existingItem?.qty ?? 0) + qtyAdd;
+
+      let ketersediaanStatus: 'CUKUP' | 'SEBAGIAN' | 'TIDAK_TERSEDIA' = 'CUKUP';
+      let feedbackType: 'success' | 'warning' | 'info' = 'success';
+      let pesan = `${found.nama_generik} tersedia. Stok PMB: ${stokTersedia} ${satuan}.`;
+
+      if (stokTersedia <= 0) {
+        ketersediaanStatus = 'TIDAK_TERSEDIA';
+        feedbackType = 'warning';
+        pesan = `${found.nama_generik} tidak tersedia di PMB. Pasien dapat menebus resep di apotek luar.`;
+      } else if (stokTersedia < totalDiminta) {
+        ketersediaanStatus = 'SEBAGIAN';
+        feedbackType = 'warning';
+        pesan = `${found.nama_generik} tersedia sebagian. Dibutuhkan ${totalDiminta} ${satuan}, stok PMB tersedia ${stokTersedia} ${satuan}.`;
+      }
+
+      setResepStockFeedback({ type: feedbackType, message: pesan });
+      notify(pesan, feedbackType === 'success' ? 'success' : 'info');
+
       setRmeObatItems((prev) => {
         const existingIdx = prev.findIndex((x) => x.obat_id === found.obat_id);
         if (existingIdx >= 0) {
-          return prev.map((x, i) => (i === existingIdx ? { ...x, qty: x.qty + qty } : x));
+          return prev.map((x, i) =>
+            i === existingIdx
+              ? {
+                  ...x,
+                  qty: totalDiminta,
+                  stok_tersedia: stokTersedia,
+                  ketersediaan_status: ketersediaanStatus,
+                  pesan_ketersediaan: pesan
+                }
+              : x
+          );
         }
         return [
           ...prev,
           {
             obat_id: found.obat_id,
             nama: found.nama_generik,
-            qty,
+            qty: totalDiminta,
             harga_satuan: found.harga_jual,
             satuan: found.satuan,
             kategori: found.kategori,
-            golongan: found.golongan
+            golongan: found.golongan,
+            stok_tersedia: stokTersedia,
+            ketersediaan_status: ketersediaanStatus,
+            pesan_ketersediaan: pesan
           }
         ];
       });
@@ -340,11 +400,12 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         notify(
           validKoreksiId
             ? `Koreksi pemeriksaan ${pasienNama} berhasil disimpan secara append-only.`
-            : `Pemeriksaan ${pasienNama} tersimpan, stok obat terpotong FEFO & tagihan otomatis diterbitkan.`,
+            : `Pemeriksaan ${pasienNama} tersimpan. Resep tercatat terpisah untuk proses penyerahan obat di PMB atau apotek luar.`,
           'success'
         );
         onSaved?.();
         setRmeObatItems([]);
+        setResepStockFeedback(null);
         setRmeDiagnosaId('');
         setRmeKoreksiDariId(null);
         setRmeKoreksiLabel(null);
@@ -402,7 +463,6 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
   const selectedLayananObj = masterLayananList.find((l) => l.layanan_id === rmeLayananId);
   const layananTarif = selectedLayananObj?.harga || 0;
   const obatTotal = rmeObatItems.reduce((acc, o) => acc + o.harga_satuan * o.qty, 0);
-  const autoBillEstimate = layananTarif + obatTotal;
 
   const sisNum = Number(rmeForm.tekanan_darah_sistolik) || 0;
   const diaNum = Number(rmeForm.tekanan_darah_diastolik) || 0;
@@ -453,6 +513,8 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
             rmePickObatQty={rmePickObatQty}
             setRmePickObatQty={setRmePickObatQty}
             handleAddRmeObat={handleAddRmeObat}
+            resepStockFeedback={resepStockFeedback}
+            checkingStock={checkingStock}
           />
         </div>
 
@@ -687,12 +749,12 @@ export const RmeInputView: React.FC<RmeInputViewProps> = ({
         {/* Bottom Auto-Billing Summary & Action Footer */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem', paddingTop: '0.95rem', borderTop: '1px solid #e2e8f0' }}>
           <div className="tabular-nums" style={{ fontSize: '0.78rem', color: '#475569', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem 0.85rem' }}>
-            <span>Layanan: <strong>Rp {layananTarif.toLocaleString('id-ID')}</strong></span>
-            <span>+</span>
-            <span>Obat: <strong>Rp {obatTotal.toLocaleString('id-ID')}</strong></span>
-            <span>=</span>
-            <span style={{ fontSize: '0.85rem', color: '#0f172a' }}>
-              Tagihan Kasir: <strong style={{ color: 'var(--color-primary-dark)', fontSize: '1rem' }}>Rp {autoBillEstimate.toLocaleString('id-ID')}</strong>
+            <span>Tindakan Layanan: <strong>Rp {layananTarif.toLocaleString('id-ID')}</strong></span>
+            <span>&bull;</span>
+            <span>Estimasi Obat (jika ditebus di PMB): <strong>Rp {obatTotal.toLocaleString('id-ID')}</strong></span>
+            <span>&bull;</span>
+            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+              Obat masuk tagihan kasir hanya saat diserahkan PMB
             </span>
           </div>
 

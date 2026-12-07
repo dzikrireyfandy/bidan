@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { apiClient, session } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { pesanErrorApi } from '../api/errors';
@@ -111,8 +112,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         onLoginSuccess(roleType);
         return;
       }
-    } catch {
-      setError('Kata sandi atau NIK/identitas akun salah.');
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err) && err.response?.status === 429) {
+        setError(pesanErrorApi(err, 'Terlalu banyak permintaan, coba lagi nanti.'));
+      } else {
+        setError('Kata sandi atau NIK/identitas akun salah.');
+      }
     } finally {
       setLoading(false);
     }

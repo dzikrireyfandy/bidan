@@ -25,7 +25,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
   const [tagihanStatusFilter, setTagihanStatusFilter] = useState<'SEMUA' | 'BELUM_LUNAS' | 'LUNAS'>('SEMUA');
   const [tagihanSearch, setTagihanSearch] = useState<string>('');
   const [kasirPage, setKasirPage] = useState<number>(1);
-  const [tanggalFilter, setTanggalFilter] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [tanggalFilter, setTanggalFilter] = useState<string>('');
   const [kasirDrawerTagihan, setKasirDrawerTagihan] = useState<any | null>(null);
   const [kasirDrawerRincian, setKasirDrawerRincian] = useState<any[]>([]);
   const [kasirDrawerRiwayatBayar, setKasirDrawerRiwayatBayar] = useState<any[]>([]);
@@ -39,7 +39,10 @@ export const KasirView: React.FC<KasirViewProps> = ({
 
   const refreshTagihan = () => {
     apiClient
-      .post('/tagihan/list', { limit: 100, dari: tanggalFilter, sampai: tanggalFilter })
+      .post('/tagihan/list', {
+        limit: 100,
+        ...(tanggalFilter ? { dari: tanggalFilter, sampai: tanggalFilter } : {})
+      })
       .then((res) => {
         if (res.data?.data && Array.isArray(res.data.data)) setTagihanList(res.data.data);
       })

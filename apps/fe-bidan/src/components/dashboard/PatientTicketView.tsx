@@ -186,15 +186,15 @@ export const PatientTicketView: React.FC<PatientTicketViewProps> = ({ queue, onO
         <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.85rem' }}>
           Informasi Kunjungan Klinik
         </h3>
-        <div className="dash-grid-3" style={{ marginBottom: '1rem' }}>
+        <div className="dash-grid-2" style={{ marginBottom: '1rem' }}>
           <div style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '8px' }}>
             <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Status Akun</div>
             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginTop: '0.15rem' }}>Pasien Terdaftar</div>
           </div>
-          <div style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '8px' }}>
+          {/* <div style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '8px' }}>
             <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Jam Praktik Reguler</div>
             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#16a34a', marginTop: '0.15rem' }}>08:00 - 12:00 &amp; 16:00 - 20:00</div>
-          </div>
+          </div> */}
           <div style={{ background: '#f8fafc', padding: '0.9rem', borderRadius: '8px' }}>
             <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Bidan Praktik</div>
             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginTop: '0.15rem' }}>{KLINIK_INFO.bidan}</div>

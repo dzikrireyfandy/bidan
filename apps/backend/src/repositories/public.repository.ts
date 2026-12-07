@@ -579,8 +579,8 @@ export class PublicRepository {
           gol_darah, status_pernikahan, pekerjaan, email)
        OUTPUT INSERTED.pasien_id
        VALUES (RIGHT('000000' + CAST(NEXT VALUE FOR dbo.Seq_NoRM AS VARCHAR(10)), 6),
-               @nik, @nama, @jenis_kelamin, '1995-01-01', 'Jambi', 'Kota Jambi', @no_telepon,
-               'O', 'MENIKAH', 'Ibu Rumah Tangga', @email)`,
+               @nik, @nama, @jenis_kelamin, '1995-01-01', N'-', N'-', @no_telepon,
+               '-', '-', N'-', @email)`,
       {
         nik: input.nik,
         nama: input.nama || 'Pasien Umum',

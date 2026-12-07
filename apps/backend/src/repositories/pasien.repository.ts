@@ -544,7 +544,7 @@ export class PasienRepository {
   async listKunjunganExport(id: string): Promise<Record<string, unknown>[]> {
     const result = await db.query<Record<string, unknown>>(
       `SELECT TOP 100 k.kunjungan_id, k.tgl_masuk, k.tgl_keluar, k.status,
-              (SELECT d.kode_icd + ' - ' + d.nama
+              (SELECT d.kode_icd + ' - ' + d.nama AS diagnosa
                  FROM [Kunjungan_Diagnosa] kd
                  JOIN [Diagnosa] d ON d.diagnosa_id = kd.diagnosa_id
                 WHERE kd.kunjungan_id = k.kunjungan_id

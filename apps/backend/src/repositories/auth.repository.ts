@@ -210,8 +210,8 @@ export class AuthRepository {
               no_telepon, gol_darah, status_pernikahan, pekerjaan, email, jenis_pembayaran)
            OUTPUT INSERTED.pasien_id, INSERTED.no_rm
            VALUES (NEWID(), RIGHT('000000' + CAST(NEXT VALUE FOR dbo.Seq_NoRM AS VARCHAR(10)), 6),
-                   @nik, @nama, @jk, CAST(@tglLahir AS DATE), N'-',
-                   ISNULL(@alamat, N'-'), @noHp, '-', '-', N'-', @email, @jp)`,
+                   @nik, @nama, @jk, CAST(@tglLahir AS DATE), NULL,
+                   @alamat, @noHp, NULL, NULL, NULL, @email, @jp)`,
           {
             nik: input.nik,
             nama: input.nama,

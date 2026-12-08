@@ -1,0 +1,21 @@
+$kind: http-request
+name: PATCH /kunjungan/:id/catatan
+description: |-
+  **Endpoint:** `PATCH /kunjungan/:id/catatan`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/kunjungan/{{id}}/catatan"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "jenis": "CPPT",
+      "isi": ""
+    }
+order: 1000

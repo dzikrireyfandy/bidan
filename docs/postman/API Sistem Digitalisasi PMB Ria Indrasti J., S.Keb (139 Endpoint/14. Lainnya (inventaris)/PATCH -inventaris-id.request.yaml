@@ -1,0 +1,23 @@
+$kind: http-request
+name: PATCH /inventaris/:id
+description: |-
+  **Endpoint:** `PATCH /inventaris/:id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/inventaris/{{id}}"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nama_dagang": "",
+      "stok_minimum": 1,
+      "stok_saat_ini": 1,
+      "aktif": true
+    }
+order: 3000

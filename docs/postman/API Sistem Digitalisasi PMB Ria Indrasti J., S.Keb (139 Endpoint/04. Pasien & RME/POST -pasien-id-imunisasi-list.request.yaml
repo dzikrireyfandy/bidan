@@ -1,0 +1,20 @@
+$kind: http-request
+name: POST /pasien/:id/imunisasi/list
+description: |-
+  **Endpoint:** `POST /pasien/:id/imunisasi/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/pasien/{{id}}/imunisasi/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "limit": 1
+    }
+order: 11000

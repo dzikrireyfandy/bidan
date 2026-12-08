@@ -1,0 +1,21 @@
+$kind: http-request
+name: POST /dashboard/internal/list
+description: |-
+  **Endpoint:** `POST /dashboard/internal/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS
+url: "{{base_url}}/dashboard/internal/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "limit_peringatan": 1,
+      "limit_tagihan": 1
+    }
+order: 1000

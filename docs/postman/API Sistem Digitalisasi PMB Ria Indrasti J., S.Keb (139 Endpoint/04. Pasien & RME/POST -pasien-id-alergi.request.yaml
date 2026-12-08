@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /pasien/:id/alergi
+description: |-
+  **Endpoint:** `POST /pasien/:id/alergi`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** DOKTER
+url: "{{base_url}}/pasien/{{id}}/alergi"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "obat_id": "",
+      "kategori": "",
+      "nama": "",
+      "keterangan": ""
+    }
+order: 5000

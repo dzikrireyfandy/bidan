@@ -1,0 +1,25 @@
+$kind: http-request
+name: POST /konten
+description: |-
+  **Endpoint:** `POST /konten`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/konten"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tipe": "TESTIMONI",
+      "judul": "",
+      "isi": "",
+      "media_url": "",
+      "urutan": 1,
+      "terbit": true
+    }
+order: 10000

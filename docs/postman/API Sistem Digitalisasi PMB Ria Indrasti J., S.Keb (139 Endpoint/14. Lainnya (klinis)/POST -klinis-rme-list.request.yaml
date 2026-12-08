@@ -1,0 +1,22 @@
+$kind: http-request
+name: POST /klinis/rme/list
+description: |-
+  **Endpoint:** `POST /klinis/rme/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT, ADMIN_LOKAL
+url: "{{base_url}}/klinis/rme/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "limit": 1,
+      "pasien_id": "",
+      "nik": ""
+    }
+order: 2000

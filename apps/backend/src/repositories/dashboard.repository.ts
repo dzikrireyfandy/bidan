@@ -20,13 +20,14 @@ export class DashboardRepository {
    */
   async getReferensiTanggalWib(): Promise<{ hari_ini: string; batas_3_bulan: string }> {
     const result = await db.query<{ hari_ini: string; batas_3_bulan: string }>(
-      `SELECT CONVERT(VARCHAR(10), CAST(SYSDATETIME() AS DATE), 23) AS hari_ini,
-              CONVERT(VARCHAR(10), DATEADD(MONTH, 3, CAST(SYSDATETIME() AS DATE)), 23) AS batas_3_bulan`
+      `SELECT CONVERT(VARCHAR(10), CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE), 23) AS hari_ini,
+              CONVERT(VARCHAR(10), DATEADD(MONTH, 3, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)), 23) AS batas_3_bulan`
     );
+    const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
     return (
       result.recordset[0] ?? {
-        hari_ini: new Date().toISOString().slice(0, 10),
-        batas_3_bulan: new Date().toISOString().slice(0, 10)
+        hari_ini: todayWib,
+        batas_3_bulan: todayWib
       }
     );
   }

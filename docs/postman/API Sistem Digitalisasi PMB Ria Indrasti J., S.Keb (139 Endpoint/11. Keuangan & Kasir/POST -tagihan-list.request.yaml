@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /tagihan/list
+description: |-
+  **Endpoint:** `POST /tagihan/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/tagihan/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "",
+      "dari": "",
+      "sampai": "",
+      "limit": 1
+    }
+order: 2000

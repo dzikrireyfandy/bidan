@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /public/konten/list
+description: |-
+  **Endpoint:** `POST /public/konten/list`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/public/konten/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "limit": 1,
+      "tipe": ""
+    }
+auth:
+  type: noauth
+order: 1000

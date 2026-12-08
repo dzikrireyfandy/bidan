@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /auth/logout
+description: |-
+  **Endpoint:** `POST /auth/logout`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN
+url: "{{base_url}}/auth/logout"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 3000

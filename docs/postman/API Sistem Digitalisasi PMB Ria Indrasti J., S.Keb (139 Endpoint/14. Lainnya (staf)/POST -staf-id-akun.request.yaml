@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /staf/:id/akun
+description: |-
+  **Endpoint:** `POST /staf/:id/akun`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN
+url: "{{base_url}}/staf/{{id}}/akun"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "",
+      "password": "",
+      "peran": "SUPERADMIN",
+      "sub_peran": "PERAWAT"
+    }
+order: 4000

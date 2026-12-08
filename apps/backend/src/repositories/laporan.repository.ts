@@ -28,12 +28,12 @@ export interface AgregatItemPeriode {
 export class LaporanRepository {
   async getBatasBulanBerjalanWib(): Promise<{ dari: string; sampai: string; hari_ini: string }> {
     const result = await db.query<{ dari: string; sampai: string; hari_ini: string }>(
-      `DECLARE @today DATE = CAST(SYSDATETIME() AS DATE);
+      `DECLARE @today DATE = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE);
        SELECT CONVERT(VARCHAR(10), DATEFROMPARTS(YEAR(@today), MONTH(@today), 1), 23) AS dari,
               CONVERT(VARCHAR(10), EOMONTH(@today), 23) AS sampai,
               CONVERT(VARCHAR(10), @today, 23) AS hari_ini`
     );
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
     return (
       result.recordset[0] ?? {
         dari: `${today.slice(0, 7)}-01`,

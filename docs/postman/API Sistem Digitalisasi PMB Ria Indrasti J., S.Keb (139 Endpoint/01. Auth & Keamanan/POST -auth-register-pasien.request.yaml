@@ -1,0 +1,33 @@
+$kind: http-request
+name: POST /auth/register-pasien
+description: |-
+  **Endpoint:** `POST /auth/register-pasien`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/auth/register-pasien"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "password": "",
+      "nik": "",
+      "nama": "",
+      "email": "",
+      "no_hp": "",
+      "jenis_kelamin": "",
+      "tgl_lahir": "",
+      "alamat": "",
+      "jenis_pembayaran": "MANDIRI",
+      "no_bpjs": "",
+      "no_asuransi": "",
+      "nama_asuransi": ""
+    }
+auth:
+  type: noauth
+order: 2000

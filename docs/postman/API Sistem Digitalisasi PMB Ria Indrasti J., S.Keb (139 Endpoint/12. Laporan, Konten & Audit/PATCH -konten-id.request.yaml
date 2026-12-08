@@ -1,0 +1,25 @@
+$kind: http-request
+name: PATCH /konten/:id
+description: |-
+  **Endpoint:** `PATCH /konten/:id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/konten/{{id}}"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tipe": "TESTIMONI",
+      "judul": "",
+      "isi": "",
+      "media_url": "",
+      "urutan": 1,
+      "terbit": true
+    }
+order: 11000

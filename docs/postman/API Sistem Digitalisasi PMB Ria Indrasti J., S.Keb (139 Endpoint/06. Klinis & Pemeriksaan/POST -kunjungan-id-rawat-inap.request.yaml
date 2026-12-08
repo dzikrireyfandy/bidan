@@ -1,0 +1,21 @@
+$kind: http-request
+name: POST /kunjungan/:id/rawat-inap
+description: |-
+  **Endpoint:** `POST /kunjungan/:id/rawat-inap`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, STAFF:PERAWAT, STAFF:RESEPSIONIS
+url: "{{base_url}}/kunjungan/{{id}}/rawat-inap"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "bed_id": "",
+      "catatan": ""
+    }
+order: 7000

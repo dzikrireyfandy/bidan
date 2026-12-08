@@ -1,0 +1,29 @@
+$kind: http-request
+name: POST /resep/:id/pengeluaran
+description: |-
+  **Endpoint:** `POST /resep/:id/pengeluaran`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT
+url: "{{base_url}}/resep/{{id}}/pengeluaran"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "gudang_id": "",
+      "kunjungan_id": "",
+      "items": [
+        {
+          "obat_id": "",
+          "aksi": "SERAHKAN_PMB",
+          "qty": 1,
+          "qty_tebus_luar": 1
+        }
+      ]
+    }
+order: 9000

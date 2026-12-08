@@ -1,0 +1,24 @@
+$kind: http-request
+name: POST /auth/reset/verify
+description: |-
+  **Endpoint:** `POST /auth/reset/verify`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/auth/reset/verify"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "",
+      "otp": "",
+      "password_baru": ""
+    }
+auth:
+  type: noauth
+order: 7000

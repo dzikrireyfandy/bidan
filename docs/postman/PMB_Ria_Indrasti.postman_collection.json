@@ -1,0 +1,5482 @@
+{
+  "info": {
+    "_postman_id": "pmb-ria-indrasti-api-v1",
+    "name": "API Sistem Digitalisasi PMB Ria Indrasti J., S.Keb (139 Endpoint)",
+    "description": "Dokumentasi dan koleksi Postman lengkap untuk REST API Sistem Informasi PMB Ria Indrasti J., S.Keb (https://bidanriaindrasti.web.id).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "00. Health Check",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{health_url}}",
+              "host": [
+                "{{health_url}}"
+              ]
+            },
+            "description": "Memeriksa status server backend produksi dan uptime."
+          }
+        }
+      ]
+    },
+    {
+      "name": "01. Auth & Keamanan",
+      "item": [
+        {
+          "name": "POST /auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Endpoint:** `POST /auth/login`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"superadmin\",\n  \"password\": \"password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.success && res.data && res.data.token) {",
+                  "  pm.environment.set(\"token\", res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/register-pasien",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register-pasien",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register-pasien"
+              ]
+            },
+            "description": "**Endpoint:** `POST /auth/register-pasien`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"\",\n  \"nik\": \"\",\n  \"nama\": \"\",\n  \"email\": \"\",\n  \"no_hp\": \"\",\n  \"jenis_pembayaran\": \"MANDIRI\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "**Endpoint:** `POST /auth/logout`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/refresh",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "**Endpoint:** `POST /auth/refresh`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/me",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "**Endpoint:** `POST /auth/me`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/reset/request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/reset/request",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset",
+                "request"
+              ]
+            },
+            "description": "**Endpoint:** `POST /auth/reset/request`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /auth/reset/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/reset/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset",
+                "verify"
+              ]
+            },
+            "description": "**Endpoint:** `POST /auth/reset/verify`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\",\n  \"otp\": \"\",\n  \"password_baru\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Portal Publik",
+      "item": [
+        {
+          "name": "POST /public/konten/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/public/konten/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "public",
+                "konten",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /public/konten/list`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /public/layanan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/public/layanan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "public",
+                "layanan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /public/layanan/list`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /public/jadwal/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/public/jadwal/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "public",
+                "jadwal",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /public/jadwal/list`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /public/sesi/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/public/sesi/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "public",
+                "sesi",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /public/sesi/list`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /public/pasien/cek",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/public/pasien/cek",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "public",
+                "pasien",
+                "cek"
+              ]
+            },
+            "description": "**Endpoint:** `POST /public/pasien/cek`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /public/antrean/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/public/antrean/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "public",
+                "antrean",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /public/antrean/list`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /public/reservasi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/public/reservasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "public",
+                "reservasi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /public/reservasi`\n\n**Autentikasi:** Publik (Tanpa Token)\n\n**Hak Akses (RBAC):** Semua / Publik",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"layanan_id\": \"\",\n  \"metode_daftar\": \"ONLINE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Master Data",
+      "item": [
+        {
+          "name": "POST /master/diagnosa/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/master/diagnosa/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "master",
+                "diagnosa",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /master/diagnosa/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /master/diagnosa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/master/diagnosa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "master",
+                "diagnosa"
+              ]
+            },
+            "description": "**Endpoint:** `POST /master/diagnosa`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /master/vaksin/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/master/vaksin/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "master",
+                "vaksin",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /master/vaksin/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /master/metode-kb/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/master/metode-kb/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "master",
+                "metode-kb",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /master/metode-kb/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /master/parameter-lab/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/master/parameter-lab/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "master",
+                "parameter-lab",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /master/parameter-lab/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Pasien & RME",
+      "item": [
+        {
+          "name": "POST /pasien/identitas/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/identitas/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "identitas",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/identitas/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/walk-in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/walk-in",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "walk-in"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/walk-in`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nik\": \"\",\n  \"nama\": \"\",\n  \"jenis_kelamin\": \"\",\n  \"tgl_lahir\": \"\",\n  \"tempat_lahir\": \"\",\n  \"alamat\": \"\",\n  \"no_telepon\": \"\",\n  \"gol_darah\": \"\",\n  \"status_pernikahan\": \"\",\n  \"pekerjaan\": \"\",\n  \"jenis_kunjungan\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/rme/detail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/rme/detail",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "rme",
+                "detail"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/rme/detail`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT"
+          }
+        },
+        {
+          "name": "POST /pasien/:id/alergi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/alergi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "alergi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/alergi`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kategori\": \"\",\n  \"nama\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/red-flag/konfirmasi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/red-flag/konfirmasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "red-flag",
+                "konfirmasi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/red-flag/konfirmasi`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/rme/export",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/rme/export",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "rme",
+                "export"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/rme/export`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER"
+          }
+        },
+        {
+          "name": "POST /pasien/:id/kunjungan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/kunjungan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "kunjungan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/kunjungan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unit_id\": \"\",\n  \"jenis_kunjungan\": \"\",\n  \"diagnosa\": [\n    {\n      \"kode_icd\": \"\",\n      \"nama\": \"\",\n      \"jenis\": \"UTAMA\"\n    }\n  ],\n  \"layanan_ids\": [\n    \"\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/kehamilan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/kehamilan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "kehamilan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/kehamilan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/kehamilan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/kehamilan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "kehamilan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/kehamilan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hpht\": \"\",\n  \"gravida\": 1,\n  \"paritas\": 1,\n  \"abortus\": 1,\n  \"status_risiko\": \"\",\n  \"status\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/imunisasi/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/imunisasi/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "imunisasi",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/imunisasi/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/imunisasi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/imunisasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "imunisasi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/imunisasi`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vaksin_id\": \"\",\n  \"kunjungan_id\": \"\",\n  \"dosis_ke\": 1,\n  \"tanggal\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/kb/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/kb/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "kb",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/kb/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pasien/:id/kb",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pasien/{{id}}/kb",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pasien",
+                "{{id}}",
+                "kb"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pasien/:id/kb`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metode_id\": \"\",\n  \"kunjungan_id\": \"\",\n  \"tanggal\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Reservasi & Antrean",
+      "item": [
+        {
+          "name": "POST /reservasi/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reservasi/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reservasi",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /reservasi/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20,\n  \"page\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /reservasi/:id/jadwal",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reservasi/{{id}}/jadwal",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reservasi",
+                "{{id}}",
+                "jadwal"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /reservasi/:id/jadwal`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jadwal_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /reservasi/:id/batal",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reservasi/{{id}}/batal",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reservasi",
+                "{{id}}",
+                "batal"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /reservasi/:id/batal`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS"
+          }
+        },
+        {
+          "name": "PATCH /reservasi/:id/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reservasi/{{id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reservasi",
+                "{{id}}",
+                "status"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /reservasi/:id/status`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"MENUNGGU\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /sesi/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sesi/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sesi",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /sesi/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20,\n  \"page\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /sesi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sesi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sesi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /sesi`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggal\": \"\",\n  \"jam_mulai\": \"\",\n  \"jam_selesai\": \"\",\n  \"kuota_maks\": 1,\n  \"durasi_per_pasien\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /sesi/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/sesi/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sesi",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /sesi/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Klinis & Pemeriksaan",
+      "item": [
+        {
+          "name": "PATCH /kunjungan/:id/catatan",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/catatan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "catatan"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /kunjungan/:id/catatan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"CPPT\",\n  \"isi\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kehamilan/:id/anc/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kehamilan/{{id}}/anc/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kehamilan",
+                "{{id}}",
+                "anc",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kehamilan/:id/anc/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kehamilan/:id/anc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kehamilan/{{id}}/anc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kehamilan",
+                "{{id}}",
+                "anc"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kehamilan/:id/anc`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kunjungan_ke\": 1,\n  \"usia_kehamilan_minggu\": 1,\n  \"tablet_fe_diberikan\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kehamilan/:id/persalinan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kehamilan/{{id}}/persalinan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kehamilan",
+                "{{id}}",
+                "persalinan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kehamilan/:id/persalinan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kunjungan_id\": \"\",\n  \"jenis_persalinan\": \"\",\n  \"kondisi_ibu\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /persalinan/:id/bayi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/persalinan/{{id}}/bayi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "persalinan",
+                "{{id}}",
+                "bayi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /persalinan/:id/bayi`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"berat_lahir_gram\": 1,\n  \"panjang_lahir_cm\": 1,\n  \"kondisi\": \"\",\n  \"nama\": \"\",\n  \"jenis_kelamin\": \"LAKI_LAKI\",\n  \"tgl_lahir\": \"\",\n  \"ibu_pasien_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kunjungan/:id/tagihan/detail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/tagihan/detail",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "tagihan",
+                "detail"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kunjungan/:id/tagihan/detail`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS"
+          }
+        },
+        {
+          "name": "POST /kunjungan/:id/rawat-inap",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/rawat-inap",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "rawat-inap"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kunjungan/:id/rawat-inap`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bed_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kunjungan/:id/visite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/visite",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "visite"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kunjungan/:id/visite`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"catatan\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kunjungan/:id/triase",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/triase",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "triase"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kunjungan/:id/triase`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"P1\",\n  \"keluhan_utama\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kunjungan/:id/operasi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/operasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "operasi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kunjungan/:id/operasi`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"layanan_id\": \"\",\n  \"ruangan_id\": \"\",\n  \"jenis_anestesi\": \"\",\n  \"jadwal_mulai\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kunjungan/:id/order-penunjang",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/order-penunjang",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "order-penunjang"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kunjungan/:id/order-penunjang`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"LAB\",\n  \"layanan_ids\": [\n    \"\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /kunjungan/:id/order/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kunjungan/{{id}}/order/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kunjungan",
+                "{{id}}",
+                "order",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kunjungan/:id/order/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Bayi & Imunisasi",
+      "item": [
+        {
+          "name": "POST /bayi/:id/asuhan-bbl",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/bayi/{{id}}/asuhan-bbl",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "bayi",
+                "{{id}}",
+                "asuhan-bbl"
+              ]
+            },
+            "description": "**Endpoint:** `POST /bayi/:id/asuhan-bbl`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imd\": true,\n  \"vit_k1\": true,\n  \"salep_mata\": true,\n  \"hb0\": true,\n  \"keadaan_umum\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /bayi/:id/asuhan-bbl/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/bayi/{{id}}/asuhan-bbl/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "bayi",
+                "{{id}}",
+                "asuhan-bbl",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /bayi/:id/asuhan-bbl/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /bayi/:id/pemeriksaan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/bayi/{{id}}/pemeriksaan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "bayi",
+                "{{id}}",
+                "pemeriksaan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /bayi/:id/pemeriksaan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"KN1\",\n  \"tgl_pemeriksaan\": \"\",\n  \"berat_gram\": 1,\n  \"panjang_cm\": 1,\n  \"ikterus\": true,\n  \"tanda_bahaya\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /bayi/:id/pemeriksaan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/bayi/{{id}}/pemeriksaan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "bayi",
+                "{{id}}",
+                "pemeriksaan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /bayi/:id/pemeriksaan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /bayi/:id/tumbuh-kembang/grafik",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/bayi/{{id}}/tumbuh-kembang/grafik",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "bayi",
+                "{{id}}",
+                "tumbuh-kembang",
+                "grafik"
+              ]
+            },
+            "description": "**Endpoint:** `POST /bayi/:id/tumbuh-kembang/grafik`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Rawat Inap, IGD & Operasi",
+      "item": [
+        {
+          "name": "POST /rawat-inap/tempat-tidur/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rawat-inap/tempat-tidur/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rawat-inap",
+                "tempat-tidur",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /rawat-inap/tempat-tidur/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /rawat-inap/:id/pindah",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rawat-inap/{{id}}/pindah",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rawat-inap",
+                "{{id}}",
+                "pindah"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /rawat-inap/:id/pindah`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bed_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /rawat-inap/:id/pulang",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/rawat-inap/{{id}}/pulang",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "rawat-inap",
+                "{{id}}",
+                "pulang"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /rawat-inap/:id/pulang`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cara_keluar\": \"SEMBUH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /igd/antrean/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/igd/antrean/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "igd",
+                "antrean",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /igd/antrean/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /operasi/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/operasi/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "operasi",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /operasi/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /operasi/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/operasi/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "operasi",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /operasi/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /ambulans/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ambulans/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ambulans",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /ambulans/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /ambulans",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ambulans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ambulans"
+              ]
+            },
+            "description": "**Endpoint:** `POST /ambulans`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plat_nomor\": \"\",\n  \"jenis\": \"\",\n  \"tahun\": 1,\n  \"kapasitas\": 1,\n  \"status\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /ambulans/:id/perjalanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ambulans/{{id}}/perjalanan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ambulans",
+                "{{id}}",
+                "perjalanan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /ambulans/:id/perjalanan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pasien_id\": \"\",\n  \"layanan_id\": \"\",\n  \"asal\": \"\",\n  \"tujuan\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /ambulans/perjalanan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ambulans/perjalanan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ambulans",
+                "perjalanan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /ambulans/perjalanan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Inventaris & Resep Obat",
+      "item": [
+        {
+          "name": "POST /obat/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/obat/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "obat",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /obat/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /obat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/obat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "obat"
+              ]
+            },
+            "description": "**Endpoint:** `POST /obat`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"\",\n  \"nama_generik\": \"\",\n  \"kategori\": \"\",\n  \"bentuk\": \"\",\n  \"satuan\": \"\",\n  \"stok_minimum\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /obat/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/obat/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "obat",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /obat/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /obat/:id/batch/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/obat/{{id}}/batch/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "obat",
+                "{{id}}",
+                "batch",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /obat/:id/batch/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /obat/:id/batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/obat/{{id}}/batch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "obat",
+                "{{id}}",
+                "batch"
+              ]
+            },
+            "description": "**Endpoint:** `POST /obat/:id/batch`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"no_batch\": \"\",\n  \"tgl_kedaluwarsa\": \"\",\n  \"harga_beli\": 1,\n  \"gudang_id\": \"\",\n  \"jumlah\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /gudang/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/gudang/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "gudang",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /gudang/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /gudang/:id/stok/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/gudang/{{id}}/stok/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "gudang",
+                "{{id}}",
+                "stok",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /gudang/:id/stok/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /resep/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/resep/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "resep",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /resep/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /resep/:id/pengeluaran",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/resep/{{id}}/pengeluaran",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "resep",
+                "{{id}}",
+                "pengeluaran"
+              ]
+            },
+            "description": "**Endpoint:** `POST /resep/:id/pengeluaran`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Keuangan & Kasir",
+      "item": [
+        {
+          "name": "POST /tagihan/:id/pembayaran",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tagihan/{{id}}/pembayaran",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tagihan",
+                "{{id}}",
+                "pembayaran"
+              ]
+            },
+            "description": "**Endpoint:** `POST /tagihan/:id/pembayaran`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jumlah\": 1,\n  \"metode\": \"TUNAI\",\n  \"jenis\": \"UANG_MUKA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /tagihan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tagihan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tagihan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /tagihan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /keuangan/rekap/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/keuangan/rekap/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "keuangan",
+                "rekap",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /keuangan/rekap/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /keuangan/rekap-pendapatan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/keuangan/rekap-pendapatan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "keuangan",
+                "rekap-pendapatan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /keuangan/rekap-pendapatan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis_periode\": \"HARIAN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /harga/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/harga/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "harga",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /harga/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PUT /harga/:ref_tipe/:ref_id",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/harga/{{ref_tipe}}/{{ref_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "harga",
+                "{{ref_tipe}}",
+                "{{ref_id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PUT /harga/:ref_tipe/:ref_id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"harga\": 1,\n  \"alasan\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /harga/:ref_tipe/:ref_id/riwayat/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/harga/{{ref_tipe}}/{{ref_id}}/riwayat/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "harga",
+                "{{ref_tipe}}",
+                "{{ref_id}}",
+                "riwayat",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /harga/:ref_tipe/:ref_id/riwayat/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Laporan, Konten & Audit",
+      "item": [
+        {
+          "name": "POST /laporan/ringkasan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/laporan/ringkasan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "laporan",
+                "ringkasan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /laporan/ringkasan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /laporan/tren-layanan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/laporan/tren-layanan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "laporan",
+                "tren-layanan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /laporan/tren-layanan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /laporan/perbandingan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/laporan/perbandingan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "laporan",
+                "perbandingan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /laporan/perbandingan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /laporan/export",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/laporan/export",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "laporan",
+                "export"
+              ]
+            },
+            "description": "**Endpoint:** `POST /laporan/export`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /laporan/jam-tersibuk/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/laporan/jam-tersibuk/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "laporan",
+                "jam-tersibuk",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /laporan/jam-tersibuk/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /konten/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/konten/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "konten",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /konten/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /notifikasi/log/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifikasi/log/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi",
+                "log",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /notifikasi/log/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /audit-logs/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/audit-logs/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "audit-logs",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /audit-logs/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /konten/upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/konten/upload",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "konten",
+                "upload"
+              ]
+            },
+            "description": "**Endpoint:** `POST /konten/upload`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL"
+          }
+        },
+        {
+          "name": "POST /konten",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/konten",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "konten"
+              ]
+            },
+            "description": "**Endpoint:** `POST /konten`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipe\": \"TESTIMONI\",\n  \"judul\": \"\",\n  \"isi\": \"\",\n  \"media_url\": \"\",\n  \"urutan\": 1,\n  \"terbit\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /konten/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/konten/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "konten",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /konten/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /konten/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/konten/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "konten",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `DELETE /konten/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL"
+          }
+        },
+        {
+          "name": "POST /notifikasi/:id/kirim-ulang",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/notifikasi/{{id}}/kirim-ulang",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi",
+                "{{id}}",
+                "kirim-ulang"
+              ]
+            },
+            "description": "**Endpoint:** `POST /notifikasi/:id/kirim-ulang`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. User Management & Aset",
+      "item": [
+        {
+          "name": "POST /aset/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/aset/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "aset",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /aset/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /aset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/aset",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "aset"
+              ]
+            },
+            "description": "**Endpoint:** `POST /aset`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"\",\n  \"nama\": \"\",\n  \"kategori\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /aset/:id/pemeliharaan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/aset/{{id}}/pemeliharaan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "aset",
+                "{{id}}",
+                "pemeliharaan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /aset/:id/pemeliharaan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teknisi_staf_id\": \"\",\n  \"jenis\": \"\",\n  \"tanggal\": \"\",\n  \"biaya\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (alergi)",
+      "item": [
+        {
+          "name": "PATCH /alergi/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/alergi/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "alergi",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /alergi/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (dashboard)",
+      "item": [
+        {
+          "name": "POST /dashboard/internal/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboard/internal/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard",
+                "internal",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /dashboard/internal/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit_peringatan\": 1,\n  \"limit_tagihan\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (insiden)",
+      "item": [
+        {
+          "name": "POST /insiden/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/insiden/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "insiden",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /insiden/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /insiden",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/insiden",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "insiden"
+              ]
+            },
+            "description": "**Endpoint:** `POST /insiden`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"\",\n  \"deskripsi\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /insiden/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/insiden/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "insiden",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /insiden/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (inventaris)",
+      "item": [
+        {
+          "name": "POST /inventaris/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventaris/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventaris",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /inventaris/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /inventaris",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventaris",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventaris"
+              ]
+            },
+            "description": "**Endpoint:** `POST /inventaris`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"\",\n  \"nama_generik\": \"\",\n  \"kategori\": \"\",\n  \"bentuk\": \"\",\n  \"satuan\": \"\",\n  \"stok_minimum\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /inventaris/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventaris/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventaris",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /inventaris/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /inventaris/:id/restock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventaris/{{id}}/restock",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventaris",
+                "{{id}}",
+                "restock"
+              ]
+            },
+            "description": "**Endpoint:** `POST /inventaris/:id/restock`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"harga_beli\": 1,\n  \"jumlah\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /inventaris/:id/riwayat/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/inventaris/{{id}}/riwayat/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventaris",
+                "{{id}}",
+                "riwayat",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /inventaris/:id/riwayat/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (jadwal-praktik)",
+      "item": [
+        {
+          "name": "POST /jadwal-praktik/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jadwal-praktik/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "jadwal-praktik",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /jadwal-praktik/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20,\n  \"page\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /jadwal-praktik",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jadwal-praktik",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "jadwal-praktik"
+              ]
+            },
+            "description": "**Endpoint:** `POST /jadwal-praktik`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tanggal\": \"\",\n  \"jam_mulai\": \"\",\n  \"jam_selesai\": \"\",\n  \"kuota_maks\": 1,\n  \"durasi_per_pasien\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /jadwal-praktik/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/jadwal-praktik/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "jadwal-praktik",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /jadwal-praktik/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (kelas-perawatan)",
+      "item": [
+        {
+          "name": "POST /kelas-perawatan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/kelas-perawatan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "kelas-perawatan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /kelas-perawatan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (klaim-penjamin)",
+      "item": [
+        {
+          "name": "POST /klaim-penjamin/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/klaim-penjamin/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "klaim-penjamin",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /klaim-penjamin/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /klaim-penjamin/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/klaim-penjamin/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "klaim-penjamin",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /klaim-penjamin/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (klinis)",
+      "item": [
+        {
+          "name": "POST /klinis/rme/simpan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/klinis/rme/simpan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "klinis",
+                "rme",
+                "simpan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /klinis/rme/simpan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pasien_id\": \"\",\n  \"keluhan\": \"\",\n  \"pemeriksaan_fisik\": \"\",\n  \"asesmen\": \"\",\n  \"rencana\": \"\",\n  \"catatan_bebas\": \"\",\n  \"sistolik\": 1,\n  \"diastolik\": 1,\n  \"nadi\": 1,\n  \"suhu\": 1,\n  \"frekuensi_napas\": 1,\n  \"spo2\": 1,\n  \"berat_badan\": 1,\n  \"tinggi_badan\": 1,\n  \"diagnosa_tambahan\": [\n    {\n      \"nama\": \"\",\n      \"jenis\": \"UTAMA\"\n    }\n  ],\n  \"layanan_ids\": [\n    \"\"\n  ],\n  \"override_alergi\": true,\n  \"alergi_baru\": [\n    {\n      \"kategori\": \"\",\n      \"nama\": \"\"\n    }\n  ],\n  \"alergi_nonaktif\": [\n    \"\"\n  ],\n  \"resep_obat\": [\n    {\n      \"obat_id\": \"\",\n      \"qty\": 1,\n      \"aturan_pakai\": \"\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /klinis/rme/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/klinis/rme/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "klinis",
+                "rme",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /klinis/rme/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /klinis/rme/:id/detail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/klinis/rme/{{id}}/detail",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "klinis",
+                "rme",
+                "{{id}}",
+                "detail"
+              ]
+            },
+            "description": "**Endpoint:** `POST /klinis/rme/:id/detail`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (layanan)",
+      "item": [
+        {
+          "name": "POST /layanan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/layanan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "layanan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /layanan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /layanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/layanan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "layanan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /layanan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"\",\n  \"kategori\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /layanan/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/layanan/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "layanan",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /layanan/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /layanan/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/layanan/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "layanan",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `DELETE /layanan/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL"
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (order)",
+      "item": [
+        {
+          "name": "POST /order/:id/hasil-lab",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/order/{{id}}/hasil-lab",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "order",
+                "{{id}}",
+                "hasil-lab"
+              ]
+            },
+            "description": "**Endpoint:** `POST /order/:id/hasil-lab`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_detail_id\": \"\",\n  \"parameter_id\": \"\",\n  \"nilai\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /order/:id/hasil-radiologi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/order/{{id}}/hasil-radiologi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "order",
+                "{{id}}",
+                "hasil-radiologi"
+              ]
+            },
+            "description": "**Endpoint:** `POST /order/:id/hasil-radiologi`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_detail_id\": \"\",\n  \"temuan\": \"\",\n  \"kesan\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (paket-layanan)",
+      "item": [
+        {
+          "name": "POST /paket-layanan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paket-layanan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paket-layanan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /paket-layanan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /paket-layanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/paket-layanan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "paket-layanan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /paket-layanan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"\",\n  \"nama\": \"\",\n  \"jenis\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (pemasok)",
+      "item": [
+        {
+          "name": "POST /pemasok/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pemasok/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pemasok",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pemasok/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pemasok",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pemasok",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pemasok"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pemasok`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (pemulasaran)",
+      "item": [
+        {
+          "name": "POST /pemulasaran/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pemulasaran/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pemulasaran",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pemulasaran/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /pemulasaran",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/pemulasaran",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pemulasaran"
+              ]
+            },
+            "description": "**Endpoint:** `POST /pemulasaran`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pasien_id\": \"\",\n  \"waktu_meninggal\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (penjamin)",
+      "item": [
+        {
+          "name": "POST /penjamin/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/penjamin/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "penjamin",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /penjamin/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (ruangan)",
+      "item": [
+        {
+          "name": "POST /ruangan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ruangan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ruangan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /ruangan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /ruangan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ruangan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ruangan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /ruangan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"\",\n  \"nama\": \"\",\n  \"jenis\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (staf)",
+      "item": [
+        {
+          "name": "POST /staf/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/staf/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "staf",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /staf/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /staf",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/staf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "staf"
+              ]
+            },
+            "description": "**Endpoint:** `POST /staf`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nip\": \"\",\n  \"nama\": \"\",\n  \"jenis_kelamin\": \"\",\n  \"profesi_id\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /staf/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/staf/{{id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "staf",
+                "{{id}}"
+              ]
+            },
+            "description": "**Endpoint:** `PATCH /staf/:id`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /staf/:id/akun",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/staf/{{id}}/akun",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "staf",
+                "{{id}}",
+                "akun"
+              ]
+            },
+            "description": "**Endpoint:** `POST /staf/:id/akun`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"password\": \"\",\n  \"peran\": \"SUPERADMIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Lainnya (unit-pelayanan)",
+      "item": [
+        {
+          "name": "POST /unit-pelayanan/list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/unit-pelayanan/list",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unit-pelayanan",
+                "list"
+              ]
+            },
+            "description": "**Endpoint:** `POST /unit-pelayanan/list`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /unit-pelayanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Client-App",
+                "value": "BIDAN",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/unit-pelayanan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "unit-pelayanan"
+              ]
+            },
+            "description": "**Endpoint:** `POST /unit-pelayanan`\n\n**Autentikasi:** Wajib Bearer JWT\n\n**Hak Akses (RBAC):** SUPERADMIN",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"\",\n  \"nama\": \"\",\n  \"jenis\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

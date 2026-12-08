@@ -37,6 +37,15 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
     harga_jual: 0,
     alasan: ''
   });
+  const [showAddLayananModal, setShowAddLayananModal] = useState<boolean>(false);
+  const [layananSaving, setLayananSaving] = useState<boolean>(false);
+  const [layananModalError, setLayananModalError] = useState<string | null>(null);
+  const [layananOptions, setLayananOptions] = useState<Array<{ layanan_id: string; nama: string; kategori: string; kode: string }>>([]);
+  const [newLayananHarga, setNewLayananHarga] = useState({
+    layanan_id: '',
+    harga: 0,
+    alasan: ''
+  });
 
   const refreshHarga = () => {
     apiClient
@@ -161,6 +170,24 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
         }
       })
       .catch(() => {});
+
+    apiClient
+      .post('/layanan/list', {})
+      .then((res) => {
+        if (res.data?.data && Array.isArray(res.data.data)) {
+          setLayananOptions(
+            res.data.data
+              .filter((l: any) => typeof l.layanan_id === 'string' && l.layanan_id.length > 0)
+              .map((l: any) => ({
+                layanan_id: String(l.layanan_id).trim(),
+                nama: String(l.nama || 'Layanan').trim(),
+                kategori: String(l.kategori || 'KEBIDANAN'),
+                kode: String(l.kode || '')
+              }))
+          );
+        }
+      })
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -247,8 +274,18 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
       </div>
 
       <div className="dash-card" style={{ padding: 0, overflow: 'hidden', marginTop: '1rem' }}>
-        <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Riwayat Harga Layanan</h3>
+        <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Riwayat Harga Layanan</h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => { setLayananModalError(null); setShowAddLayananModal(true); }}
+            className="btn btn-primary"
+            style={{ fontSize: '0.8125rem', padding: '0.5rem 0.9rem' }}
+          >
+            Sesuaikan Harga Layanan
+          </button>
         </div>
         <div className="dash-table-wrap">
           <table className="dash-table">
@@ -349,7 +386,7 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
                   await apiClient.put(`/harga/OBAT/${newHargaItem.obat_id}`, {
                     harga: newHargaItem.harga_jual,
                     alasan: newHargaItem.alasan.trim(),
-                    berlaku_dari: new Date().toISOString().split('T')[0] || undefined
+                    berlaku_dari: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
                   });
                   setShowAddHargaModal(false);
                   setNewHargaItem({ obat_id: '', nama_obat: '', kategori: '', harga_jual: 0, alasan: '' });
@@ -424,6 +461,109 @@ export const RiwayatHargaView: React.FC<RiwayatHargaViewProps> = ({ notify }) =>
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={hargaSaving}>
                   {hargaSaving ? 'Menyimpan...' : 'Simpan Harga'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {showAddLayananModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div className="dash-card" style={{ maxWidth: '480px', width: '100%' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>
+              Penyesuaian Harga Layanan
+            </h3>
+            <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '1.15rem' }}>
+              Perbarui tarif layanan untuk perhitungan tagihan dan kasir pasien.
+            </p>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setLayananModalError(null);
+                if (!newLayananHarga.layanan_id) {
+                  setLayananModalError('Pilih layanan terlebih dahulu.');
+                  return;
+                }
+                if (!Number.isFinite(newLayananHarga.harga) || newLayananHarga.harga <= 0) {
+                  setLayananModalError('Harga layanan harus lebih dari Rp 0.');
+                  return;
+                }
+                if (newLayananHarga.alasan.trim().length < 3) {
+                  setLayananModalError('Keterangan minimal 3 karakter.');
+                  return;
+                }
+                setLayananSaving(true);
+                try {
+                  await apiClient.put(`/harga/LAYANAN/${newLayananHarga.layanan_id}`, {
+                    harga: newLayananHarga.harga,
+                    alasan: newLayananHarga.alasan.trim(),
+                    berlaku_dari: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+                  });
+                  setShowAddLayananModal(false);
+                  setNewLayananHarga({ layanan_id: '', harga: 0, alasan: '' });
+                  refreshHarga();
+                  notify('Harga layanan berhasil diperbarui.', 'success');
+                } catch (err: unknown) {
+                  setLayananModalError(pesanErrorApi(err, 'Gagal menyimpan harga layanan.'));
+                } finally {
+                  setLayananSaving(false);
+                }
+              }}
+            >
+              <div style={{ marginBottom: '0.85rem' }}>
+                <label className="dash-label">Pilih Layanan</label>
+                <select
+                  required
+                  className="dash-select"
+                  value={newLayananHarga.layanan_id}
+                  onChange={(e) => setNewLayananHarga({ ...newLayananHarga, layanan_id: e.target.value })}
+                >
+                  <option value="">-- Pilih Layanan --</option>
+                  {layananOptions.map((l) => (
+                    <option key={l.layanan_id} value={l.layanan_id}>
+                      {l.nama}{l.kode ? ` (${l.kode})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ marginBottom: '0.85rem' }}>
+                <label className="dash-label">Tarif Baru (Rp)</label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  className="dash-input"
+                  value={newLayananHarga.harga || ''}
+                  onChange={(e) => setNewLayananHarga({ ...newLayananHarga, harga: Number(e.target.value) })}
+                />
+              </div>
+
+              <div style={{ marginBottom: '1rem' }}>
+                <label className="dash-label">Alasan Penyesuaian</label>
+                <textarea
+                  rows={2}
+                  required
+                  className="dash-textarea"
+                  placeholder="Contoh: Penyesuaian tarif operasional tahunan"
+                  value={newLayananHarga.alasan}
+                  onChange={(e) => setNewLayananHarga({ ...newLayananHarga, alasan: e.target.value })}
+                />
+              </div>
+
+              {layananModalError && (
+                <div style={{ marginBottom: '0.85rem', padding: '0.65rem 0.85rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#991b1b', fontSize: '0.8rem', fontWeight: 600 }}>
+                  {layananModalError}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                <button type="button" onClick={() => setShowAddLayananModal(false)} className="btn btn-secondary" disabled={layananSaving}>
+                  Batal
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={layananSaving}>
+                  {layananSaving ? 'Menyimpan...' : 'Simpan Harga'}
                 </button>
               </div>
             </form>

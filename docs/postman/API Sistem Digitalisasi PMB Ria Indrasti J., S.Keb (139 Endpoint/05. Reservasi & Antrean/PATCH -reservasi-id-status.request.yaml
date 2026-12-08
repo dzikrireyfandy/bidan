@@ -1,0 +1,20 @@
+$kind: http-request
+name: PATCH /reservasi/:id/status
+description: |-
+  **Endpoint:** `PATCH /reservasi/:id/status`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS
+url: "{{base_url}}/reservasi/{{id}}/status"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "MENUNGGU"
+    }
+order: 4000

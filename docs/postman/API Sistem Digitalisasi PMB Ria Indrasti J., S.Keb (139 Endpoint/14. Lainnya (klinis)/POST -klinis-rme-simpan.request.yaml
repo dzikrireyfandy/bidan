@@ -1,0 +1,81 @@
+$kind: http-request
+name: POST /klinis/rme/simpan
+description: |-
+  **Endpoint:** `POST /klinis/rme/simpan`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT, ADMIN_LOKAL
+url: "{{base_url}}/klinis/rme/simpan"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "pasien_id": "",
+      "kunjungan_id": "",
+      "koreksi_dari_id": "",
+      "reservasi_id": "",
+      "staf_id": "",
+      "keluhan": "",
+      "pemeriksaan_fisik": "",
+      "asesmen": "",
+      "rencana": "",
+      "catatan_bebas": "",
+      "sistolik": 1,
+      "diastolik": 1,
+      "nadi": 1,
+      "suhu": 1,
+      "frekuensi_napas": 1,
+      "spo2": 1,
+      "berat_badan": 1,
+      "tinggi_badan": 1,
+      "djj": 1,
+      "tinggi_fundus": 1,
+      "usia_kehamilan": "",
+      "diagnosa_id": "",
+      "diagnosa": "",
+      "kode_icd10": "",
+      "diagnosa_tambahan": [
+        {
+          "diagnosa_id": "",
+          "kode_icd": "",
+          "nama": "",
+          "jenis": "UTAMA",
+          "keterangan": ""
+        }
+      ],
+      "tindakan_resep": "",
+      "protokol_tambahan": "",
+      "catatan_edukasi": "",
+      "tgl_kontrol_ulang": "",
+      "layanan_id": "",
+      "layanan_ids": [
+        ""
+      ],
+      "override_alergi": true,
+      "alasan_override": "",
+      "alergi_baru": [
+        {
+          "kategori": "",
+          "nama": "",
+          "obat_id": "",
+          "keterangan": ""
+        }
+      ],
+      "alergi_nonaktif": [
+        ""
+      ],
+      "resep_obat": [
+        {
+          "obat_id": "",
+          "qty": 1,
+          "aturan_pakai": "",
+          "harga_satuan": 1
+        }
+      ]
+    }
+order: 1000

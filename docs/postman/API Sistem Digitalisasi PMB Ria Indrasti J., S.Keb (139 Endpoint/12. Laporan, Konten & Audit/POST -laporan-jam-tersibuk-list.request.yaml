@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /laporan/jam-tersibuk/list
+description: |-
+  **Endpoint:** `POST /laporan/jam-tersibuk/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/laporan/jam-tersibuk/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 5000

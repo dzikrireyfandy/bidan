@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /ambulans
+description: |-
+  **Endpoint:** `POST /ambulans`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/ambulans"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "aset_id": "",
+      "plat_nomor": "",
+      "jenis": "",
+      "tahun": 1,
+      "kapasitas": 1,
+      "status": "",
+      "tgl_kir_berikutnya": ""
+    }
+order: 8000

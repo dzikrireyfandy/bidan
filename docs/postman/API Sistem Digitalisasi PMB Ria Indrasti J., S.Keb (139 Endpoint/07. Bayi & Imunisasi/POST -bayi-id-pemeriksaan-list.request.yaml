@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /bayi/:id/pemeriksaan/list
+description: |-
+  **Endpoint:** `POST /bayi/:id/pemeriksaan/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/bayi/{{id}}/pemeriksaan/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 4000

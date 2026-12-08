@@ -784,16 +784,16 @@ export class KlinisRepository {
         // Kunjungan baru: cek apakah ada kunjungan check-in hari ini yang belum punya Pemeriksaan
         const todayRes = await db.queryInTx<{ today_iso: string }>(
           tx,
-          `SELECT CONVERT(VARCHAR(10), CAST(SYSDATETIME() AS DATE), 23) AS today_iso`
+          `SELECT CONVERT(VARCHAR(10), CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE), 23) AS today_iso`
         );
-        tglVisitIso = todayRes.recordset[0]?.today_iso ?? new Date().toISOString().slice(0, 10);
+        tglVisitIso = todayRes.recordset[0]?.today_iso ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 
         const openCheckin = await db.queryInTx<{ kunjungan_id: string; reservasi_id: string | null }>(
           tx,
           `SELECT TOP 1 k.kunjungan_id, k.reservasi_id
              FROM [Kunjungan] k
             WHERE k.pasien_id = @pid
-              AND k.tgl_masuk = CAST(SYSDATETIME() AS DATE)
+              AND k.tgl_masuk = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
               AND k.koreksi_dari_id IS NULL
               AND k.status NOT IN ('SELESAI', 'BATAL')
               AND NOT EXISTS (SELECT 1 FROM [Pemeriksaan] p WHERE p.kunjungan_id = k.kunjungan_id)
@@ -820,7 +820,7 @@ export class KlinisRepository {
             `INSERT INTO [Kunjungan]
                (kunjungan_id, pasien_id, reservasi_id, unit_id, dpjp_staf_id, penjamin_id, koreksi_dari_id, jenis_kunjungan, tgl_masuk, status, created_at)
              VALUES
-               (@kid, @pid, @rsvId, @uid, @sid, @penId, NULL, 'RAWAT_JALAN', CAST(SYSDATETIME() AS DATE), 'SELESAI', SYSDATETIME())`,
+               (@kid, @pid, @rsvId, @uid, @sid, @penId, NULL, 'RAWAT_JALAN', CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE), 'SELESAI', SYSDATETIME())`,
             {
               kid: kunjunganId,
               pid: input.pasien_id,

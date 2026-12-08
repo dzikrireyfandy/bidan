@@ -1,0 +1,25 @@
+$kind: http-request
+name: POST /bayi/:id/asuhan-bbl
+description: |-
+  **Endpoint:** `POST /bayi/:id/asuhan-bbl`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/bayi/{{id}}/asuhan-bbl"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "imd": true,
+      "vit_k1": true,
+      "salep_mata": true,
+      "hb0": true,
+      "keadaan_umum": "",
+      "catatan": ""
+    }
+order: 1000

@@ -1,0 +1,23 @@
+$kind: http-request
+name: PATCH /reservasi/:id/jadwal
+description: |-
+  **Endpoint:** `PATCH /reservasi/:id/jadwal`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/reservasi/{{id}}/jadwal"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "jadwal_id": "",
+      "nomor_antrean": 1,
+      "estimasi_jam": "",
+      "alasan": ""
+    }
+order: 2000

@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /gudang/list
+description: |-
+  **Endpoint:** `POST /gudang/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT
+url: "{{base_url}}/gudang/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 6000

@@ -1,0 +1,28 @@
+$kind: http-request
+name: POST /pemulasaran
+description: |-
+  **Endpoint:** `POST /pemulasaran`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT, STAFF:RESEPSIONIS
+url: "{{base_url}}/pemulasaran"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "pasien_id": "",
+      "kunjungan_id": "",
+      "ruangan_id": "",
+      "staf_id": "",
+      "waktu_meninggal": "",
+      "penyebab": "",
+      "waktu_masuk": "",
+      "waktu_diserahkan": "",
+      "penerima": ""
+    }
+order: 2000

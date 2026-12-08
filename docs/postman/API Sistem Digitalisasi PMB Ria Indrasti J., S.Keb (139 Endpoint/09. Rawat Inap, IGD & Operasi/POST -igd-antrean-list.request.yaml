@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /igd/antrean/list
+description: |-
+  **Endpoint:** `POST /igd/antrean/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/igd/antrean/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 4000

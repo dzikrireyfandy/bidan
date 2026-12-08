@@ -1,0 +1,13 @@
+$kind: http-request
+name: PATCH /reservasi/:id/batal
+description: |-
+  **Endpoint:** `PATCH /reservasi/:id/batal`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/reservasi/{{id}}/batal"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+order: 3000

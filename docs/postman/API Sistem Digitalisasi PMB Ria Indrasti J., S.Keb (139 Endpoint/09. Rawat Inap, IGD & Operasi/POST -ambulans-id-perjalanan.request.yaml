@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /ambulans/:id/perjalanan
+description: |-
+  **Endpoint:** `POST /ambulans/:id/perjalanan`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/ambulans/{{id}}/perjalanan"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "pasien_id": "",
+      "layanan_id": "",
+      "kunjungan_id": "",
+      "asal": "",
+      "tujuan": "",
+      "waktu_berangkat": "",
+      "jarak_km": 1
+    }
+order: 9000

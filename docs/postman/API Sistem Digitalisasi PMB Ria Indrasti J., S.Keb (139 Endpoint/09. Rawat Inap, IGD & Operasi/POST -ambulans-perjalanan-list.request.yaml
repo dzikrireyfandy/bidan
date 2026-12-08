@@ -1,0 +1,20 @@
+$kind: http-request
+name: POST /ambulans/perjalanan/list
+description: |-
+  **Endpoint:** `POST /ambulans/perjalanan/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/ambulans/perjalanan/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "limit": 1
+    }
+order: 10000

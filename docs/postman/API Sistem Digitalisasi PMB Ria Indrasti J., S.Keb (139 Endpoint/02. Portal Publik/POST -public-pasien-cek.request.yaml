@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /public/pasien/cek
+description: |-
+  **Endpoint:** `POST /public/pasien/cek`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/public/pasien/cek"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nik": "",
+      "no_rm": ""
+    }
+auth:
+  type: noauth
+order: 5000

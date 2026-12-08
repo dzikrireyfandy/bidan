@@ -1,0 +1,21 @@
+$kind: http-request
+name: POST /pasien/:id/red-flag/konfirmasi
+description: |-
+  **Endpoint:** `POST /pasien/:id/red-flag/konfirmasi`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/pasien/{{id}}/red-flag/konfirmasi"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "kunjungan_id": "",
+      "catatan": ""
+    }
+order: 6000

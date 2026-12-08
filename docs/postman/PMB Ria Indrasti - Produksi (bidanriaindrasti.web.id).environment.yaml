@@ -1,0 +1,8 @@
+name: PMB Ria Indrasti - Produksi (bidanriaindrasti.web.id)
+values:
+  - key: base_url
+    value: 'https://bidanriaindrasti.web.id/api/v1'
+  - key: health_url
+    value: 'https://bidanriaindrasti.web.id/health'
+  - key: token
+    value: ''

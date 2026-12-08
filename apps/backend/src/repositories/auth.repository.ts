@@ -318,13 +318,6 @@ export class AuthRepository {
         }
       );
 
-      await db.queryInTx(
-        tx,
-        `INSERT INTO [Audit_Log] ([akun_id], [aksi], [tabel], [id_baris], [nilai_lama], [nilai_baru], [ip_address], [waktu], [user_ref], [keterangan])
-         VALUES (@akunId, 'INSERT', N'Akun_Pengguna', @akunId, N'[]', N'[]', '', SYSDATETIME(), @userRef, N'Registrasi akun pasien baru (NIK)')`,
-        { akunId, userRef: input.nik }
-      );
-
       return {
         akun_id: akunId,
         pasien_id: pasienId,

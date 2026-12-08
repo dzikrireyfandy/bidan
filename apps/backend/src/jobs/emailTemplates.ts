@@ -65,14 +65,6 @@ export const renderOtpEmailHtml = (params: OtpEmailParams): string => {
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f6; padding: 36px 16px;">
     <tr>
       <td align="center">
-        <!-- Logo Header -->
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px;">
-          <tr>
-            <td align="center" style="padding-bottom: 18px;">
-              <img src="${LOGO_BIDAN_BASE64}" alt="Praktek Mandiri Bidan Ria Indrasti J. S.keb" width="190" style="display: block; max-width: 190px; height: auto; border: 0;" />
-            </td>
-          </tr>
-        </table>
 
         <!-- Main Card -->
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-top: 4px solid #5C337B; border-radius: 2px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);">
@@ -145,14 +137,6 @@ export const renderPengingatEmailHtml = (params: PengingatEmailParams): string =
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f6; padding: 36px 16px;">
     <tr>
       <td align="center">
-        <!-- Logo Header -->
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px;">
-          <tr>
-            <td align="center" style="padding-bottom: 18px;">
-              <img src="${LOGO_BIDAN_BASE64}" alt="Praktek Mandiri Bidan Ria Indrasti J. S.keb" width="190" style="display: block; max-width: 190px; height: auto; border: 0;" />
-            </td>
-          </tr>
-        </table>
 
         <!-- Main Card -->
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-top: 4px solid #5C337B; border-radius: 2px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);">

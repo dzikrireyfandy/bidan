@@ -129,7 +129,7 @@ export class KeuanganRepository {
     const created = await db.query<{ kunjungan_id: string }>(
       `INSERT INTO [Kunjungan] (pasien_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, status, tgl_masuk)
        OUTPUT INSERTED.kunjungan_id
-       VALUES (@pasienId, @unitId, @dpjpId, @penjaminId, 'RAWAT_JALAN', 'SELESAI', SYSDATETIME())`,
+       VALUES (@pasienId, @unitId, @dpjpId, @penjaminId, 'RAWAT_JALAN', 'SELESAI', CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE))`,
       { pasienId, unitId, dpjpId, penjaminId }
     );
     return created.recordset[0]?.kunjungan_id ?? null;
@@ -256,9 +256,17 @@ export class KeuanganRepository {
 
   async createTagihan(kunjunganId: string): Promise<string | null> {
     const result = await db.query<{ tagihan_id: string }>(
-      `INSERT INTO [Tagihan] (kunjungan_id, total_tagihan, total_dibayar, status, tgl_terbit)
+      `DECLARE @tglTerbit DATE = COALESCE(
+         (SELECT TOP 1 COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk)
+            FROM [Kunjungan] k
+            LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
+            LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+           WHERE k.kunjungan_id = @id),
+         CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
+       );
+       INSERT INTO [Tagihan] (kunjungan_id, total_tagihan, total_dibayar, status, tgl_terbit)
        OUTPUT INSERTED.tagihan_id
-       VALUES (@id, 0, 0, 'BELUM_LUNAS', SYSDATETIME())`,
+       VALUES (@id, 0, 0, 'BELUM_LUNAS', @tglTerbit)`,
       { id: kunjunganId }
     );
     return result.recordset[0]?.tagihan_id ?? null;
@@ -400,8 +408,8 @@ export class KeuanganRepository {
               t.total_dibayar AS terbayar,
               (t.total_tagihan - t.total_dibayar) AS sisa,
               t.status,
-              t.tgl_terbit,
-              CONCAT('INV-', REPLACE(CONVERT(VARCHAR(10), t.tgl_terbit, 120), '-', ''), '-', UPPER(SUBSTRING(CAST(t.tagihan_id AS VARCHAR(36)), 1, 6))) AS no_tagihan,
+              CONVERT(VARCHAR(10), COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit), 23) AS tgl_terbit,
+              CONCAT('INV-', REPLACE(CONVERT(VARCHAR(10), COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit), 120), '-', ''), '-', UPPER(SUBSTRING(CAST(t.tagihan_id AS VARCHAR(36)), 1, 6))) AS no_tagihan,
               p.pasien_id,
               p.nama AS nama_pasien,
               p.no_rm,
@@ -416,11 +424,13 @@ export class KeuanganRepository {
               ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS rincian_item
          FROM [Tagihan] t
          LEFT JOIN [Kunjungan] k ON k.kunjungan_id = t.kunjungan_id
+         LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
+         LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
          LEFT JOIN [Pasien] p ON p.pasien_id = k.pasien_id
         WHERE (@status IS NULL OR t.status = @status)
-          AND (@dari IS NULL OR t.tgl_terbit >= CAST(@dari AS DATE))
-          AND (@sampai IS NULL OR t.tgl_terbit < DATEADD(DAY, 1, CAST(@sampai AS DATE)))
-        ORDER BY CASE WHEN t.status = 'BELUM_LUNAS' THEN 0 ELSE 1 END ASC, t.tgl_terbit DESC, t.tagihan_id DESC`,
+          AND (@dari IS NULL OR COALESCE(CAST(j.tanggal AS DATE), CAST(r.tanggal_antrean AS DATE), CAST(k.tgl_masuk AS DATE), CAST(t.tgl_terbit AS DATE)) >= CAST(@dari AS DATE))
+          AND (@sampai IS NULL OR COALESCE(CAST(j.tanggal AS DATE), CAST(r.tanggal_antrean AS DATE), CAST(k.tgl_masuk AS DATE), CAST(t.tgl_terbit AS DATE)) < DATEADD(DAY, 1, CAST(@sampai AS DATE)))
+        ORDER BY CASE WHEN t.status = 'BELUM_LUNAS' THEN 0 ELSE 1 END ASC, COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit) DESC, t.tagihan_id DESC`,
       { limit, status, dari, sampai }
     );
     return result.recordset;
@@ -445,12 +455,12 @@ export class KeuanganRepository {
    */
   async getReferensiPeriodeWib(): Promise<{ hari_ini: string; awal_bulan: string; akhir_bulan: string }> {
     const result = await db.query<{ hari_ini: string; awal_bulan: string; akhir_bulan: string }>(
-      `DECLARE @today DATE = CAST(SYSDATETIME() AS DATE);
+      `DECLARE @today DATE = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE);
        SELECT CONVERT(VARCHAR(10), @today, 23) AS hari_ini,
               CONVERT(VARCHAR(10), DATEFROMPARTS(YEAR(@today), MONTH(@today), 1), 23) AS awal_bulan,
               CONVERT(VARCHAR(10), EOMONTH(@today), 23) AS akhir_bulan`
     );
-    const fallback = new Date().toISOString().slice(0, 10);
+    const fallback = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
     return (
       result.recordset[0] ?? {
         hari_ini: fallback,

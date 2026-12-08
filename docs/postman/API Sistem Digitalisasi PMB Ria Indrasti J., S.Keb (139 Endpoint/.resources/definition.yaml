@@ -1,0 +1,9 @@
+$kind: collection
+name: API Sistem Digitalisasi PMB Ria Indrasti J., S.Keb (139 Endpoint)
+description: Dokumentasi dan koleksi Postman lengkap untuk REST API Sistem Informasi PMB Ria Indrasti J., S.Keb (https://bidanriaindrasti.web.id). Dihasilkan langsung dari apps/backend/src/routes/v1/_registry.ts.
+auth:
+  - id: 068aaa99-edda-42bc-9a0e-2a8fbf6da3d6
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{token}}"

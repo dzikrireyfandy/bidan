@@ -1,0 +1,32 @@
+$kind: http-request
+name: POST /inventaris
+description: |-
+  **Endpoint:** `POST /inventaris`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/inventaris"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "kode": "",
+      "nama_generik": "",
+      "nama_dagang": "",
+      "kategori": "",
+      "bentuk": "",
+      "satuan": "",
+      "kekuatan": "",
+      "golongan": "",
+      "stok_minimum": 1,
+      "stok_awal": 1,
+      "stok_saat_ini": 1,
+      "harga_jual": 1,
+      "alasan_harga": ""
+    }
+order: 2000

@@ -1,0 +1,13 @@
+$kind: http-request
+name: POST /kunjungan/:id/tagihan/detail
+description: |-
+  **Endpoint:** `POST /kunjungan/:id/tagihan/detail`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/kunjungan/{{id}}/tagihan/detail"
+method: POST
+headers:
+  X-Client-App: BIDAN
+order: 6000

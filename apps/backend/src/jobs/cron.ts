@@ -15,6 +15,7 @@ import {
 
 const TZ = 'Asia/Jakarta';
 const tasks: Array<ReturnType<typeof cron.schedule>> = [];
+let flushingPromise: Promise<void> | null = null;
 
 const enqueueReservasi = async (): Promise<number> => {
   const result = await db.query<{ jumlah: number }>(
@@ -27,14 +28,13 @@ const enqueueReservasi = async (): Promise<number> => {
        JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
        JOIN [Pasien] p ON p.pasien_id = r.pasien_id
        LEFT JOIN [Layanan_Medis] l ON l.layanan_id = r.layanan_id
-      WHERE j.tanggal = CAST(DATEADD(DAY, 1, SYSDATETIME()) AS DATE)
+      WHERE j.tanggal = DATEADD(DAY, 1, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE))
         AND r.status = 'MENUNGGU'
         AND p.email IS NOT NULL
         AND NOT EXISTS (
               SELECT 1 FROM [Notifikasi_Log] n
                WHERE n.reservasi_id = r.reservasi_id
-                 AND n.jenis = 'PENGINGAT_RESERVASI'
-                 AND n.created_at >= CAST(SYSDATETIME() AS DATE));
+                 AND n.jenis = 'PENGINGAT_RESERVASI');
      SELECT @@ROWCOUNT AS jumlah;`,
     {}
   );
@@ -49,13 +49,13 @@ const enqueueKontrolKb = async (): Promise<number> => {
             'ANTRE', 0, SYSDATETIME()
        FROM [Pelayanan_KB] kb
        JOIN [Pasien] p ON p.pasien_id = kb.pasien_id
-      WHERE kb.kontrol_berikutnya = CAST(DATEADD(DAY, 1, SYSDATETIME()) AS DATE)
+      WHERE kb.kontrol_berikutnya = DATEADD(DAY, 1, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE))
         AND p.email IS NOT NULL
         AND NOT EXISTS (
               SELECT 1 FROM [Notifikasi_Log] n
                WHERE n.jenis = 'PENGINGAT_KB'
                  AND n.tujuan = p.email
-                 AND n.created_at >= CAST(SYSDATETIME() AS DATE));
+                 AND n.created_at >= CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE));
      SELECT @@ROWCOUNT AS jumlah;`,
     {}
   );
@@ -71,13 +71,13 @@ const enqueueNeonatal = async (): Promise<number> => {
             'ANTRE', 0, SYSDATETIME()
        FROM [Bayi_Lahir] b
        JOIN [Pasien] p ON p.pasien_id = b.pasien_id
-      WHERE CAST(DATEADD(DAY, 28, p.tgl_lahir) AS DATE) = CAST(DATEADD(DAY, 1, SYSDATETIME()) AS DATE)
+      WHERE CAST(DATEADD(DAY, 28, p.tgl_lahir) AS DATE) = DATEADD(DAY, 1, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE))
         AND p.email IS NOT NULL
         AND NOT EXISTS (
               SELECT 1 FROM [Notifikasi_Log] n
                WHERE n.jenis = 'KONTROL_NEONATAL'
                  AND n.tujuan = p.email
-                 AND n.created_at >= CAST(SYSDATETIME() AS DATE));
+                 AND n.created_at >= CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE));
      SELECT @@ROWCOUNT AS jumlah;`,
     {}
   );
@@ -101,7 +101,11 @@ export const flushQueue = async (): Promise<void> => {
   if (!isMailerEnabled()) {
     return;
   }
-  try {
+  if (flushingPromise) {
+    return flushingPromise;
+  }
+  flushingPromise = (async () => {
+    try {
     const pending = await db.query<{
       notif_id: string;
       tujuan: string;
@@ -194,9 +198,13 @@ export const flushQueue = async (): Promise<void> => {
         }
       );
     }
-  } catch (err) {
-    console.error('[cron] gagal memproses antrean notifikasi:', err instanceof Error ? err.message : err);
-  }
+    } catch (err) {
+      console.error('[cron] gagal memproses antrean notifikasi:', err instanceof Error ? err.message : err);
+    } finally {
+      flushingPromise = null;
+    }
+  })();
+  return flushingPromise;
 };
 
 const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'] as const;

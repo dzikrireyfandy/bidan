@@ -1,0 +1,24 @@
+$kind: http-request
+name: PUT /harga/:ref_tipe/:ref_id
+description: |-
+  **Endpoint:** `PUT /harga/:ref_tipe/:ref_id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/harga/{{ref_tipe}}/{{ref_id}}"
+method: PUT
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "harga": 1,
+      "kelas_id": "",
+      "penjamin_id": "",
+      "berlaku_dari": "",
+      "alasan": ""
+    }
+order: 6000

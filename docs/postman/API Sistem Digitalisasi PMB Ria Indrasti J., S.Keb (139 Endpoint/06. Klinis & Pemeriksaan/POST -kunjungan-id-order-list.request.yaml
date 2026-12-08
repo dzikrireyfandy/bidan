@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /kunjungan/:id/order/list
+description: |-
+  **Endpoint:** `POST /kunjungan/:id/order/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/kunjungan/{{id}}/order/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 12000

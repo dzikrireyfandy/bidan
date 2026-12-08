@@ -1,0 +1,32 @@
+$kind: http-request
+name: POST /auth/login
+description: |-
+  **Endpoint:** `POST /auth/login`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/auth/login"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "superadmin",
+      "password": "password"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+      if (res && res.success && res.data && res.data.token) {
+        pm.environment.set("token", res.data.token);
+        console.log("Token JWT berhasil disimpan ke environment.");
+      }
+    language: text/javascript
+order: 1000

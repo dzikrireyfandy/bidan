@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /pasien/:id/kehamilan
+description: |-
+  **Endpoint:** `POST /pasien/:id/kehamilan`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/pasien/{{id}}/kehamilan"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "hpht": "",
+      "hpl": "",
+      "gravida": 1,
+      "paritas": 1,
+      "abortus": 1,
+      "status_risiko": "",
+      "status": ""
+    }
+order: 10000

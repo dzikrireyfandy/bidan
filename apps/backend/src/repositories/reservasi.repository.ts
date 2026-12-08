@@ -346,13 +346,28 @@ export class ReservasiRepository {
           `DECLARE @pid UNIQUEIDENTIFIER = (SELECT TOP 1 pasien_id FROM [Reservasi] WHERE reservasi_id = @id);
            DECLARE @lid UNIQUEIDENTIFIER = (SELECT TOP 1 layanan_id FROM [Reservasi] WHERE reservasi_id = @id);
            DECLARE @jid UNIQUEIDENTIFIER = (SELECT TOP 1 jadwal_id FROM [Reservasi] WHERE reservasi_id = @id);
+           DECLARE @tglSesi DATE = COALESCE(
+             (SELECT TOP 1 COALESCE(j.tanggal, r.tanggal_antrean)
+                FROM [Reservasi] r
+                LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+               WHERE r.reservasi_id = @id),
+             CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
+           );
            IF @pid IS NOT NULL
            BEGIN
              DECLARE @kid UNIQUEIDENTIFIER = (
                SELECT TOP 1 kunjungan_id FROM [Kunjungan]
-                WHERE pasien_id = @pid AND status != 'BATAL'
+                WHERE reservasi_id = @id AND status != 'BATAL'
                 ORDER BY tgl_masuk DESC
              );
+             IF @kid IS NULL
+             BEGIN
+               SET @kid = (
+                 SELECT TOP 1 kunjungan_id FROM [Kunjungan]
+                  WHERE pasien_id = @pid AND status != 'BATAL'
+                  ORDER BY tgl_masuk DESC
+               );
+             END
              IF @kid IS NULL
              BEGIN
                DECLARE @uid UNIQUEIDENTIFIER = (SELECT TOP 1 unit_id FROM [Jadwal_Praktik] WHERE jadwal_id = @jid);
@@ -363,15 +378,15 @@ export class ReservasiRepository {
                IF @uid IS NOT NULL AND @sid IS NOT NULL AND @penid IS NOT NULL
                BEGIN
                  DECLARE @kOut TABLE (kunjungan_id UNIQUEIDENTIFIER);
-                 INSERT INTO [Kunjungan] (pasien_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, status, tgl_masuk)
+                 INSERT INTO [Kunjungan] (pasien_id, reservasi_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, status, tgl_masuk)
                  OUTPUT INSERTED.kunjungan_id INTO @kOut
-                 VALUES (@pid, @uid, @sid, @penid, 'RAWAT_JALAN', 'SELESAI', SYSDATETIME());
+                 VALUES (@pid, @id, @uid, @sid, @penid, 'RAWAT_JALAN', 'SELESAI', @tglSesi);
                  SELECT TOP 1 @kid = kunjungan_id FROM @kOut;
                END
              END
              ELSE
              BEGIN
-               UPDATE [Kunjungan] SET status = 'SELESAI' WHERE kunjungan_id = @kid;
+               UPDATE [Kunjungan] SET status = 'SELESAI', reservasi_id = COALESCE(reservasi_id, @id) WHERE kunjungan_id = @kid;
              END
 
              IF @kid IS NOT NULL AND @lid IS NOT NULL
@@ -382,7 +397,7 @@ export class ReservasiRepository {
                  DECLARE @tOut TABLE (tagihan_id UNIQUEIDENTIFIER);
                  INSERT INTO [Tagihan] (kunjungan_id, total_tagihan, total_dibayar, status, tgl_terbit)
                  OUTPUT INSERTED.tagihan_id INTO @tOut
-                 VALUES (@kid, 0, 0, 'BELUM_LUNAS', SYSDATETIME());
+                 VALUES (@kid, 0, 0, 'BELUM_LUNAS', @tglSesi);
                  SELECT TOP 1 @tid = tagihan_id FROM @tOut;
                END
                IF @tid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [Tagihan_Rincian] WHERE tagihan_id = @tid AND layanan_id = @lid)

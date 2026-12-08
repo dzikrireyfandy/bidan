@@ -1,0 +1,22 @@
+$kind: http-request
+name: POST /auth/reset/request
+description: |-
+  **Endpoint:** `POST /auth/reset/request`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/auth/reset/request"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": ""
+    }
+auth:
+  type: noauth
+order: 6000

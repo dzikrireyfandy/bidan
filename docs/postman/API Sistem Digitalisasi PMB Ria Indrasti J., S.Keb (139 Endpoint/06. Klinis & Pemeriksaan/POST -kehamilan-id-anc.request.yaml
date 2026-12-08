@@ -1,0 +1,25 @@
+$kind: http-request
+name: POST /kehamilan/:id/anc
+description: |-
+  **Endpoint:** `POST /kehamilan/:id/anc`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/kehamilan/{{id}}/anc"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "kunjungan_ke": 1,
+      "usia_kehamilan_minggu": 1,
+      "tinggi_fundus": 1,
+      "djj": 1,
+      "letak_janin": "",
+      "tablet_fe_diberikan": true
+    }
+order: 3000

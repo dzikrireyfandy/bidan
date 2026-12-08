@@ -118,7 +118,7 @@ export class PasienRepository {
       `INSERT INTO [Kunjungan]
          (pasien_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, tgl_masuk, status)
        OUTPUT INSERTED.kunjungan_id
-       VALUES (@pasien_id, @unit_id, @dpjp_staf_id, @penjamin_id, @jenis, SYSDATETIME(), 'MENUNGGU')`,
+       VALUES (@pasien_id, @unit_id, @dpjp_staf_id, @penjamin_id, @jenis, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE), 'MENUNGGU')`,
       {
         pasien_id: input.pasienId,
         unit_id: input.unitId,
@@ -160,7 +160,7 @@ export class PasienRepository {
                   CONVERT(VARCHAR(8), jam_selesai, 108) AS jam_selesai,
                   kuota_maks
              FROM [Jadwal_Praktik]
-            WHERE aktif = 1 AND tanggal >= CAST(SYSDATETIME() AS DATE)
+            WHERE aktif = 1 AND tanggal >= CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
             ORDER BY tanggal ASC, jam_mulai ASC`
         );
 
@@ -241,7 +241,7 @@ export class PasienRepository {
                     ISNULL(durasi_per_pasien, 20) AS durasi_per_pasien,
                     kuota_maks
                FROM [Jadwal_Praktik]
-              WHERE aktif = 1 AND tanggal >= CAST(SYSDATETIME() AS DATE)
+              WHERE aktif = 1 AND tanggal >= CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
               ORDER BY tanggal ASC, jam_mulai ASC`
           );
 
@@ -357,6 +357,13 @@ export class PasienRepository {
         nomorAntrean = createdRsv?.nomor_antrean;
         if (createdRsvId) {
           await db.query(
+            `UPDATE [Kunjungan]
+                SET reservasi_id = COALESCE(reservasi_id, @rid),
+                    tgl_masuk = CAST(@tgl AS DATE)
+              WHERE kunjungan_id = @kid`,
+            { kid: input.kunjunganId, rid: createdRsvId, tgl: jadwal.tanggal }
+          );
+          await db.query(
             `DECLARE @pEmail NVARCHAR(255) = (SELECT TOP 1 email FROM [Pasien] WHERE pasien_id = @pid);
              IF @pEmail IS NOT NULL AND LEN(LTRIM(RTRIM(@pEmail))) > 3
                 AND NOT EXISTS (SELECT 1 FROM [Notifikasi_Log] WHERE reservasi_id = @rid AND jenis = 'PENGINGAT_RESERVASI')
@@ -391,13 +398,22 @@ export class PasienRepository {
 
       if (targetLayananId) {
         await db.query(
-          `DECLARE @tid UNIQUEIDENTIFIER = (SELECT TOP 1 tagihan_id FROM [Tagihan] WHERE kunjungan_id = @kid);
+          `DECLARE @tglTerbit DATE = COALESCE(
+             CAST(@tglJadwal AS DATE),
+             (SELECT TOP 1 COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk)
+                FROM [Kunjungan] k
+                LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
+                LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+               WHERE k.kunjungan_id = @kid),
+             CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
+           );
+           DECLARE @tid UNIQUEIDENTIFIER = (SELECT TOP 1 tagihan_id FROM [Tagihan] WHERE kunjungan_id = @kid);
            IF @tid IS NULL
            BEGIN
              DECLARE @tOut TABLE (tagihan_id UNIQUEIDENTIFIER);
              INSERT INTO [Tagihan] (kunjungan_id, total_tagihan, total_dibayar, status, tgl_terbit)
              OUTPUT INSERTED.tagihan_id INTO @tOut
-             VALUES (@kid, 0, 0, 'BELUM_LUNAS', SYSDATETIME());
+             VALUES (@kid, 0, 0, 'BELUM_LUNAS', @tglTerbit);
              SELECT TOP 1 @tid = tagihan_id FROM @tOut;
            END
            IF @tid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM [Tagihan_Rincian] WHERE tagihan_id = @tid AND layanan_id = @lid)
@@ -413,7 +429,7 @@ export class PasienRepository {
              DECLARE @tot DECIMAL(18,2) = ISNULL((SELECT SUM(subtotal) FROM [Tagihan_Rincian] WHERE tagihan_id = @tid), 0);
              UPDATE [Tagihan] SET total_tagihan = @tot WHERE tagihan_id = @tid;
            END`,
-          { kid: input.kunjunganId, lid: targetLayananId }
+          { kid: input.kunjunganId, lid: targetLayananId, tglJadwal: jadwal?.tanggal ?? null }
         );
       }
     } catch (err: unknown) {

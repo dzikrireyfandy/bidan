@@ -1,0 +1,28 @@
+$kind: http-request
+name: PATCH /insiden/:id
+description: |-
+  **Endpoint:** `PATCH /insiden/:id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER
+url: "{{base_url}}/insiden/{{id}}"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "kunjungan_id": "",
+      "unit_id": "",
+      "pelapor_staf_id": "",
+      "jenis": "",
+      "tingkat_keparahan": "",
+      "deskripsi": "",
+      "tindak_lanjut": "",
+      "status": "",
+      "tgl": ""
+    }
+order: 3000

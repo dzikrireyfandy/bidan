@@ -1,0 +1,33 @@
+$kind: http-request
+name: POST /pasien/:id/kunjungan
+description: |-
+  **Endpoint:** `POST /pasien/:id/kunjungan`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER
+url: "{{base_url}}/pasien/{{id}}/kunjungan"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "unit_id": "",
+      "dpjp_staf_id": "",
+      "penjamin_id": "",
+      "jenis_kunjungan": "",
+      "diagnosa": [
+        {
+          "kode_icd": "",
+          "nama": "",
+          "jenis": "UTAMA"
+        }
+      ],
+      "layanan_ids": [
+        ""
+      ]
+    }
+order: 8000

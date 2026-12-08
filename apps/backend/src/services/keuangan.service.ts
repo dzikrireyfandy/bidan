@@ -315,7 +315,7 @@ export class KeuanganService {
       throw ApiError.fromCode('ERR-PRC-01');
     }
     if (body.berlaku_dari) {
-      const hariIni = new Date().toISOString().slice(0, 10);
+      const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
       if (body.berlaku_dari < hariIni) {
         throw ApiError.fromCode('ERR-PRC-01', null, 'Tanggal berlaku tidak boleh mundur');
       }

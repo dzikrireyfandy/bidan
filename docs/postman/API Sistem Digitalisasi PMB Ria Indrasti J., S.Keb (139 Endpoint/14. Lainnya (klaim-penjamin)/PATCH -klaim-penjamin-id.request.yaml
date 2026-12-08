@@ -1,0 +1,27 @@
+$kind: http-request
+name: PATCH /klaim-penjamin/:id
+description: |-
+  **Endpoint:** `PATCH /klaim-penjamin/:id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/klaim-penjamin/{{id}}"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tagihan_id": "",
+      "penjamin_id": "",
+      "no_sep": "",
+      "kode_grup_tarif": "",
+      "tarif_klaim": 1,
+      "status": "",
+      "tgl_ajuan": "",
+      "tgl_dibayar": ""
+    }
+order: 2000

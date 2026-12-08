@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /notifikasi/log/list
+description: |-
+  **Endpoint:** `POST /notifikasi/log/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/notifikasi/log/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "jenis_periode": "HARIAN",
+      "dari": "",
+      "sampai": "",
+      "pembanding_dari": "",
+      "pembanding_sampai": "",
+      "format": "PDF",
+      "limit": 1
+    }
+order: 7000

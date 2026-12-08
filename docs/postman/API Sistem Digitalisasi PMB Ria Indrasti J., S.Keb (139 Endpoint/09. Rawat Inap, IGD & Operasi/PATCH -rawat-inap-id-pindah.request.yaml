@@ -1,0 +1,21 @@
+$kind: http-request
+name: PATCH /rawat-inap/:id/pindah
+description: |-
+  **Endpoint:** `PATCH /rawat-inap/:id/pindah`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, STAFF:PERAWAT
+url: "{{base_url}}/rawat-inap/{{id}}/pindah"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "bed_id": "",
+      "alasan_pindah": ""
+    }
+order: 2000

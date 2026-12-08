@@ -1,0 +1,22 @@
+$kind: http-request
+name: POST /inventaris/list
+description: |-
+  **Endpoint:** `POST /inventaris/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/inventaris/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "q": "",
+      "obat_id": "",
+      "limit": 1
+    }
+order: 1000

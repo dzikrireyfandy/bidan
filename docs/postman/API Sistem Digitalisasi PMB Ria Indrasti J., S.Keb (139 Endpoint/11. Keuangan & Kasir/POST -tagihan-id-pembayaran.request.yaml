@@ -1,0 +1,22 @@
+$kind: http-request
+name: POST /tagihan/:id/pembayaran
+description: |-
+  **Endpoint:** `POST /tagihan/:id/pembayaran`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/tagihan/{{id}}/pembayaran"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "jumlah": 1,
+      "metode": "TUNAI",
+      "jenis": "UANG_MUKA"
+    }
+order: 1000

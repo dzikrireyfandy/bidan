@@ -1,0 +1,28 @@
+$kind: http-request
+name: POST /persalinan/:id/bayi
+description: |-
+  **Endpoint:** `POST /persalinan/:id/bayi`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER
+url: "{{base_url}}/persalinan/{{id}}/bayi"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "berat_lahir_gram": 1,
+      "panjang_lahir_cm": 1,
+      "apgar_1": 1,
+      "apgar_5": 1,
+      "kondisi": "",
+      "nama": "",
+      "jenis_kelamin": "LAKI_LAKI",
+      "tgl_lahir": "",
+      "ibu_pasien_id": ""
+    }
+order: 5000

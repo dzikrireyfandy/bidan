@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /obat/:id/batch/list
+description: |-
+  **Endpoint:** `POST /obat/:id/batch/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:PERAWAT
+url: "{{base_url}}/obat/{{id}}/batch/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 4000

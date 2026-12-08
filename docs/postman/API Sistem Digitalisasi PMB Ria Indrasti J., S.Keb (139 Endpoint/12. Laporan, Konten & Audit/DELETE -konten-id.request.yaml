@@ -1,0 +1,13 @@
+$kind: http-request
+name: DELETE /konten/:id
+description: |-
+  **Endpoint:** `DELETE /konten/:id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/konten/{{id}}"
+method: DELETE
+headers:
+  X-Client-App: BIDAN
+order: 12000

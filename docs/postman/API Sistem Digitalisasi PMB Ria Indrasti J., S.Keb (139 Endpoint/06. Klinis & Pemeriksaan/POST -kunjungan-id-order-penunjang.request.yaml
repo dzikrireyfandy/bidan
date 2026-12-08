@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /kunjungan/:id/order-penunjang
+description: |-
+  **Endpoint:** `POST /kunjungan/:id/order-penunjang`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER
+url: "{{base_url}}/kunjungan/{{id}}/order-penunjang"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "jenis": "LAB",
+      "layanan_ids": [
+        ""
+      ]
+    }
+order: 11000

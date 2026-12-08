@@ -1,0 +1,24 @@
+$kind: http-request
+name: POST /pemasok
+description: |-
+  **Endpoint:** `POST /pemasok`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/pemasok"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nama": "",
+      "alamat": "",
+      "kontak": "",
+      "npwp": "",
+      "aktif": true
+    }
+order: 2000

@@ -1,0 +1,23 @@
+$kind: http-request
+name: PATCH /operasi/:id
+description: |-
+  **Endpoint:** `PATCH /operasi/:id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/operasi/{{id}}"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "waktu_mulai": "",
+      "waktu_selesai": "",
+      "status": "DIJADWALKAN",
+      "laporan": ""
+    }
+order: 6000

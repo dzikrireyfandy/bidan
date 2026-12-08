@@ -123,10 +123,10 @@ export class PublicRepository {
           BEGIN
             INSERT INTO [Jadwal_Praktik] (jadwal_id, staf_id, unit_id, ruangan_id, tanggal, jam_mulai, jam_selesai, kuota_maks, durasi_per_pasien, aktif)
             VALUES 
-              (NEWID(), @sid, @uid, @rid, CAST(SYSDATETIME() AS DATE), '08:00:00', '12:00:00', 15, 20, 1),
-              (NEWID(), @sid, @uid, @rid, CAST(SYSDATETIME() AS DATE), '16:00:00', '20:00:00', 15, 20, 1),
-              (NEWID(), @sid, @uid, @rid, DATEADD(DAY, 1, CAST(SYSDATETIME() AS DATE)), '08:00:00', '12:00:00', 15, 20, 1),
-              (NEWID(), @sid, @uid, @rid, DATEADD(DAY, 1, CAST(SYSDATETIME() AS DATE)), '16:00:00', '20:00:00', 15, 20, 1);
+              (NEWID(), @sid, @uid, @rid, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE), '08:00:00', '12:00:00', 15, 20, 1),
+              (NEWID(), @sid, @uid, @rid, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE), '16:00:00', '20:00:00', 15, 20, 1),
+              (NEWID(), @sid, @uid, @rid, DATEADD(DAY, 1, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)), '08:00:00', '12:00:00', 15, 20, 1),
+              (NEWID(), @sid, @uid, @rid, DATEADD(DAY, 1, CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)), '16:00:00', '20:00:00', 15, 20, 1);
           END
         END
       `);
@@ -211,10 +211,17 @@ export class PublicRepository {
     // Otomatis buat draf Kunjungan & Tagihan awal berdasarkan layanan_id yang dipilih pasien saat reservasi
     try {
       await db.query(
-        `DECLARE @kid UNIQUEIDENTIFIER = (
+        `DECLARE @tglSesi DATE = COALESCE(
+           (SELECT TOP 1 CAST(tanggal AS DATE) FROM [Jadwal_Praktik] WHERE jadwal_id = @jadwal_id),
+           CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
+         );
+         DECLARE @kid UNIQUEIDENTIFIER = (
            SELECT TOP 1 kunjungan_id FROM [Kunjungan]
             WHERE pasien_id = @pasien_id
-              AND CAST(tgl_masuk AS DATE) = CAST(SYSDATETIME() AS DATE)
+              AND (
+                (@reservasi_id IS NOT NULL AND reservasi_id = @reservasi_id)
+                OR CAST(tgl_masuk AS DATE) = @tglSesi
+              )
               AND status != 'BATAL'
             ORDER BY tgl_masuk DESC
          );
@@ -233,11 +240,15 @@ export class PublicRepository {
            IF @uid IS NOT NULL AND @sid IS NOT NULL AND @penid IS NOT NULL
            BEGIN
              DECLARE @kOut TABLE (kunjungan_id UNIQUEIDENTIFIER);
-             INSERT INTO [Kunjungan] (pasien_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, status, tgl_masuk)
+             INSERT INTO [Kunjungan] (pasien_id, reservasi_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, status, tgl_masuk)
              OUTPUT INSERTED.kunjungan_id INTO @kOut
-             VALUES (@pasien_id, @uid, @sid, @penid, 'RAWAT_JALAN', 'MENUNGGU', SYSDATETIME());
+             VALUES (@pasien_id, @reservasi_id, @uid, @sid, @penid, 'RAWAT_JALAN', 'MENUNGGU', @tglSesi);
              SELECT TOP 1 @kid = kunjungan_id FROM @kOut;
            END
+         END
+         ELSE IF @reservasi_id IS NOT NULL
+         BEGIN
+           UPDATE [Kunjungan] SET reservasi_id = COALESCE(reservasi_id, @reservasi_id) WHERE kunjungan_id = @kid;
          END
 
          IF @kid IS NOT NULL AND @layanan_id IS NOT NULL
@@ -248,7 +259,7 @@ export class PublicRepository {
              DECLARE @tOut TABLE (tagihan_id UNIQUEIDENTIFIER);
              INSERT INTO [Tagihan] (kunjungan_id, total_tagihan, total_dibayar, status, tgl_terbit)
              OUTPUT INSERTED.tagihan_id INTO @tOut
-             VALUES (@kid, 0, 0, 'BELUM_LUNAS', SYSDATETIME());
+             VALUES (@kid, 0, 0, 'BELUM_LUNAS', @tglSesi);
              SELECT TOP 1 @tid = tagihan_id FROM @tOut;
            END
 
@@ -457,10 +468,17 @@ export class PublicRepository {
       // Buat draf Kunjungan & Tagihan awal + Notifikasi pengingat secara opsional di luar tx kritikal
       try {
         await db.query(
-          `DECLARE @kid UNIQUEIDENTIFIER = (
+          `DECLARE @tglSesi DATE = COALESCE(
+             (SELECT TOP 1 CAST(tanggal AS DATE) FROM [Jadwal_Praktik] WHERE jadwal_id = @jadwal_id),
+             CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE)
+           );
+           DECLARE @kid UNIQUEIDENTIFIER = (
              SELECT TOP 1 kunjungan_id FROM [Kunjungan]
               WHERE pasien_id = @pasien_id
-                AND CAST(tgl_masuk AS DATE) = CAST(SYSDATETIME() AS DATE)
+                AND (
+                  reservasi_id = @reservasi_id
+                  OR CAST(tgl_masuk AS DATE) = @tglSesi
+                )
                 AND status != 'BATAL'
               ORDER BY tgl_masuk DESC
            );
@@ -479,11 +497,15 @@ export class PublicRepository {
              IF @uid IS NOT NULL AND @sid IS NOT NULL AND @penid IS NOT NULL
              BEGIN
                DECLARE @kOut TABLE (kunjungan_id UNIQUEIDENTIFIER);
-               INSERT INTO [Kunjungan] (pasien_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, status, tgl_masuk)
+               INSERT INTO [Kunjungan] (pasien_id, reservasi_id, unit_id, dpjp_staf_id, penjamin_id, jenis_kunjungan, status, tgl_masuk)
                OUTPUT INSERTED.kunjungan_id INTO @kOut
-               VALUES (@pasien_id, @uid, @sid, @penid, 'RAWAT_JALAN', 'MENUNGGU', SYSDATETIME());
+               VALUES (@pasien_id, @reservasi_id, @uid, @sid, @penid, 'RAWAT_JALAN', 'MENUNGGU', @tglSesi);
                SELECT TOP 1 @kid = kunjungan_id FROM @kOut;
              END
+           END
+           ELSE
+           BEGIN
+             UPDATE [Kunjungan] SET reservasi_id = COALESCE(reservasi_id, @reservasi_id) WHERE kunjungan_id = @kid;
            END
 
            IF @kid IS NOT NULL AND @layanan_id IS NOT NULL
@@ -494,7 +516,7 @@ export class PublicRepository {
                DECLARE @tOut TABLE (tagihan_id UNIQUEIDENTIFIER);
                INSERT INTO [Tagihan] (kunjungan_id, total_tagihan, total_dibayar, status, tgl_terbit)
                OUTPUT INSERTED.tagihan_id INTO @tOut
-               VALUES (@kid, 0, 0, 'BELUM_LUNAS', SYSDATETIME());
+               VALUES (@kid, 0, 0, 'BELUM_LUNAS', @tglSesi);
                SELECT TOP 1 @tid = tagihan_id FROM @tOut;
              END
 

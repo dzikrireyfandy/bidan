@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /layanan
+description: |-
+  **Endpoint:** `POST /layanan`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/layanan"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "unit_id": "",
+      "kode": "",
+      "nama": "",
+      "kategori": "",
+      "satuan": "",
+      "kode_icd9": "",
+      "aktif": true
+    }
+order: 2000

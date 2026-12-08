@@ -1,0 +1,31 @@
+$kind: http-request
+name: POST /public/reservasi
+description: |-
+  **Endpoint:** `POST /public/reservasi`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/public/reservasi"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "pasien_id": "",
+      "jadwal_id": "",
+      "sesi_id": "",
+      "layanan_id": "",
+      "metode_daftar": "ONLINE",
+      "nama": "",
+      "jenis_kelamin": "P",
+      "jenis_pembayaran": "MANDIRI",
+      "keluhan": "",
+      "password": ""
+    }
+auth:
+  type: noauth
+order: 7000

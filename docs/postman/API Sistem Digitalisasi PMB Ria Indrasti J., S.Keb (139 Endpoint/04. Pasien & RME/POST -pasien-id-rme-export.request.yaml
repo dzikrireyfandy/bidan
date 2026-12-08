@@ -1,0 +1,13 @@
+$kind: http-request
+name: POST /pasien/:id/rme/export
+description: |-
+  **Endpoint:** `POST /pasien/:id/rme/export`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER
+url: "{{base_url}}/pasien/{{id}}/rme/export"
+method: POST
+headers:
+  X-Client-App: BIDAN
+order: 7000

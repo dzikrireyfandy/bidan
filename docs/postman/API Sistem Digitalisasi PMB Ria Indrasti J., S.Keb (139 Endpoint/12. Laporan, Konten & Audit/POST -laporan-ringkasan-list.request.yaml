@@ -1,0 +1,26 @@
+$kind: http-request
+name: POST /laporan/ringkasan/list
+description: |-
+  **Endpoint:** `POST /laporan/ringkasan/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/laporan/ringkasan/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "jenis_periode": "HARIAN",
+      "dari": "",
+      "sampai": "",
+      "pembanding_dari": "",
+      "pembanding_sampai": "",
+      "format": "PDF",
+      "limit": 1
+    }
+order: 1000

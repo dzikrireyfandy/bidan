@@ -1,0 +1,23 @@
+$kind: http-request
+name: PATCH /alergi/:id
+description: |-
+  **Endpoint:** `PATCH /alergi/:id`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** DOKTER
+url: "{{base_url}}/alergi/{{id}}"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "kategori": "",
+      "nama": "",
+      "keterangan": "",
+      "aktif": true
+    }
+order: 1000

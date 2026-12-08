@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /public/antrean/list
+description: |-
+  **Endpoint:** `POST /public/antrean/list`
+
+  **Autentikasi:** Publik (Tanpa Token)
+
+  **Hak Akses (RBAC):** Semua / Publik
+url: "{{base_url}}/public/antrean/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tanggal": "",
+      "layanan_id": ""
+    }
+auth:
+  type: noauth
+order: 6000

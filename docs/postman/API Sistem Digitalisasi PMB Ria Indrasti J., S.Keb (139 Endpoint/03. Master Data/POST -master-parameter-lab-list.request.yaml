@@ -1,0 +1,21 @@
+$kind: http-request
+name: POST /master/parameter-lab/list
+description: |-
+  **Endpoint:** `POST /master/parameter-lab/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/master/parameter-lab/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "limit": 1,
+      "offset": 1
+    }
+order: 5000

@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /harga/list
+description: |-
+  **Endpoint:** `POST /harga/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:RESEPSIONIS
+url: "{{base_url}}/harga/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "riwayat_obat_page": 1,
+      "riwayat_obat_limit": 1,
+      "riwayat_layanan_page": 1,
+      "riwayat_layanan_limit": 1
+    }
+order: 5000

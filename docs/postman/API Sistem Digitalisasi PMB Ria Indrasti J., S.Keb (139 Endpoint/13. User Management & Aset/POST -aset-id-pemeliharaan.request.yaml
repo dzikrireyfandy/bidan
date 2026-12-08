@@ -1,0 +1,25 @@
+$kind: http-request
+name: POST /aset/:id/pemeliharaan
+description: |-
+  **Endpoint:** `POST /aset/:id/pemeliharaan`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/aset/{{id}}/pemeliharaan"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "teknisi_staf_id": "",
+      "jenis": "",
+      "tanggal": "",
+      "biaya": 1,
+      "hasil": "",
+      "jadwal_berikutnya": ""
+    }
+order: 3000

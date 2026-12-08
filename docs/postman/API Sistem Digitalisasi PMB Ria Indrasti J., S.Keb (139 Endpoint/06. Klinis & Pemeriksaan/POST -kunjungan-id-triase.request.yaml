@@ -1,0 +1,22 @@
+$kind: http-request
+name: POST /kunjungan/:id/triase
+description: |-
+  **Endpoint:** `POST /kunjungan/:id/triase`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/kunjungan/{{id}}/triase"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "level": "P1",
+      "keluhan_utama": "",
+      "keputusan": ""
+    }
+order: 9000

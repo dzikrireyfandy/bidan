@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /keuangan/rekap/list
+description: |-
+  **Endpoint:** `POST /keuangan/rekap/list`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:RESEPSIONIS
+url: "{{base_url}}/keuangan/rekap/list"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "",
+      "dari": "",
+      "sampai": "",
+      "limit": 1
+    }
+order: 3000

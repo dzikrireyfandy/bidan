@@ -1,0 +1,28 @@
+$kind: http-request
+name: POST /insiden
+description: |-
+  **Endpoint:** `POST /insiden`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS
+url: "{{base_url}}/insiden"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "kunjungan_id": "",
+      "unit_id": "",
+      "pelapor_staf_id": "",
+      "jenis": "",
+      "tingkat_keparahan": "",
+      "deskripsi": "",
+      "tindak_lanjut": "",
+      "status": "",
+      "tgl": ""
+    }
+order: 2000

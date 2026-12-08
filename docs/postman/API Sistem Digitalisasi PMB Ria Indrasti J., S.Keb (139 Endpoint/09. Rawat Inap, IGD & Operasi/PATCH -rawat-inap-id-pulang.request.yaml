@@ -1,0 +1,21 @@
+$kind: http-request
+name: PATCH /rawat-inap/:id/pulang
+description: |-
+  **Endpoint:** `PATCH /rawat-inap/:id/pulang`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/rawat-inap/{{id}}/pulang"
+method: PATCH
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "cara_keluar": "SEMBUH",
+      "catatan_pulang": ""
+    }
+order: 3000

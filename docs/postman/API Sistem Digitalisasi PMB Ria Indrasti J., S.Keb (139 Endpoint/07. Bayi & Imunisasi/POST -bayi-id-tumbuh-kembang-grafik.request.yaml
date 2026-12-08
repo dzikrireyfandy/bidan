@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /bayi/:id/tumbuh-kembang/grafik
+description: |-
+  **Endpoint:** `POST /bayi/:id/tumbuh-kembang/grafik`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/bayi/{{id}}/tumbuh-kembang/grafik"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 5000

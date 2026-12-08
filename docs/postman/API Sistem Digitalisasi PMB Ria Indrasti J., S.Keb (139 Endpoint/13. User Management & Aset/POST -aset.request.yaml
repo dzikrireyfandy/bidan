@@ -1,0 +1,27 @@
+$kind: http-request
+name: POST /aset
+description: |-
+  **Endpoint:** `POST /aset`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/aset"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "ruangan_id": "",
+      "kode": "",
+      "nama": "",
+      "kategori": "",
+      "tgl_perolehan": "",
+      "harga_perolehan": 1,
+      "kondisi": "",
+      "status": ""
+    }
+order: 2000

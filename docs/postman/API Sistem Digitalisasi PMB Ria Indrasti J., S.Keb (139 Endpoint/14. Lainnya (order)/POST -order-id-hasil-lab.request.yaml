@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /order/:id/hasil-lab
+description: |-
+  **Endpoint:** `POST /order/:id/hasil-lab`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/order/{{id}}/hasil-lab"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "order_detail_id": "",
+      "parameter_id": "",
+      "nilai": "",
+      "flag": ""
+    }
+order: 1000

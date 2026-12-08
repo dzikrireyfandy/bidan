@@ -1,0 +1,23 @@
+$kind: http-request
+name: POST /order/:id/hasil-radiologi
+description: |-
+  **Endpoint:** `POST /order/:id/hasil-radiologi`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, DOKTER, STAFF:PERAWAT
+url: "{{base_url}}/order/{{id}}/hasil-radiologi"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "order_detail_id": "",
+      "temuan": "",
+      "kesan": "",
+      "berkas_gambar": ""
+    }
+order: 2000

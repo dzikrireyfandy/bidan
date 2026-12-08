@@ -1,0 +1,13 @@
+$kind: http-request
+name: POST /notifikasi/:id/kirim-ulang
+description: |-
+  **Endpoint:** `POST /notifikasi/:id/kirim-ulang`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/notifikasi/{{id}}/kirim-ulang"
+method: POST
+headers:
+  X-Client-App: BIDAN
+order: 13000

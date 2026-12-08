@@ -1,0 +1,17 @@
+$kind: http-request
+name: POST /auth/refresh
+description: |-
+  **Endpoint:** `POST /auth/refresh`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, DOKTER, STAFF:PERAWAT, STAFF:RESEPSIONIS, PASIEN
+url: "{{base_url}}/auth/refresh"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 4000

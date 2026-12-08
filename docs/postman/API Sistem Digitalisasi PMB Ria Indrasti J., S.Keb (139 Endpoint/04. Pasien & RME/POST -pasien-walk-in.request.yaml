@@ -1,0 +1,38 @@
+$kind: http-request
+name: POST /pasien/walk-in
+description: |-
+  **Endpoint:** `POST /pasien/walk-in`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL, STAFF:RESEPSIONIS
+url: "{{base_url}}/pasien/walk-in"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "pasien_id": "",
+      "nik": "",
+      "nama": "",
+      "jenis_kelamin": "",
+      "tgl_lahir": "",
+      "tempat_lahir": "",
+      "alamat": "",
+      "no_telepon": "",
+      "gol_darah": "",
+      "status_pernikahan": "",
+      "pekerjaan": "",
+      "jenis_pembayaran": "MANDIRI",
+      "unit_id": "",
+      "dpjp_staf_id": "",
+      "penjamin_id": "",
+      "layanan_id": "",
+      "jadwal_id": "",
+      "jenis_kunjungan": "",
+      "tanpa_kunjungan": true
+    }
+order: 2000

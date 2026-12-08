@@ -1,0 +1,32 @@
+$kind: http-request
+name: POST /staf
+description: |-
+  **Endpoint:** `POST /staf`
+
+  **Autentikasi:** Wajib Bearer JWT
+
+  **Hak Akses (RBAC):** SUPERADMIN, ADMIN_LOKAL
+url: "{{base_url}}/staf"
+method: POST
+headers:
+  X-Client-App: BIDAN
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nip": "",
+      "nama": "",
+      "jenis_kelamin": "",
+      "tgl_lahir": "",
+      "no_telepon": "",
+      "alamat": "",
+      "profesi_id": "",
+      "unit_id": "",
+      "jabatan": "",
+      "status_kepegawaian": "",
+      "tgl_masuk": "",
+      "aktif": true,
+      "email": ""
+    }
+order: 2000

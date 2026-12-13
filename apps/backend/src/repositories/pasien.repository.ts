@@ -11,11 +11,21 @@ export interface WalkInInput {
   tgl_lahir: string;
   tempat_lahir: string;
   alamat: string;
+  province_id?: string | null;
+  regency_id?: string | null;
+  district_id?: string | null;
+  village_id?: string | null;
+  street_address?: string | null;
+  house_number?: string | null;
+  rt?: string | null;
+  rw?: string | null;
+  postal_code?: string | null;
   no_telepon: string;
   gol_darah: string;
   status_pernikahan: string;
   pekerjaan: string;
   email?: string;
+  jenis_pembayaran?: string;
 }
 
 export interface AlergiInput {
@@ -27,23 +37,70 @@ export interface AlergiInput {
 
 export class PasienRepository {
   async searchIdentitas(limit: number, term: string | null): Promise<Record<string, unknown>[]> {
-    const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) pasien_id, no_rm, RTRIM(nik) AS nik, nama, jenis_kelamin,
-              CONVERT(VARCHAR(10), tgl_lahir, 23) AS tgl_lahir,
-              tempat_lahir, no_telepon, alamat, email,
-              ISNULL(jenis_pembayaran, 'MANDIRI') AS jenis_pembayaran
-         FROM [Pasien]
-        WHERE @term IS NULL OR nama LIKE @term OR nik LIKE @term OR no_rm LIKE @term
-        ORDER BY nama ASC`,
-      { limit, term }
+    const paged = await this.searchIdentitasPaged({ limit, page: 1, term });
+    return paged.rows;
+  }
+
+  async searchIdentitasPaged(input: {
+    page: number;
+    limit: number;
+    term: string | null;
+    sortBy?: string;
+    sortDir?: string;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const sortMap: Record<string, string> = {
+      nama: 'p.nama',
+      no_rm: 'p.no_rm',
+      tgl_lahir: 'p.tgl_lahir',
+      created_at: 'p.created_at'
+    };
+    const orderCol = sortMap[input.sortBy ?? 'nama'] ?? 'p.nama';
+    const orderDir = String(input.sortDir ?? 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total
+         FROM [Pasien] p
+        WHERE @term IS NULL OR p.nama LIKE @term OR p.nik LIKE @term OR p.no_rm LIKE @term OR p.alamat LIKE @term`,
+      { term: input.term }
     );
-    return result.recordset;
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT p.pasien_id, p.no_rm, RTRIM(p.nik) AS nik, p.nama, p.jenis_kelamin,
+              CONVERT(VARCHAR(10), p.tgl_lahir, 23) AS tgl_lahir,
+              p.tempat_lahir, p.no_telepon, p.alamat, p.email,
+              p.gol_darah, p.status_pernikahan, p.pekerjaan,
+              ISNULL(p.jenis_pembayaran, 'MANDIRI') AS jenis_pembayaran,
+              p.province_id, p.regency_id, p.district_id, p.village_id,
+              p.street_address, p.house_number, p.rt, p.rw, p.postal_code,
+              wp.nama AS province_name, wr.nama AS regency_name,
+              wd.nama AS district_name, wv.nama AS village_name
+         FROM [Pasien] p
+         LEFT JOIN dbo.[Wilayah_Provinsi] wp ON wp.province_id = p.province_id
+         LEFT JOIN dbo.[Wilayah_Kabupaten] wr ON wr.regency_id = p.regency_id
+         LEFT JOIN dbo.[Wilayah_Kecamatan] wd ON wd.district_id = p.district_id
+         LEFT JOIN dbo.[Wilayah_Kelurahan] wv ON wv.village_id = p.village_id
+        WHERE @term IS NULL OR p.nama LIKE @term OR p.nik LIKE @term OR p.no_rm LIKE @term OR p.alamat LIKE @term
+        ORDER BY ${orderCol} ${orderDir}
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { offset, limit: input.limit, term: input.term }
+    );
+    return { rows: result.recordset, total };
   }
 
   async findByNik(nik: string): Promise<string | null> {
     const result = await db.query<{ pasien_id: string }>(
-      `SELECT TOP 1 pasien_id FROM [Pasien] WHERE nik = @nik`,
+      `SELECT TOP 1 pasien_id FROM [Pasien] WHERE RTRIM(nik) = @nik`,
       { nik }
+    );
+    return result.recordset[0]?.pasien_id ?? null;
+  }
+
+  async findByNikExcluding(nik: string, excludePasienId: string): Promise<string | null> {
+    const result = await db.query<{ pasien_id: string }>(
+      `SELECT TOP 1 pasien_id FROM [Pasien] WHERE RTRIM(nik) = @nik AND pasien_id <> @excludeId`,
+      { nik, excludeId: excludePasienId }
     );
     return result.recordset[0]?.pasien_id ?? null;
   }
@@ -53,12 +110,15 @@ export class PasienRepository {
     const jk = rawJk === 'L' || rawJk.startsWith('LAKI') ? 'L' : 'P';
     const result = await db.query<{ pasien_id: string }>(
       `INSERT INTO [Pasien]
-         (no_rm, nik, nama, jenis_kelamin, tgl_lahir, tempat_lahir, alamat, no_telepon,
-          gol_darah, status_pernikahan, pekerjaan, email)
+         (no_rm, nik, nama, jenis_kelamin, tgl_lahir, tempat_lahir, alamat,
+          province_id, regency_id, district_id, village_id, street_address, house_number, rt, rw, postal_code,
+          no_telepon, gol_darah, status_pernikahan, pekerjaan, email, jenis_pembayaran)
        OUTPUT INSERTED.pasien_id
        VALUES (RIGHT('000000' + CAST(NEXT VALUE FOR dbo.Seq_NoRM AS VARCHAR(10)), 6),
-               @nik, @nama, @jenis_kelamin, @tgl_lahir, @tempat_lahir, @alamat, @no_telepon,
-               @gol_darah, @status_pernikahan, @pekerjaan, @email)`,
+               @nik, @nama, @jenis_kelamin, @tgl_lahir, @tempat_lahir, @alamat,
+               @province_id, @regency_id, @district_id, @village_id,
+               @street_address, @house_number, @rt, @rw, @postal_code,
+               @no_telepon, @gol_darah, @status_pernikahan, @pekerjaan, @email, @jenis_pembayaran)`,
       {
         nik: body.nik.trim(),
         nama: body.nama.trim(),
@@ -66,14 +126,73 @@ export class PasienRepository {
         tgl_lahir: body.tgl_lahir,
         tempat_lahir: body.tempat_lahir,
         alamat: body.alamat,
+        province_id: body.province_id ?? null,
+        regency_id: body.regency_id ?? null,
+        district_id: body.district_id ?? null,
+        village_id: body.village_id ?? null,
+        street_address: body.street_address ?? null,
+        house_number: body.house_number ?? null,
+        rt: body.rt ?? null,
+        rw: body.rw ?? null,
+        postal_code: body.postal_code ?? null,
         no_telepon: body.no_telepon.trim().slice(0, 16),
         gol_darah: body.gol_darah,
         status_pernikahan: body.status_pernikahan,
         pekerjaan: body.pekerjaan,
-        email: body.email ?? null
+        email: body.email ?? null,
+        jenis_pembayaran: body.jenis_pembayaran ?? 'MANDIRI'
       }
     );
     return result.recordset[0]?.pasien_id ?? null;
+  }
+
+  async updatePasien(
+    id: string,
+    fields: Record<string, unknown>
+  ): Promise<Record<string, unknown> | undefined> {
+    const allowed = [
+      'nik',
+      'nama',
+      'jenis_kelamin',
+      'tgl_lahir',
+      'tempat_lahir',
+      'alamat',
+      'province_id',
+      'regency_id',
+      'district_id',
+      'village_id',
+      'street_address',
+      'house_number',
+      'rt',
+      'rw',
+      'postal_code',
+      'no_telepon',
+      'gol_darah',
+      'status_pernikahan',
+      'pekerjaan',
+      'email',
+      'jenis_pembayaran'
+    ] as const;
+    const setClauses: string[] = [];
+    const params: Record<string, unknown> = { id };
+    for (const col of allowed) {
+      if (col in fields && fields[col] !== undefined) {
+        setClauses.push(`${col} = @${col}`);
+        params[col] = fields[col];
+      }
+    }
+    if (setClauses.length === 0) {
+      return this.findById(id);
+    }
+    const result = await db.query<Record<string, unknown>>(
+      `UPDATE [Pasien]
+          SET ${setClauses.join(', ')}
+        OUTPUT INSERTED.pasien_id
+        WHERE pasien_id = @id`,
+      params
+    );
+    if (!result.recordset[0]?.pasien_id) return undefined;
+    return this.findById(id);
   }
 
   async syncPasienIdentitas(pasienId: string, body: WalkInInput): Promise<void> {
@@ -83,9 +202,33 @@ export class PasienRepository {
     await db.query(
       `UPDATE [Pasien]
           SET jenis_kelamin = @jk,
-              email = COALESCE(@email, email)
+              email = COALESCE(@email, email),
+              alamat = CASE WHEN @alamat IS NOT NULL AND LEN(@alamat) > 0 THEN @alamat ELSE alamat END,
+              province_id = COALESCE(@province_id, province_id),
+              regency_id = COALESCE(@regency_id, regency_id),
+              district_id = COALESCE(@district_id, district_id),
+              village_id = COALESCE(@village_id, village_id),
+              street_address = COALESCE(@street_address, street_address),
+              house_number = COALESCE(@house_number, house_number),
+              rt = COALESCE(@rt, rt),
+              rw = COALESCE(@rw, rw),
+              postal_code = COALESCE(@postal_code, postal_code)
         WHERE pasien_id = @id`,
-      { id: pasienId, jk, email: body.email ?? null }
+      {
+        id: pasienId,
+        jk,
+        email: body.email ?? null,
+        alamat: body.alamat || null,
+        province_id: body.province_id ?? null,
+        regency_id: body.regency_id ?? null,
+        district_id: body.district_id ?? null,
+        village_id: body.village_id ?? null,
+        street_address: body.street_address ?? null,
+        house_number: body.house_number ?? null,
+        rt: body.rt ?? null,
+        rw: body.rw ?? null,
+        postal_code: body.postal_code ?? null
+      }
     );
   }
 
@@ -451,21 +594,63 @@ export class PasienRepository {
   }
 
   async listPasien(limit: number, term: string | null): Promise<Record<string, unknown>[]> {
+    const paged = await this.listPasienPaged({ page: 1, limit, term });
+    return paged.rows;
+  }
+
+  async listPasienPaged(input: {
+    page: number;
+    limit: number;
+    term: string | null;
+    sortBy?: string;
+    sortDir?: string;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const sortMap: Record<string, string> = {
+      nama: 'p.nama',
+      no_rm: 'p.no_rm',
+      tgl_lahir: 'p.tgl_lahir',
+      created_at: 'p.created_at'
+    };
+    const orderCol = sortMap[input.sortBy ?? 'nama'] ?? 'p.nama';
+    const orderDir = String(input.sortDir ?? 'ASC').toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total
+         FROM [Pasien] p
+        WHERE @term IS NULL OR p.nama LIKE @term OR p.nik LIKE @term OR p.no_rm LIKE @term`,
+      { term: input.term }
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) p.pasien_id, p.no_rm, p.nama, p.jenis_kelamin, p.tgl_lahir,
+      `SELECT p.pasien_id, p.no_rm, RTRIM(p.nik) AS nik, p.nama, p.jenis_kelamin,
+              CONVERT(VARCHAR(10), p.tgl_lahir, 23) AS tgl_lahir,
+              p.tempat_lahir, p.alamat, p.no_telepon, p.email,
+              p.province_id, p.regency_id, p.district_id, p.village_id,
+              p.street_address, p.house_number, p.rt, p.rw, p.postal_code,
               CASE WHEN EXISTS (SELECT 1 FROM [Alergi_Kondisi] a WHERE a.pasien_id = p.pasien_id AND a.aktif = 1)
                    THEN 1 ELSE 0 END AS red_flag
          FROM [Pasien] p
         WHERE @term IS NULL OR p.nama LIKE @term OR p.nik LIKE @term OR p.no_rm LIKE @term
-        ORDER BY p.nama ASC`,
-      { limit, term }
+        ORDER BY ${orderCol} ${orderDir}
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { offset, limit: input.limit, term: input.term }
     );
-    return result.recordset;
+    return { rows: result.recordset, total };
   }
 
   async findById(id: string): Promise<Record<string, unknown> | undefined> {
     const result = await db.query<Record<string, unknown>>(
-      `SELECT * FROM [Pasien] WHERE pasien_id = @id`,
+      `SELECT p.*, RTRIM(p.nik) AS nik, CONVERT(VARCHAR(10), p.tgl_lahir, 23) AS tgl_lahir,
+              wp.nama AS province_name, wr.nama AS regency_name,
+              wd.nama AS district_name, wv.nama AS village_name
+         FROM [Pasien] p
+         LEFT JOIN dbo.[Wilayah_Provinsi] wp ON wp.province_id = p.province_id
+         LEFT JOIN dbo.[Wilayah_Kabupaten] wr ON wr.regency_id = p.regency_id
+         LEFT JOIN dbo.[Wilayah_Kecamatan] wd ON wd.district_id = p.district_id
+         LEFT JOIN dbo.[Wilayah_Kelurahan] wv ON wv.village_id = p.village_id
+        WHERE p.pasien_id = @id`,
       { id }
     );
     return result.recordset[0];

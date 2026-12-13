@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { mapInventarisRow, NotifyFn } from '../helpers';
@@ -17,6 +17,11 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
   const [resepQtyMap, setResepQtyMap] = useState<Record<string, number>>({});
   const [resepBusyKey, setResepBusyKey] = useState<string | null>(null);
   const [stokPage, setStokPage] = useState<number>(1);
+  const [stokPerPage, setStokPerPage] = useState<number>(10);
+  const [stokTotal, setStokTotal] = useState<number>(0);
+  const [stokLastPage, setStokLastPage] = useState<number>(1);
+  const [stokSearch, setStokSearch] = useState<string>('');
+  const [stokLoading, setStokLoading] = useState<boolean>(false);
   const [showAddAlkesModal, setShowAddAlkesModal] = useState<boolean>(false);
   const [showMutasiStokModal, setShowMutasiStokModal] = useState<boolean>(false);
   const [mutasiForm, setMutasiForm] = useState({
@@ -27,16 +32,27 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
     keterangan: ''
   });
 
-  const refreshStok = () => {
+  const refreshStok = useCallback(() => {
+    setStokLoading(true);
     apiClient
-      .post('/inventaris/list', {})
+      .post('/inventaris/list', {
+        page: stokPage,
+        limit: stokPerPage,
+        search: stokSearch.trim() || undefined
+      })
       .then((res) => {
         if (res.data?.data && Array.isArray(res.data.data)) {
           setStokAlkes(res.data.data.map((o: any) => mapInventarisRow(o)));
+          const meta = res.data?.meta;
+          setStokTotal(Number(meta?.total ?? res.data.data.length));
+          const nextLast = Math.max(1, Number(meta?.last_page ?? meta?.total_pages ?? 1));
+          setStokLastPage(nextLast);
+          if (stokPage > nextLast) setStokPage(nextLast);
         }
       })
-      .catch(() => {});
-  };
+      .catch(() => {})
+      .finally(() => setStokLoading(false));
+  }, [stokPage, stokPerPage, stokSearch]);
 
   const refreshResep = () => {
     apiClient
@@ -56,7 +72,11 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
   };
 
   useEffect(() => {
-    refreshStok();
+    const t = setTimeout(() => refreshStok(), 200);
+    return () => clearTimeout(t);
+  }, [refreshStok]);
+
+  useEffect(() => {
     refreshResep();
   }, []);
 
@@ -100,7 +120,18 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
               Inventaris Obat &amp; Alat Kesehatan
             </h3>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              type="text"
+              className="dash-input"
+              placeholder="Cari kode atau nama obat..."
+              value={stokSearch}
+              onChange={(e) => {
+                setStokSearch(e.target.value);
+                setStokPage(1);
+              }}
+              style={{ width: '210px' }}
+            />
             <button
               type="button"
               onClick={() => setShowAddAlkesModal(true)}
@@ -140,14 +171,20 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
               </tr>
             </thead>
             <tbody>
-              {stokAlkes.length === 0 ? (
+              {stokLoading ? (
+                <tr>
+                  <td colSpan={8} style={{ padding: '2.25rem', textAlign: 'center', color: '#64748b' }}>
+                    Memuat data inventaris...
+                  </td>
+                </tr>
+              ) : stokAlkes.length === 0 ? (
                 <tr>
                   <td colSpan={8} style={{ padding: '2.25rem', textAlign: 'center', color: '#64748b' }}>
                     Belum ada data inventaris obat dan alkes.
                   </td>
                 </tr>
               ) : (
-                stokAlkes.slice((stokPage - 1) * 10, stokPage * 10).map((s) => (
+                stokAlkes.map((s) => (
                   <tr key={s.obat_id || s.kode}>
                     <td style={{ fontWeight: 700, color: 'var(--color-primary-dark)' }}>{s.kode}</td>
                     <td style={{ fontWeight: 600 }}>{s.nama}</td>
@@ -192,8 +229,14 @@ export const StokView: React.FC<StokViewProps> = ({ notify }) => {
         </div>
         <Pagination
           currentPage={stokPage}
-          totalPages={Math.max(1, Math.ceil(stokAlkes.length / 10))}
+          totalPages={stokLastPage}
+          perPage={stokPerPage}
+          total={stokTotal}
           onPageChange={setStokPage}
+          onPerPageChange={(nextLimit) => {
+            setStokPerPage(nextLimit);
+            setStokPage(1);
+          }}
         />
       </div>
 

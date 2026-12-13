@@ -15,10 +15,13 @@ export const listReservasi = asyncHandler(async (req, res) => {
   const body = req.validated?.body as ReservasiListInput;
   const result = await service.list(body);
   return respond.ok(res, result.data, {
-    page: result.page,
+    current_page: result.page,
+    per_page: result.limit ?? 10,
     total: result.total,
+    last_page: result.total_pages,
+    page: result.page,
     total_pages: result.total_pages,
-    limit: 10
+    limit: result.limit ?? 10
   });
 });
 

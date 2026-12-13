@@ -44,7 +44,8 @@ export const exportLaporan = asyncHandler(async (req, res) => {
 
 export const listKonten = asyncHandler(async (req, res) => {
   const body = req.validated?.body as PeriodeInput;
-  return respond.ok(res, await service.listKonten(body));
+  const result = await service.listKontenPaged(body);
+  return respond.ok(res, result.rows, result.meta);
 });
 
 export const createKonten = asyncHandler(async (req, res) => {
@@ -124,7 +125,8 @@ export const uploadKontenMedia = asyncHandler(async (req, res) => {
 
 export const listNotifikasi = asyncHandler(async (req, res) => {
   const body = req.validated?.body as PeriodeInput;
-  return respond.ok(res, await service.listNotifikasi(body));
+  const result = await service.listNotifikasiPaged(body);
+  return respond.ok(res, result.rows, result.meta);
 });
 
 export const kirimUlangNotifikasi = asyncHandler(async (req, res) => {
@@ -134,14 +136,27 @@ export const kirimUlangNotifikasi = asyncHandler(async (req, res) => {
 
 export const listAudit = asyncHandler(async (req, res) => {
   const body = req.validated?.body as PeriodeInput;
-  const data = await service.listAudit(body);
+  const result = await service.listAuditPaged(body);
   let totalPengguna = 0;
   try {
     totalPengguna = await repo.totalPengguna();
   } catch {
     totalPengguna = 0;
   }
-  return respond.ok(res, data, totalPengguna > 0 ? { total_pengguna: totalPengguna, total_audit: data.length } : null);
+  return respond.ok(res, result.rows, {
+    ...result.meta,
+    total_pengguna: totalPengguna,
+    total_audit: result.meta.total
+  });
+});
+
+export const exportAuditCsv = asyncHandler(async (req, res) => {
+  const body = req.validated?.body as PeriodeInput;
+  const file = await service.exportAuditCsv(body);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
+  res.setHeader('Content-Length', String(file.buffer.length));
+  return res.status(200).send(file.buffer);
 });
 
 export default {
@@ -156,5 +171,6 @@ export default {
   deleteKonten,
   listNotifikasi,
   kirimUlangNotifikasi,
-  listAudit
+  listAudit,
+  exportAuditCsv
 };

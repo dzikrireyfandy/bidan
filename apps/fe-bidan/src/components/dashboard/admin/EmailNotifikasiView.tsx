@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { NotifikasiEmailPasien } from '../../../api/types';
 import { SUBJECT_OTP_EMAIL, SUBJECT_PENGINGAT_EMAIL } from '../../../utils/emailTemplates';
@@ -7,10 +7,22 @@ import { Pagination } from '../../common/Pagination';
 export const EmailNotifikasiView: React.FC = () => {
   const [emailLogs, setEmailLogs] = useState<NotifikasiEmailPasien[]>([]);
   const [emailPage, setEmailPage] = useState<number>(1);
+  const [perPage, setPerPage] = useState<number>(10);
+  const [total, setTotal] = useState<number>(0);
+  const [lastPage, setLastPage] = useState<number>(1);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('SEMUA');
+  const [loading, setLoading] = useState<boolean>(false);
 
-  const refreshEmailLogs = () => {
+  const refreshEmailLogs = useCallback(() => {
+    setLoading(true);
     apiClient
-      .post('/notifikasi/log/list', {})
+      .post('/notifikasi/log/list', {
+        page: emailPage,
+        limit: perPage,
+        status: statusFilter !== 'SEMUA' ? statusFilter : undefined,
+        search: searchTerm.trim() || undefined
+      })
       .then((res) => {
         if (res.data?.data && Array.isArray(res.data.data)) {
           const mapped: NotifikasiEmailPasien[] = res.data.data.map((n: any) => {
@@ -33,14 +45,21 @@ export const EmailNotifikasiView: React.FC = () => {
             };
           });
           setEmailLogs(mapped);
+          const meta = res.data?.meta;
+          setTotal(Number(meta?.total ?? mapped.length));
+          const nextLast = Math.max(1, Number(meta?.last_page ?? meta?.total_pages ?? 1));
+          setLastPage(nextLast);
+          if (emailPage > nextLast) setEmailPage(nextLast);
         }
       })
-      .catch(() => {});
-  };
+      .catch(() => setEmailLogs([]))
+      .finally(() => setLoading(false));
+  }, [emailPage, perPage, statusFilter, searchTerm]);
 
   useEffect(() => {
-    refreshEmailLogs();
-  }, []);
+    const t = setTimeout(() => refreshEmailLogs(), 200);
+    return () => clearTimeout(t);
+  }, [refreshEmailLogs]);
 
   return (
     <>
@@ -61,8 +80,35 @@ export const EmailNotifikasiView: React.FC = () => {
         </div>
 
         <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '1.15rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
+          <div style={{ padding: '1.15rem 1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>Riwayat Notifikasi Email Pasien</h3>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <select
+                className="dash-select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setEmailPage(1);
+                }}
+                style={{ width: 'auto', minWidth: '140px' }}
+              >
+                <option value="SEMUA">Semua Status</option>
+                <option value="TERKIRIM">Terkirim</option>
+                <option value="ANTRE">Menunggu</option>
+                <option value="GAGAL">Gagal</option>
+              </select>
+              <input
+                type="text"
+                className="dash-input"
+                placeholder="Cari email atau pesan..."
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setEmailPage(1);
+                }}
+                style={{ width: '210px' }}
+              />
+            </div>
           </div>
           <div className="dash-table-wrap">
             <table className="dash-table">
@@ -77,14 +123,20 @@ export const EmailNotifikasiView: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {emailLogs.length === 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: '2.25rem', textAlign: 'center', color: '#64748b' }}>
+                      Memuat riwayat notifikasi email...
+                    </td>
+                  </tr>
+                ) : emailLogs.length === 0 ? (
                   <tr>
                     <td colSpan={6} style={{ padding: '2.25rem', textAlign: 'center', color: '#64748b' }}>
                       Belum ada riwayat pengiriman notifikasi email.
                     </td>
                   </tr>
                 ) : (
-                  emailLogs.slice((emailPage - 1) * 10, emailPage * 10).map((e) => (
+                  emailLogs.map((e) => (
                     <tr key={e.notif_id}>
                       <td style={{ fontWeight: 600 }}>{e.pasien_nama}</td>
                       <td>{e.email_tujuan}</td>
@@ -117,8 +169,14 @@ export const EmailNotifikasiView: React.FC = () => {
           </div>
           <Pagination
             currentPage={emailPage}
-            totalPages={Math.max(1, Math.ceil(emailLogs.length / 10))}
+            totalPages={lastPage}
+            perPage={perPage}
+            total={total}
             onPageChange={setEmailPage}
+            onPerPageChange={(nextLimit) => {
+              setPerPage(nextLimit);
+              setEmailPage(1);
+            }}
           />
         </div>
       </div>

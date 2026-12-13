@@ -15,7 +15,8 @@ const service = new InventarisService();
 
 export const list = asyncHandler(async (req, res) => {
   const body = req.validated?.body as StokListInput;
-  return respond.ok(res, await service.list(body));
+  const result = await service.listPaged(body);
+  return respond.ok(res, result.rows, result.meta);
 });
 
 export const createObat = asyncHandler(async (req, res) => {

@@ -3,6 +3,10 @@ import { dateSchema, uuidSchema } from './common';
 
 export const reservasiListSchema = z.object({
   tanggal: dateSchema.optional(),
+  status: z.string().trim().max(30).optional(),
+  layanan_id: z.string().trim().max(40).optional(),
+  search: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(100).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
   page: z.coerce.number().int().min(1).optional()
 });

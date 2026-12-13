@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import ApiError from '../errors/ApiError';
+import { validateBirthdate } from '../utils/birthdate';
 
 export const emptyBodySchema = z.object({});
 
@@ -8,8 +9,13 @@ export const uuidSchema = z.string().trim().regex(GUID_REGEX, 'Format ID tidak v
 export const idParams = z.object({ id: uuidSchema });
 
 export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(500).optional(),
-  offset: z.coerce.number().int().min(0).optional()
+  offset: z.coerce.number().int().min(0).optional(),
+  search: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(100).optional(),
+  sort_by: z.string().trim().max(50).optional(),
+  sort_dir: z.enum(['asc', 'desc', 'ASC', 'DESC']).optional()
 });
 
 export const limitSchema = z.object({
@@ -19,6 +25,28 @@ export const limitSchema = z.object({
 export const dateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD');
+
+export const birthDateSchema = dateSchema.superRefine((val, ctx) => {
+  const res = validateBirthdate(val);
+  if (!res.valid) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: res.message ?? 'Tanggal lahir tidak valid.'
+    });
+  }
+});
+
+export const structuredAddressFields = {
+  province_id: z.string().trim().max(10).nullable().optional(),
+  regency_id: z.string().trim().max(10).nullable().optional(),
+  district_id: z.string().trim().max(10).nullable().optional(),
+  village_id: z.string().trim().max(15).nullable().optional(),
+  street_address: z.string().trim().max(200).nullable().optional(),
+  house_number: z.string().trim().max(30).nullable().optional(),
+  rt: z.string().trim().regex(/^(\d{1,3})?$/, 'RT hanya boleh berisi angka 1-3 digit').nullable().optional(),
+  rw: z.string().trim().regex(/^(\d{1,3})?$/, 'RW hanya boleh berisi angka 1-3 digit').nullable().optional(),
+  postal_code: z.string().trim().regex(/^(\d{5})?$/, 'Kode pos harus 5 digit angka').nullable().optional()
+};
 
 export const todayIsoWib = (): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());

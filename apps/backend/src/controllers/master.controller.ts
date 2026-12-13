@@ -16,8 +16,15 @@ export interface MasterHandlers {
  */
 export const createMasterHandlers = (service: MasterService): MasterHandlers => ({
   list: asyncHandler(async (req, res) => {
-    const { limit, offset } = (req.validated?.body ?? {}) as { limit?: number; offset?: number };
-    return respond.ok(res, await service.list(limit, offset));
+    const body = (req.validated?.body ?? {}) as {
+      page?: number;
+      limit?: number;
+      offset?: number;
+      q?: string;
+      search?: string;
+    };
+    const result = await service.listPaged(body);
+    return respond.ok(res, result.rows, result.meta);
   }),
   create: asyncHandler(async (req, res) => {
     const row = await service.create((req.validated?.body ?? {}) as Record<string, unknown>, req.auth);

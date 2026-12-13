@@ -24,7 +24,15 @@ export const periodeSchema = z.object({
   pembanding_dari: dateSchema.optional(),
   pembanding_sampai: dateSchema.optional(),
   format: z.enum(['PDF', 'EXCEL', 'JSON']).optional(),
-  limit: z.coerce.number().int().min(1).max(50000).optional()
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(50000).optional(),
+  search: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(100).optional(),
+  aksi: z.string().trim().max(50).optional(),
+  status: z.string().trim().max(30).optional(),
+  tipe: z.string().trim().max(30).optional(),
+  sort_by: z.string().trim().max(50).optional(),
+  sort_dir: z.enum(['asc', 'desc', 'ASC', 'DESC']).optional()
 });
 
 export const kontenSchema = z

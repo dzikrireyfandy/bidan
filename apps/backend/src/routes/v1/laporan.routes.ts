@@ -11,6 +11,7 @@ import { kontenSchema, kontenUpdateSchema, periodeSchema } from '../../validatio
 import {
   createKonten,
   deleteKonten,
+  exportAuditCsv,
   exportLaporan,
   jamTersibuk,
   kirimUlangNotifikasi,
@@ -86,6 +87,7 @@ defineRoute(
 registerPeriode('post', '/konten/list', ADMIN_LOKAL, listKonten);
 registerPeriode('post', '/notifikasi/log/list', NOTIFIKASI, listNotifikasi);
 registerPeriode('post', '/audit-logs/list', ADMIN_LOKAL, listAudit);
+registerPeriode('post', '/audit-logs/export', ADMIN_LOKAL, exportAuditCsv);
 
 defineRoute(
   router,

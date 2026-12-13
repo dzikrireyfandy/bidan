@@ -18,6 +18,7 @@ import { PendaftaranView } from '../components/dashboard/admin/PendaftaranView';
 import { KasirView } from '../components/dashboard/admin/KasirView';
 import { KeuanganView } from '../components/dashboard/admin/KeuanganView';
 import { BillingManualModal } from '../components/dashboard/admin/BillingManualModal';
+import { PegawaiView } from '../components/dashboard/admin/PegawaiView';
 import { PatientTicketView } from '../components/dashboard/PatientTicketView';
 import { PatientLocationView } from '../components/dashboard/PatientLocationView';
 import { PatientReservationHistoryView } from '../components/dashboard/PatientReservationHistoryView';
@@ -39,6 +40,7 @@ type AdminTab =
   | 'antrean'
   | 'pendaftaran'
   | 'pasien'
+  | 'pegawai'
   | 'sesi'
   | 'layanan'
   | 'kasir'
@@ -316,6 +318,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
       antrean: 'Antrean Hari Ini',
       pendaftaran: 'Pendaftaran Loket (Walk-In)',
       pasien: 'Data Pasien Terdaftar',
+      pegawai: 'Data Pegawai & Tenaga Kesehatan',
       sesi: 'Jadwal Sesi & Kuota',
       layanan: 'Kelola Layanan Medis',
       kasir: 'Kasir & Status Tagihan',
@@ -436,6 +439,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout, onGoToHo
                 {/* 3. DATA PASIEN TERDAFTAR */}
                 {adminTab === 'pasien' && (
                   <DataPasienView notify={notify} />
+                )}
+
+                {adminTab === 'pegawai' && (
+                  <PegawaiView notify={notify} />
                 )}
 
                 {/* 4. JADWAL SESI & KUOTA */}

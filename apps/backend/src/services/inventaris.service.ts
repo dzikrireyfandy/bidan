@@ -23,6 +23,35 @@ export class InventarisService {
     return this.repository.listObat(limit, term);
   }
 
+  async listPaged(body: StokListInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: { current_page: number; per_page: number; total: number; last_page: number; page: number; limit: number; total_pages: number };
+  }> {
+    const rawSearch = (body.search ?? body.q ?? '').trim();
+    const term = rawSearch ? `%${rawSearch}%` : null;
+    const page = Math.max(1, Number(body.page ?? 1));
+    const perPage = paginate(body.limit, 10, 500);
+    const { rows, total } = await this.repository.listObatPaged({
+      page,
+      limit: perPage,
+      term,
+      obatId: body.obat_id ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: lastPage,
+        page,
+        limit: perPage,
+        total_pages: lastPage
+      }
+    };
+  }
+
   async createObat(body: ObatBody, stafId: string | null = null): Promise<Record<string, unknown>> {
     if (
       typeof this.repository.countDuplikatKode === 'function' &&

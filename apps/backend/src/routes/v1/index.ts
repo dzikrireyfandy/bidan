@@ -13,6 +13,7 @@ import penunjangRouter from './penunjang.routes';
 import laporanRouter from './laporan.routes';
 import dashboardRouter from './dashboard.routes';
 import adminRouter from './admin.routes';
+import wilayahRouter from './wilayah.routes';
 
 const router = Router();
 
@@ -41,5 +42,6 @@ router.use(penunjangRouter);
 router.use(laporanRouter);
 router.use(dashboardRouter);
 router.use(adminRouter);
+router.use(wilayahRouter);
 
 export default router;

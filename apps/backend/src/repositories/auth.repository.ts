@@ -165,6 +165,15 @@ export class AuthRepository {
     jenisKelamin?: string;
     tglLahir?: string;
     alamat?: string;
+    province_id?: string | null;
+    regency_id?: string | null;
+    district_id?: string | null;
+    village_id?: string | null;
+    street_address?: string | null;
+    house_number?: string | null;
+    rt?: string | null;
+    rw?: string | null;
+    postal_code?: string | null;
     jenisPembayaran: 'MANDIRI' | 'BPJS' | 'ASURANSI';
     noKartu?: string | null;
     namaAsuransi?: string | null;
@@ -190,7 +199,16 @@ export class AuthRepository {
                   no_telepon = @noHp,
                   jenis_kelamin = @jk,
                   jenis_pembayaran = @jp,
-                  alamat = CASE WHEN @alamat IS NOT NULL AND LEN(@alamat) > 0 THEN @alamat ELSE alamat END
+                  alamat = CASE WHEN @alamat IS NOT NULL AND LEN(@alamat) > 0 THEN @alamat ELSE alamat END,
+                  province_id = COALESCE(@province_id, province_id),
+                  regency_id = COALESCE(@regency_id, regency_id),
+                  district_id = COALESCE(@district_id, district_id),
+                  village_id = COALESCE(@village_id, village_id),
+                  street_address = COALESCE(@street_address, street_address),
+                  house_number = COALESCE(@house_number, house_number),
+                  rt = COALESCE(@rt, rt),
+                  rw = COALESCE(@rw, rw),
+                  postal_code = COALESCE(@postal_code, postal_code)
             WHERE pasien_id = @id`,
           {
             id: pasienId,
@@ -199,7 +217,16 @@ export class AuthRepository {
             noHp: input.noHp,
             jk,
             jp: input.jenisPembayaran,
-            alamat: input.alamat ?? null
+            alamat: input.alamat ?? null,
+            province_id: input.province_id ?? null,
+            regency_id: input.regency_id ?? null,
+            district_id: input.district_id ?? null,
+            village_id: input.village_id ?? null,
+            street_address: input.street_address ?? null,
+            house_number: input.house_number ?? null,
+            rt: input.rt ?? null,
+            rw: input.rw ?? null,
+            postal_code: input.postal_code ?? null
           }
         );
       } else {
@@ -207,17 +234,29 @@ export class AuthRepository {
           tx,
           `INSERT INTO [Pasien]
              (pasien_id, no_rm, nik, nama, jenis_kelamin, tgl_lahir, tempat_lahir, alamat,
+              province_id, regency_id, district_id, village_id, street_address, house_number, rt, rw, postal_code,
               no_telepon, gol_darah, status_pernikahan, pekerjaan, email, jenis_pembayaran)
            OUTPUT INSERTED.pasien_id, INSERTED.no_rm
            VALUES (NEWID(), RIGHT('000000' + CAST(NEXT VALUE FOR dbo.Seq_NoRM AS VARCHAR(10)), 6),
                    @nik, @nama, @jk, CAST(@tglLahir AS DATE), NULL,
-                   @alamat, @noHp, NULL, NULL, NULL, @email, @jp)`,
+                   @alamat, @province_id, @regency_id, @district_id, @village_id,
+                   @street_address, @house_number, @rt, @rw, @postal_code,
+                   @noHp, NULL, NULL, NULL, @email, @jp)`,
           {
             nik: input.nik,
             nama: input.nama,
             jk,
             tglLahir: input.tglLahir && input.tglLahir.trim() ? input.tglLahir.trim() : '1995-01-01',
             alamat: input.alamat && input.alamat.length > 0 ? input.alamat : null,
+            province_id: input.province_id ?? null,
+            regency_id: input.regency_id ?? null,
+            district_id: input.district_id ?? null,
+            village_id: input.village_id ?? null,
+            street_address: input.street_address ?? null,
+            house_number: input.house_number ?? null,
+            rt: input.rt ?? null,
+            rw: input.rw ?? null,
+            postal_code: input.postal_code ?? null,
             noHp: input.noHp,
             email: input.email,
             jp: input.jenisPembayaran

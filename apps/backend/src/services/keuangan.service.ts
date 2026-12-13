@@ -174,6 +174,36 @@ export class KeuanganService {
     );
   }
 
+  async listPaged(body: TagihanListInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: { current_page: number; per_page: number; total: number; last_page: number; page: number; limit: number; total_pages: number };
+  }> {
+    periodRange(body);
+    const page = Math.max(1, Number(body.page ?? 1));
+    const perPage = paginate(body.limit, 10, 500);
+    const { rows, total } = await this.repository.listTagihanPaged({
+      page,
+      limit: perPage,
+      status: body.status ?? null,
+      dari: body.dari ?? null,
+      sampai: body.sampai ?? null,
+      search: body.search ?? body.q ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: lastPage,
+        page,
+        limit: perPage,
+        total_pages: lastPage
+      }
+    };
+  }
+
   rekap(body: TagihanListInput): Promise<Record<string, unknown>[]> {
     periodRange(body);
     return this.repository.rekap(body.dari ?? null, body.sampai ?? null);

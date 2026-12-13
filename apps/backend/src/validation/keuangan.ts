@@ -5,6 +5,9 @@ export const tagihanListSchema = z.object({
   status: z.string().max(20).optional(),
   dari: dateSchema.nullable().optional(),
   sampai: dateSchema.nullable().optional(),
+  search: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(500).optional()
 });
 

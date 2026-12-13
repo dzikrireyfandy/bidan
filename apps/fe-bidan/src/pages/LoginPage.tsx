@@ -7,11 +7,15 @@ import type { ApiSuccess, LoginResponse } from '../api/types';
 import {
   formatLiveTitleCaseName,
   formatTitleCaseName,
+  getMinBirthDateIsoWib,
+  getTodayIsoWib,
   normalizeEmail,
   sanitizePhoneInput,
+  validateBirthdate,
   validateEmail,
   validatePhone
 } from '../utils/validators';
+import { AddressInput, EMPTY_ADDRESS, type StructuredAddressValue } from '../components/common/AddressInput';
 
 interface LoginPageProps {
   onLoginSuccess: (role: 'SUPERADMIN' | 'ADMIN_LOKAL' | 'DOKTER' | 'PASIEN') => void;
@@ -54,7 +58,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
   const [regEmailError, setRegEmailError] = useState<string>('');
   const [regPhoneError, setRegPhoneError] = useState<string>('');
   const [regTglLahirError, setRegTglLahirError] = useState<string>('');
-  const todayIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [regAddress, setRegAddress] = useState<StructuredAddressValue>({ ...EMPTY_ADDRESS });
+  const [regDupWarnings, setRegDupWarnings] = useState<string[]>([]);
+  const todayIso = getTodayIsoWib();
+  const minBirthDateIso = getMinBirthDateIsoWib();
 
   // Reset OTP State
   const [resetEmail, setResetEmail] = useState('');
@@ -170,19 +177,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
       setError(phoneErr);
       return;
     }
-    if (!regForm.tgl_lahir) {
-      setRegTglLahirError('Tanggal lahir wajib diisi.');
-      setError('Tanggal lahir wajib diisi.');
+    const dobErr = validateBirthdate(regForm.tgl_lahir, true);
+    if (dobErr) {
+      setRegTglLahirError(dobErr);
+      setError(dobErr);
       return;
     }
-    if (regForm.tgl_lahir > todayIso) {
-      const msg = 'Tanggal lahir tidak boleh melebihi tanggal hari ini.';
-      setRegTglLahirError(msg);
-      setError(msg);
+    if (regDupWarnings.length > 0) {
+      setError(regDupWarnings[0] ?? 'Periksa kembali input alamat.');
       return;
     }
-    if (!regForm.alamat.trim()) {
-      setError('Alamat lengkap wajib diisi.');
+    if (!regAddress.province_id || !regAddress.regency_id || !regAddress.district_id || !regAddress.village_id || !regAddress.street_address.trim()) {
+      setError('Pilih Provinsi, Kabupaten/Kota, Kecamatan, Kelurahan/Desa, dan isi Nama Jalan.');
       return;
     }
     if (regForm.password.length < 8) {
@@ -216,7 +222,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
         no_hp: regForm.no_hp.trim(),
         jenis_kelamin: regForm.jenis_kelamin,
         tgl_lahir: regForm.tgl_lahir,
-        alamat: regForm.alamat.trim(),
+        province_id: regAddress.province_id,
+        regency_id: regAddress.regency_id,
+        district_id: regAddress.district_id,
+        village_id: regAddress.village_id,
+        street_address: regAddress.street_address.trim(),
+        house_number: regAddress.house_number.trim() || null,
+        rt: regAddress.rt.trim() || null,
+        rw: regAddress.rw.trim() || null,
+        postal_code: regAddress.postal_code.trim() || null,
         jenis_pembayaran: regForm.jenis_pembayaran,
         no_bpjs: regForm.jenis_pembayaran === 'BPJS' ? regForm.no_bpjs.trim() : undefined,
         no_asuransi: regForm.jenis_pembayaran === 'ASURANSI' ? regForm.no_asuransi.trim() : undefined,
@@ -670,16 +684,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
               <input
                 type="date"
                 required
+                min={minBirthDateIso}
                 max={todayIso}
                 value={regForm.tgl_lahir}
                 onChange={(e) => {
                   const val = e.target.value;
                   setRegForm({ ...regForm, tgl_lahir: val });
-                  if (val && val > todayIso) {
-                    setRegTglLahirError('Tanggal lahir tidak boleh melebihi tanggal hari ini.');
-                  } else {
-                    setRegTglLahirError('');
-                  }
+                  setRegTglLahirError(val ? validateBirthdate(val, true) || '' : '');
                 }}
                 style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
               />
@@ -688,16 +699,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
               )}
             </div>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.35rem' }}>Alamat Domisili *</label>
-              <input
-                type="text"
+            <div style={{ marginBottom: '1rem', padding: '0.85rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '0.8125rem', fontWeight: 700, marginBottom: '0.55rem', color: '#0f172a' }}>
+                Alamat Domisili Indonesia *
+              </div>
+              <AddressInput
+                value={regAddress}
+                onChange={setRegAddress}
                 required
-                maxLength={255}
-                value={regForm.alamat}
-                onChange={(e) => setRegForm({ ...regForm, alamat: e.target.value })}
-                placeholder="cth: Jl. Pattimura No. 12, Simpang Rimbo, Kota Jambi"
-                style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-medium)', fontSize: '0.9rem' }}
+                onValidationChange={setRegDupWarnings}
               />
             </div>
 

@@ -1267,14 +1267,42 @@ export class KlinisRepository {
   }
 
   async listRme(limit: number, pasienId?: string): Promise<Record<string, unknown>[]> {
+    const paged = await this.listRmePaged({ page: 1, limit, pasienId });
+    return paged.rows;
+  }
+
+  async listRmePaged(input: {
+    page: number;
+    limit: number;
+    pasienId?: string;
+    search?: string | null;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const term = input.search?.trim() ? `%${input.search.trim()}%` : null;
+
+    const countRes = await db.query<{ total: number }>(
+      `DECLARE @pid UNIQUEIDENTIFIER = TRY_CAST(@pasien_id AS UNIQUEIDENTIFIER);
+       SELECT COUNT(*) AS total
+         FROM [Pemeriksaan] pem
+         JOIN [Kunjungan] k ON k.kunjungan_id = pem.kunjungan_id
+         JOIN [Pasien] p ON p.pasien_id = k.pasien_id
+        WHERE (@pid IS NULL OR k.pasien_id = @pid)
+          AND (@term IS NULL OR p.nama LIKE @term OR p.no_rm LIKE @term OR RTRIM(p.nik) LIKE @term OR pem.asesmen LIKE @term)`,
+      { pasien_id: input.pasienId ?? null, term }
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
     const result = await db.query<Record<string, unknown>>(
       `DECLARE @pid UNIQUEIDENTIFIER = TRY_CAST(@pasien_id AS UNIQUEIDENTIFIER);
        WITH TopPem AS (
-         SELECT TOP (@limit) pem.pemeriksaan_id, pem.kunjungan_id, pem.staf_id, pem.waktu
+         SELECT pem.pemeriksaan_id, pem.kunjungan_id, pem.staf_id, pem.waktu
            FROM [Pemeriksaan] pem
            JOIN [Kunjungan] k ON k.kunjungan_id = pem.kunjungan_id
+           JOIN [Pasien] p ON p.pasien_id = k.pasien_id
           WHERE (@pid IS NULL OR k.pasien_id = @pid)
+            AND (@term IS NULL OR p.nama LIKE @term OR p.no_rm LIKE @term OR RTRIM(p.nik) LIKE @term OR pem.asesmen LIKE @term)
           ORDER BY pem.waktu DESC
+         OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
        )
        SELECT tp.pemeriksaan_id AS id,
               k.kunjungan_id,
@@ -1328,9 +1356,9 @@ export class KlinisRepository {
             ORDER BY CASE WHEN kd.jenis = 'UTAMA' THEN 0 ELSE 1 END ASC
          ) diagUtama
         ORDER BY tp.waktu DESC`,
-      { limit, pasien_id: pasienId ?? null }
+      { offset, limit: input.limit, pasien_id: input.pasienId ?? null, term }
     );
-    return result.recordset;
+    return { rows: result.recordset, total };
   }
 
   async getRmeDetail(id: string): Promise<Record<string, unknown> | null> {

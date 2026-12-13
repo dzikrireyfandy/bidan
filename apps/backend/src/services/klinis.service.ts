@@ -253,6 +253,33 @@ export class KlinisService {
     return this.repository.listRme(paginate(body.limit, 50, 200), body.pasien_id);
   }
 
+  async listRmePaged(body: RmeListInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: { current_page: number; per_page: number; total: number; last_page: number; page: number; limit: number; total_pages: number };
+  }> {
+    const page = Math.max(1, Number(body.page ?? 1));
+    const perPage = paginate(body.limit, 10, 200);
+    const { rows, total } = await this.repository.listRmePaged({
+      page,
+      limit: perPage,
+      pasienId: body.pasien_id,
+      search: body.search ?? body.q ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: lastPage,
+        page,
+        limit: perPage,
+        total_pages: lastPage
+      }
+    };
+  }
+
   async detailRme(id: string): Promise<Record<string, unknown>> {
     const detail = await this.repository.getRmeDetail(id);
     if (!detail) {

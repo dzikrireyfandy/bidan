@@ -8,6 +8,7 @@ export type AdminTab =
   | 'antrean'
   | 'pendaftaran'
   | 'pasien'
+  | 'pegawai'
   | 'sesi'
   | 'layanan'
   | 'kasir'
@@ -231,6 +232,12 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
                   <span className="dash-nav-item-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                     <span>Data Pasien</span>
+                  </span>
+                </button>
+                <button type="button" className={`dash-nav-item ${adminTab === 'pegawai' ? 'active' : ''}`} onClick={() => onSelectAdminTab('pegawai')} {...navHoverProps('Data Pegawai')}>
+                  <span className="dash-nav-item-left">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Data Pegawai</span>
                   </span>
                 </button>
                 <button type="button" className={`dash-nav-item ${adminTab === 'sesi' ? 'active' : ''}`} onClick={() => onSelectAdminTab('sesi')} {...navHoverProps('Jadwal & Kuota')}>

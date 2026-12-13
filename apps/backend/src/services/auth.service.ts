@@ -4,6 +4,7 @@ import ApiError from '../errors/ApiError';
 import { signToken } from '../middleware/auth';
 import type { AuthContext, Peran, SubPeran } from '../types';
 import AuthRepository from '../repositories/auth.repository';
+import WilayahService from './wilayah.service';
 import { toTitleCaseName } from '../validation/auth';
 import { sendMail, urlSistemPublik } from '../jobs/mailer';
 import { renderOtpEmailHtml, SUBJECT_OTP_EMAIL } from '../jobs/emailTemplates';
@@ -31,7 +32,10 @@ const MAX_OTP_SENDS_PER_CYCLE = 4; // 1 pengiriman awal + maksimal 3 kali kirim 
 const MAX_OTP_VERIFY_ATTEMPTS = 5;
 
 export class AuthService {
-  constructor(private readonly repository: AuthRepository = new AuthRepository()) {}
+  constructor(
+    private readonly repository: AuthRepository = new AuthRepository(),
+    private readonly wilayahService: WilayahService = new WilayahService()
+  ) {}
 
   private lockError(terkunciSampai: Date): ApiError {
     const sisaDetik = Math.max(1, Math.ceil((terkunciSampai.getTime() - Date.now()) / 1000));
@@ -309,6 +313,15 @@ export class AuthService {
     jenis_kelamin?: string;
     tgl_lahir?: string;
     alamat?: string;
+    province_id?: string | null;
+    regency_id?: string | null;
+    district_id?: string | null;
+    village_id?: string | null;
+    street_address?: string | null;
+    house_number?: string | null;
+    rt?: string | null;
+    rw?: string | null;
+    postal_code?: string | null;
     jenis_pembayaran?: 'MANDIRI' | 'BPJS' | 'ASURANSI';
     no_bpjs?: string;
     no_asuransi?: string;
@@ -341,6 +354,22 @@ export class AuthService {
     const namaAsuransi =
       jenisPembayaran === 'ASURANSI' ? (input.nama_asuransi ?? '').trim() || 'Asuransi Swasta' : null;
 
+    const resolvedAddress = await this.wilayahService.resolveAndValidateAddress(
+      {
+        province_id: input.province_id,
+        regency_id: input.regency_id,
+        district_id: input.district_id,
+        village_id: input.village_id,
+        street_address: input.street_address,
+        house_number: input.house_number,
+        rt: input.rt,
+        rw: input.rw,
+        postal_code: input.postal_code,
+        alamat: input.alamat
+      },
+      { allowLegacyOnly: true }
+    );
+
     const hash = await bcrypt.hash(input.password, 10);
     const created = await this.repository.registerPasienAkun({
       passwordHash: hash,
@@ -350,7 +379,16 @@ export class AuthService {
       noHp: cleanHp,
       jenisKelamin: input.jenis_kelamin,
       tglLahir: input.tgl_lahir,
-      alamat: input.alamat?.trim(),
+      alamat: resolvedAddress.alamat,
+      province_id: resolvedAddress.province_id,
+      regency_id: resolvedAddress.regency_id,
+      district_id: resolvedAddress.district_id,
+      village_id: resolvedAddress.village_id,
+      street_address: resolvedAddress.street_address,
+      house_number: resolvedAddress.house_number,
+      rt: resolvedAddress.rt,
+      rw: resolvedAddress.rw,
+      postal_code: resolvedAddress.postal_code,
       jenisPembayaran,
       noKartu,
       namaAsuransi
@@ -373,7 +411,7 @@ export class AuthService {
       nama: cleanNama,
       email: cleanEmail,
       no_telepon: cleanHp,
-      alamat: input.alamat?.trim() || null,
+      alamat: resolvedAddress.alamat || null,
       no_rm: created.no_rm,
       jenis_pembayaran: jenisPembayaran,
       no_kartu: noKartu,

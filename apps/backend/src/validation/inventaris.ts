@@ -3,7 +3,9 @@ import { dateSchema, uuidSchema } from './common';
 
 export const stokListSchema = z.object({
   q: z.string().max(100).optional(),
+  search: z.string().max(100).optional(),
   obat_id: uuidSchema.optional(),
+  page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(500).optional()
 });
 

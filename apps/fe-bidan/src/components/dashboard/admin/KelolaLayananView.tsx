@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { NotifyFn } from '../helpers';
@@ -39,20 +39,28 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
   const [error, setError] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [layananPage, setLayananPage] = useState<number>(1);
+  const [perPage, setPerPage] = useState<number>(10);
+  const [total, setTotal] = useState<number>(0);
+  const [lastPage, setLastPage] = useState<number>(1);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editing, setEditing] = useState<LayananRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const [layRes, hargaRes] = await Promise.all([
-        apiClient.post('/layanan/list', { limit: 200 }),
+        apiClient.post('/layanan/list', {
+          page: layananPage,
+          limit: perPage,
+          search: searchTerm.trim() || undefined
+        }),
         apiClient.post('/harga/list', {})
       ]);
       const list = Array.isArray(layRes.data?.data) ? layRes.data.data : [];
+      const meta = layRes.data?.meta;
       const hLayanan = Array.isArray(hargaRes.data?.data?.layanan) ? hargaRes.data.data.layanan : [];
       const map: Record<string, number> = {};
       for (const h of hLayanan) {
@@ -62,16 +70,23 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
       }
       setHargaMap(map);
       setRows(list);
+      setTotal(Number(meta?.total ?? list.length));
+      const nextLast = Math.max(1, Number(meta?.last_page ?? meta?.total_pages ?? 1));
+      setLastPage(nextLast);
+      if (layananPage > nextLast) setLayananPage(nextLast);
     } catch (err) {
       setError(pesanErrorApi(err, 'Gagal memuat daftar layanan medis.'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [layananPage, perPage, searchTerm]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    const t = setTimeout(() => {
+      void loadData();
+    }, 200);
+    return () => clearTimeout(t);
+  }, [loadData]);
 
   const openCreate = () => {
     setEditing(null);
@@ -140,16 +155,6 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
     }
   };
 
-  const filtered = rows.filter((r) => {
-    if (!searchTerm.trim()) return true;
-    const q = searchTerm.toLowerCase();
-    return (
-      String(r.nama || '').toLowerCase().includes(q) ||
-      String(r.kode || '').toLowerCase().includes(q) ||
-      String(r.kategori || '').toLowerCase().includes(q)
-    );
-  });
-
   return (
     <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
       <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -165,7 +170,10 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
             style={{ width: '220px' }}
             placeholder="Cari nama atau kode..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setLayananPage(1);
+            }}
           />
           <button type="button" className="btn btn-primary" onClick={openCreate}>
             Tambah Layanan
@@ -193,14 +201,14 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {rows.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
                     Tidak ada layanan yang sesuai.
                   </td>
                 </tr>
               ) : (
-                filtered.slice((layananPage - 1) * 10, layananPage * 10).map((row) => {
+                rows.map((row) => {
                   const tarif = hargaMap[row.layanan_id] ?? Number(row.harga || 0);
                   const isAktif = row.aktif !== false;
                   return (
@@ -242,8 +250,14 @@ export const KelolaLayananView: React.FC<KelolaLayananViewProps> = ({ notify, on
           </table>
           <Pagination
             currentPage={layananPage}
-            totalPages={Math.max(1, Math.ceil(filtered.length / 10))}
+            totalPages={lastPage}
+            perPage={perPage}
+            total={total}
             onPageChange={setLayananPage}
+            onPerPageChange={(nextLimit) => {
+              setPerPage(nextLimit);
+              setLayananPage(1);
+            }}
           />
         </div>
       )}

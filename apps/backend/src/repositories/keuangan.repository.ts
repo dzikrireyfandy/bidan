@@ -394,9 +394,47 @@ export class KeuanganRepository {
     dari: string | null,
     sampai: string | null
   ): Promise<Record<string, unknown>[]> {
+    const paged = await this.listTagihanPaged({ page: 1, limit, status, dari, sampai });
+    return paged.rows;
+  }
+
+  async listTagihanPaged(input: {
+    page: number;
+    limit: number;
+    status: string | null;
+    dari: string | null;
+    sampai: string | null;
+    search?: string | null;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const status = input.status && input.status !== 'SEMUA' ? input.status : null;
+    const term = input.search?.trim() ? `%${input.search.trim()}%` : null;
+
+    const whereSql = `WHERE (@status IS NULL OR t.status = @status)
+          AND (@dari IS NULL OR COALESCE(CAST(j.tanggal AS DATE), CAST(r.tanggal_antrean AS DATE), CAST(k.tgl_masuk AS DATE), CAST(t.tgl_terbit AS DATE)) >= CAST(@dari AS DATE))
+          AND (@sampai IS NULL OR COALESCE(CAST(j.tanggal AS DATE), CAST(r.tanggal_antrean AS DATE), CAST(k.tgl_masuk AS DATE), CAST(t.tgl_terbit AS DATE)) < DATEADD(DAY, 1, CAST(@sampai AS DATE)))
+          AND (
+            @term IS NULL
+            OR p.nama LIKE @term
+            OR p.no_rm LIKE @term
+            OR RTRIM(p.nik) LIKE @term
+            OR CONCAT('INV-', REPLACE(CONVERT(VARCHAR(10), COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit), 120), '-', ''), '-', UPPER(SUBSTRING(CAST(t.tagihan_id AS VARCHAR(36)), 1, 6))) LIKE @term
+          )`;
+
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total
+         FROM [Tagihan] t
+         LEFT JOIN [Kunjungan] k ON k.kunjungan_id = t.kunjungan_id
+         LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
+         LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+         LEFT JOIN [Pasien] p ON p.pasien_id = k.pasien_id
+        ${whereSql}`,
+      { status, dari: input.dari, sampai: input.sampai, term }
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit)
-              t.tagihan_id,
+      `SELECT t.tagihan_id,
               t.kunjungan_id,
               t.total_tagihan,
               t.total_dibayar,
@@ -427,13 +465,12 @@ export class KeuanganRepository {
          LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
          LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
          LEFT JOIN [Pasien] p ON p.pasien_id = k.pasien_id
-        WHERE (@status IS NULL OR t.status = @status)
-          AND (@dari IS NULL OR COALESCE(CAST(j.tanggal AS DATE), CAST(r.tanggal_antrean AS DATE), CAST(k.tgl_masuk AS DATE), CAST(t.tgl_terbit AS DATE)) >= CAST(@dari AS DATE))
-          AND (@sampai IS NULL OR COALESCE(CAST(j.tanggal AS DATE), CAST(r.tanggal_antrean AS DATE), CAST(k.tgl_masuk AS DATE), CAST(t.tgl_terbit AS DATE)) < DATEADD(DAY, 1, CAST(@sampai AS DATE)))
-        ORDER BY CASE WHEN t.status = 'BELUM_LUNAS' THEN 0 ELSE 1 END ASC, COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit) DESC, t.tagihan_id DESC`,
-      { limit, status, dari, sampai }
+        ${whereSql}
+        ORDER BY CASE WHEN t.status = 'BELUM_LUNAS' THEN 0 ELSE 1 END ASC, COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit) DESC, t.tagihan_id DESC
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { offset, limit: input.limit, status, dari: input.dari, sampai: input.sampai, term }
     );
-    return result.recordset;
+    return { rows: result.recordset, total };
   }
 
   async rekap(dari: string | null, sampai: string | null): Promise<Record<string, unknown>[]> {

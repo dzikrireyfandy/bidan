@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { GUID_CLIENT_REGEX, NotifyFn } from '../helpers';
@@ -25,6 +25,10 @@ export const KasirView: React.FC<KasirViewProps> = ({
   const [tagihanStatusFilter, setTagihanStatusFilter] = useState<'SEMUA' | 'BELUM_LUNAS' | 'LUNAS'>('SEMUA');
   const [tagihanSearch, setTagihanSearch] = useState<string>('');
   const [kasirPage, setKasirPage] = useState<number>(1);
+  const [perPage, setPerPage] = useState<number>(10);
+  const [total, setTotal] = useState<number>(0);
+  const [lastPage, setLastPage] = useState<number>(1);
+  const [loading, setLoading] = useState<boolean>(false);
   const [tanggalFilter, setTanggalFilter] = useState<string>('');
   const [kasirDrawerTagihan, setKasirDrawerTagihan] = useState<any | null>(null);
   const [kasirDrawerRincian, setKasirDrawerRincian] = useState<any[]>([]);
@@ -37,20 +41,36 @@ export const KasirView: React.FC<KasirViewProps> = ({
   const [sesiList, setSesiList] = useState<any[]>([]);
   const [rekapMetode, setRekapMetode] = useState<any[]>([]);
 
-  const refreshTagihan = () => {
+  const refreshTagihan = useCallback(() => {
+    setLoading(true);
     apiClient
       .post('/tagihan/list', {
-        limit: 100,
+        page: kasirPage,
+        limit: perPage,
+        status: tagihanStatusFilter !== 'SEMUA' ? tagihanStatusFilter : undefined,
+        search: tagihanSearch.trim() || undefined,
         ...(tanggalFilter ? { dari: tanggalFilter, sampai: tanggalFilter } : {})
       })
       .then((res) => {
-        if (res.data?.data && Array.isArray(res.data.data)) setTagihanList(res.data.data);
+        if (res.data?.data && Array.isArray(res.data.data)) {
+          setTagihanList(res.data.data);
+          const meta = res.data?.meta;
+          setTotal(Number(meta?.total ?? res.data.data.length));
+          const nextLast = Math.max(1, Number(meta?.last_page ?? meta?.total_pages ?? 1));
+          setLastPage(nextLast);
+          if (kasirPage > nextLast) setKasirPage(nextLast);
+        }
       })
-      .catch(() => {});
-  };
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [kasirPage, perPage, tagihanStatusFilter, tagihanSearch, tanggalFilter]);
 
   useEffect(() => {
-    refreshTagihan();
+    const t = setTimeout(() => refreshTagihan(), 200);
+    return () => clearTimeout(t);
+  }, [refreshTagihan]);
+
+  useEffect(() => {
     apiClient
       .post('/public/sesi/list', {})
       .then((res) => {
@@ -76,18 +96,7 @@ export const KasirView: React.FC<KasirViewProps> = ({
       return acc + Math.max(0, sisa);
     }, 0);
 
-  const filteredTagihanList = tagihanList.filter((t) => {
-    if (tagihanStatusFilter === 'BELUM_LUNAS' && t.status === 'LUNAS') return false;
-    if (tagihanStatusFilter === 'LUNAS' && t.status !== 'LUNAS') return false;
-    if (tagihanSearch.trim()) {
-      const q = tagihanSearch.toLowerCase().trim();
-      const noTag = String(t.no_tagihan || `INV-${String(t.tagihan_id).slice(0, 6)}`).toLowerCase();
-      const nama = String(t.nama_pasien || '').toLowerCase();
-      const rincian = String(t.rincian_item || '').toLowerCase();
-      return noTag.includes(q) || nama.includes(q) || rincian.includes(q);
-    }
-    return true;
-  });
+  const filteredTagihanList = tagihanList;
 
   const loadDrawerDetail = async (kunjunganId: string, syncNominal = false) => {
     if (!kunjunganId || !GUID_CLIENT_REGEX.test(kunjunganId.trim())) return;
@@ -337,14 +346,20 @@ export const KasirView: React.FC<KasirViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {filteredTagihanList.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={9} style={{ padding: '2.25rem', textAlign: 'center', color: '#6b7280' }}>
+                    Memuat data tagihan...
+                  </td>
+                </tr>
+              ) : filteredTagihanList.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{ padding: '2.25rem', textAlign: 'center', color: '#6b7280' }}>
                     Belum ada data tagihan pada kategori ini.
                   </td>
                 </tr>
               ) : (
-                filteredTagihanList.slice((kasirPage - 1) * 10, kasirPage * 10).map((tagihan, idx) => {
+                filteredTagihanList.map((tagihan, idx) => {
                   const tot = Number(tagihan.total_tagihan !== undefined ? tagihan.total_tagihan : tagihan.total || 0);
                   const dibayar = Number(tagihan.total_dibayar !== undefined ? tagihan.total_dibayar : tagihan.terbayar || 0);
                   const sisaNominal = Math.max(0, Number(tagihan.sisa !== undefined ? tagihan.sisa : tot - dibayar));
@@ -407,8 +422,14 @@ export const KasirView: React.FC<KasirViewProps> = ({
         </div>
         <Pagination
           currentPage={kasirPage}
-          totalPages={Math.max(1, Math.ceil(filteredTagihanList.length / 10))}
+          totalPages={lastPage}
+          perPage={perPage}
+          total={total}
           onPageChange={setKasirPage}
+          onPerPageChange={(nextLimit) => {
+            setPerPage(nextLimit);
+            setKasirPage(1);
+          }}
         />
       </div>
 

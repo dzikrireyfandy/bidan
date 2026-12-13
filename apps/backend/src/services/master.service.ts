@@ -1,17 +1,44 @@
 import ApiError from '../errors/ApiError';
 import { paginate } from '../validation/common';
 import MasterRepository from '../repositories/master.repository';
+import WilayahService from './wilayah.service';
 import type { MasterDefinition } from '../validation/master';
 
 export class MasterService {
   private readonly repository: MasterRepository;
+  private readonly wilayahService: WilayahService;
 
   constructor(private readonly definition: MasterDefinition) {
     this.repository = new MasterRepository(definition.config);
+    this.wilayahService = new WilayahService();
   }
 
   list(limit?: number, offset?: number): Promise<Record<string, unknown>[]> {
     return this.repository.list(paginate(limit, 100, 500), offset ?? 0);
+  }
+
+  async listPaged(input: { page?: number; limit?: number; offset?: number; q?: string; search?: string }): Promise<{
+    rows: Record<string, unknown>[];
+    meta: { current_page: number; per_page: number; total: number; last_page: number; page: number; limit: number; total_pages: number };
+  }> {
+    const perPage = paginate(input.limit, 100, 500);
+    const page = input.page && input.page >= 1 ? Math.trunc(input.page) : Math.floor((input.offset ?? 0) / perPage) + 1;
+    const offset = input.page && input.page >= 1 ? (page - 1) * perPage : Math.max(0, Number(input.offset ?? 0));
+    const search = input.search ?? input.q ?? null;
+    const { rows, total } = await this.repository.listPaged(perPage, offset, search);
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: lastPage,
+        page,
+        limit: perPage,
+        total_pages: lastPage
+      }
+    };
   }
 
   create(
@@ -23,11 +50,35 @@ export class MasterService {
       throw ApiError.validation('Body tidak berisi kolom yang valid');
     }
 
+    if (this.definition.path === '/staf') {
+      return this.createStafAsync(values);
+    }
+
     if (this.definition.path !== '/layanan') {
       return this.repository.create(values);
     }
 
     return this.createLayananAsync(values, auth);
+  }
+
+  private async createStafAsync(values: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
+    const resolved = await this.wilayahService.resolveAndValidateAddress(
+      {
+        province_id: values.province_id as string | null | undefined,
+        regency_id: values.regency_id as string | null | undefined,
+        district_id: values.district_id as string | null | undefined,
+        village_id: values.village_id as string | null | undefined,
+        street_address: values.street_address as string | null | undefined,
+        house_number: values.house_number as string | null | undefined,
+        rt: values.rt as string | null | undefined,
+        rw: values.rw as string | null | undefined,
+        postal_code: values.postal_code as string | null | undefined,
+        alamat: values.alamat as string | null | undefined
+      },
+      { allowLegacyOnly: true }
+    );
+    Object.assign(values, resolved);
+    return this.repository.create(values);
   }
 
   private async createLayananAsync(
@@ -80,6 +131,49 @@ export class MasterService {
     const values = this.pick(body);
     if (Object.keys(values).length === 0) {
       throw ApiError.validation('Tidak ada perubahan');
+    }
+
+    if (this.definition.path === '/staf') {
+      const hasAddressField = [
+        'province_id',
+        'regency_id',
+        'district_id',
+        'village_id',
+        'street_address',
+        'house_number',
+        'rt',
+        'rw',
+        'postal_code',
+        'alamat'
+      ].some((k) => k in values);
+      if (hasAddressField) {
+        const existing = await this.repository.findById(id);
+        const resolved = await this.wilayahService.resolveAndValidateAddress(
+          {
+            province_id:
+              'province_id' in values ? (values.province_id as string | null) : (existing?.province_id as string | null),
+            regency_id:
+              'regency_id' in values ? (values.regency_id as string | null) : (existing?.regency_id as string | null),
+            district_id:
+              'district_id' in values ? (values.district_id as string | null) : (existing?.district_id as string | null),
+            village_id:
+              'village_id' in values ? (values.village_id as string | null) : (existing?.village_id as string | null),
+            street_address:
+              'street_address' in values
+                ? (values.street_address as string | null)
+                : (existing?.street_address as string | null),
+            house_number:
+              'house_number' in values ? (values.house_number as string | null) : (existing?.house_number as string | null),
+            rt: 'rt' in values ? (values.rt as string | null) : (existing?.rt as string | null),
+            rw: 'rw' in values ? (values.rw as string | null) : (existing?.rw as string | null),
+            postal_code:
+              'postal_code' in values ? (values.postal_code as string | null) : (existing?.postal_code as string | null),
+            alamat: 'alamat' in values ? (values.alamat as string | null) : (existing?.alamat as string | null)
+          },
+          { allowLegacyOnly: true }
+        );
+        Object.assign(values, resolved);
+      }
     }
 
     if (this.definition.path === '/layanan' && values.nama !== undefined) {

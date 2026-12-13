@@ -87,10 +87,31 @@ export class InventarisRepository {
   }
 
   async listObat(limit: number, term: string | null, obatId: string | null = null): Promise<Record<string, unknown>[]> {
+    const paged = await this.listObatPaged({ page: 1, limit, term, obatId });
+    return paged.rows;
+  }
+
+  async listObatPaged(input: {
+    page: number;
+    limit: number;
+    term: string | null;
+    obatId?: string | null;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
     await this.#ensureStokColumn();
+    const offset = (input.page - 1) * input.limit;
+    const countRes = await db.query<{ total: number }>(
+      `DECLARE @oid UNIQUEIDENTIFIER = TRY_CAST(@obat_id AS UNIQUEIDENTIFIER);
+       SELECT COUNT(*) AS total
+         FROM [Obat] o
+        WHERE (@oid IS NULL OR o.obat_id = @oid)
+          AND (@term IS NULL OR o.nama_generik LIKE @term OR o.nama_dagang LIKE @term OR o.kode LIKE @term)`,
+      { term: input.term, obat_id: input.obatId ?? null }
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
     const result = await db.query<Record<string, unknown>>(
       `DECLARE @oid UNIQUEIDENTIFIER = TRY_CAST(@obat_id AS UNIQUEIDENTIFIER);
-       SELECT TOP (@limit) o.obat_id, o.kode, o.nama_generik, o.nama_dagang, o.kategori,
+       SELECT o.obat_id, o.kode, o.nama_generik, o.nama_dagang, o.kategori,
               o.golongan, o.kekuatan, o.bentuk, o.satuan, o.stok_minimum, o.aktif,
               ISNULL(o.stok_saat_ini, ISNULL(SUM(sb.jumlah), 0)) AS stok_saat_ini,
               ISNULL(o.stok_saat_ini, ISNULL(SUM(sb.jumlah), 0)) AS stok_total,
@@ -102,17 +123,18 @@ export class InventarisRepository {
            SELECT TOP 1 h.harga_jual
              FROM [Harga_Obat] h
             WHERE h.obat_id = o.obat_id
-              AND (h.berlaku_sampai IS NULL OR h.berlaku_sampai >= CAST(SYSDATETIME() AS DATE))
+              AND (h.berlaku_sampai IS NULL OR h.berlaku_sampai >= CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE))
             ORDER BY CASE WHEN h.berlaku_sampai IS NULL THEN 0 ELSE 1 END ASC, h.berlaku_dari DESC
          ) ho
         WHERE (@oid IS NULL OR o.obat_id = @oid)
           AND (@term IS NULL OR o.nama_generik LIKE @term OR o.nama_dagang LIKE @term OR o.kode LIKE @term)
         GROUP BY o.obat_id, o.kode, o.nama_generik, o.nama_dagang, o.kategori,
                  o.golongan, o.kekuatan, o.bentuk, o.satuan, o.stok_minimum, o.stok_saat_ini, o.aktif, ho.harga_jual
-        ORDER BY o.nama_generik ASC`,
-      { limit, term, obat_id: obatId }
+        ORDER BY o.nama_generik ASC
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { offset, limit: input.limit, term: input.term, obat_id: input.obatId ?? null }
     );
-    return result.recordset;
+    return { rows: result.recordset, total };
   }
 
   async findObat(id: string): Promise<string | null> {

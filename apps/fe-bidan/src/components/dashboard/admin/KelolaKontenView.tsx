@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { apiClient, resolveMediaUrl } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { NotifyFn } from '../helpers';
@@ -64,6 +64,9 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
   const [error, setError] = useState<string>('');
   const [filterTipe, setFilterTipe] = useState<string>('SEMUA');
   const [kontenPage, setKontenPage] = useState<number>(1);
+  const [perPage, setPerPage] = useState<number>(10);
+  const [total, setTotal] = useState<number>(0);
+  const [lastPage, setLastPage] = useState<number>(1);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editing, setEditing] = useState<KontenRow | null>(null);
   const [form, setForm] = useState({ ...emptyForm });
@@ -72,22 +75,32 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
   const [uploading, setUploading] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await apiClient.post('/konten/list', { limit: 200 });
-      setRows(Array.isArray(res.data?.data) ? res.data.data : []);
+      const res = await apiClient.post('/konten/list', {
+        page: kontenPage,
+        limit: perPage,
+        tipe: filterTipe !== 'SEMUA' ? filterTipe : undefined
+      });
+      const list = Array.isArray(res.data?.data) ? res.data.data : [];
+      const meta = res.data?.meta;
+      setRows(list);
+      setTotal(Number(meta?.total ?? list.length));
+      const nextLast = Math.max(1, Number(meta?.last_page ?? meta?.total_pages ?? 1));
+      setLastPage(nextLast);
+      if (kontenPage > nextLast) setKontenPage(nextLast);
     } catch (err) {
       setError(pesanErrorApi(err, 'Gagal memuat daftar konten halaman publik.'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [kontenPage, perPage, filterTipe]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    void loadData();
+  }, [loadData]);
 
   const openCreate = () => {
     setEditing(null);
@@ -211,8 +224,6 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
     }
   };
 
-  const filtered = rows.filter((r) => filterTipe === 'SEMUA' || r.tipe === filterTipe);
-
   return (
     <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
       <div style={{ padding: '1.25rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -265,14 +276,14 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
               </tr>
             </thead>
             <tbody>
-              {filtered.length === 0 ? (
+              {rows.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
                     Belum ada konten untuk kategori ini.
                   </td>
                 </tr>
               ) : (
-                filtered.slice((kontenPage - 1) * 10, kontenPage * 10).map((row) => (
+                rows.map((row) => (
                   <tr key={row.konten_id}>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -344,8 +355,14 @@ export const KelolaKontenView: React.FC<KelolaKontenViewProps> = ({ notify }) =>
           </table>
           <Pagination
             currentPage={kontenPage}
-            totalPages={Math.max(1, Math.ceil(filtered.length / 10))}
+            totalPages={lastPage}
+            perPage={perPage}
+            total={total}
             onPageChange={setKontenPage}
+            onPerPageChange={(nextLimit) => {
+              setPerPage(nextLimit);
+              setKontenPage(1);
+            }}
           />
         </div>
       )}

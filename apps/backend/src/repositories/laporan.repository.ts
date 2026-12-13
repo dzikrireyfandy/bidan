@@ -404,14 +404,42 @@ export class LaporanRepository {
   }
 
   async listKonten(limit: number): Promise<Record<string, unknown>[]> {
-    const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) * FROM [Konten_Publik]
+    const paged = await this.listKontenPaged({ page: 1, limit });
+    return paged.rows;
+  }
+
+  async listKontenPaged(input: {
+    page: number;
+    limit: number;
+    tipe?: string | null;
+    search?: string | null;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const tipe = input.tipe?.trim() && input.tipe.trim() !== 'SEMUA' ? input.tipe.trim() : null;
+    const term = input.search?.trim() ? `%${input.search.trim()}%` : null;
+
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total
+         FROM [Konten_Publik]
         WHERE ISNULL(dihapus, 0) = 0
           AND tipe IN (N'TESTIMONI', N'EDUKASI')
-        ORDER BY urutan ASC, updated_at DESC`,
-      { limit }
+          AND (@tipe IS NULL OR tipe = @tipe)
+          AND (@term IS NULL OR judul LIKE @term OR isi LIKE @term)`,
+      { tipe, term }
     );
-    return result.recordset;
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT * FROM [Konten_Publik]
+        WHERE ISNULL(dihapus, 0) = 0
+          AND tipe IN (N'TESTIMONI', N'EDUKASI')
+          AND (@tipe IS NULL OR tipe = @tipe)
+          AND (@term IS NULL OR judul LIKE @term OR isi LIKE @term)
+        ORDER BY urutan ASC, updated_at DESC
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { offset, limit: input.limit, tipe, term }
+    );
+    return { rows: result.recordset, total };
   }
 
   async findKontenById(id: string): Promise<Record<string, unknown> | undefined> {
@@ -462,9 +490,31 @@ export class LaporanRepository {
   }
 
   async listNotifikasi(limit: number): Promise<Record<string, unknown>[]> {
+    const paged = await this.listNotifikasiPaged({ page: 1, limit });
+    return paged.rows;
+  }
+
+  async listNotifikasiPaged(input: {
+    page: number;
+    limit: number;
+    status?: string | null;
+    search?: string | null;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const status = input.status?.trim() && input.status.trim() !== 'SEMUA' ? input.status.trim() : null;
+    const term = input.search?.trim() ? `%${input.search.trim()}%` : null;
+
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total
+         FROM [Notifikasi_Log] n
+        WHERE (@status IS NULL OR n.status = @status)
+          AND (@term IS NULL OR n.tujuan LIKE @term OR n.pesan LIKE @term OR n.jenis LIKE @term)`,
+      { status, term }
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
     const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit)
-              n.notif_id,
+      `SELECT n.notif_id,
               n.reservasi_id,
               n.jenis,
               n.tujuan,
@@ -500,10 +550,13 @@ export class LaporanRepository {
                OR (r.pasien_id IS NULL AND ps.email = n.tujuan)
             ORDER BY CASE WHEN ps.pasien_id = r.pasien_id THEN 0 ELSE 1 END ASC
          ) pInfo
-        ORDER BY n.created_at DESC`,
-      { limit }
+        WHERE (@status IS NULL OR n.status = @status)
+          AND (@term IS NULL OR n.tujuan LIKE @term OR n.pesan LIKE @term OR n.jenis LIKE @term)
+        ORDER BY n.created_at DESC
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { offset, limit: input.limit, status, term }
     );
-    return result.recordset;
+    return { rows: result.recordset, total };
   }
 
   async kirimUlangNotifikasi(id: string): Promise<Record<string, unknown> | undefined> {
@@ -516,14 +569,120 @@ export class LaporanRepository {
   }
 
   async listAudit(limit: number, periode: Periode): Promise<Record<string, unknown>[]> {
-    const result = await db.query<Record<string, unknown>>(
-      `SELECT TOP (@limit) l.*, a.username
+    const paged = await this.listAuditPaged({
+      page: 1,
+      limit,
+      periode
+    });
+    return paged.rows;
+  }
+
+  private buildAuditFilterSql(input: {
+    periode: Periode;
+    aksi?: string | null;
+    search?: string | null;
+  }): { whereSql: string; params: Record<string, unknown> } {
+    const rawAksi = input.aksi?.trim().toUpperCase() || null;
+    const aksiFilter = rawAksi && rawAksi !== 'SEMUA' ? rawAksi : null;
+    const term = input.search?.trim() ? `%${input.search.trim()}%` : null;
+
+    const whereSql = `WHERE (@dari IS NULL OR l.waktu >= CAST(@dari AS DATETIME2))
+          AND (@sampai IS NULL OR l.waktu < DATEADD(DAY, 1, CAST(@sampai AS DATETIME2)))
+          AND (
+            @aksiFilter IS NULL
+            OR (@aksiFilter = 'LOGIN' AND (l.aksi = 'LOGIN' OR LOWER(l.aksi) LIKE '%login%'))
+            OR (@aksiFilter = 'UPDATE' AND (l.aksi = 'UPDATE' AND LOWER(l.aksi) NOT LIKE '%login%'))
+            OR (@aksiFilter NOT IN ('LOGIN', 'UPDATE') AND (l.aksi LIKE '%' + @aksiFilter + '%' OR l.tabel LIKE '%' + @aksiFilter + '%'))
+          )
+          AND (
+            @term IS NULL
+            OR l.user_ref LIKE @term
+            OR l.aksi LIKE @term
+            OR l.tabel LIKE @term
+            OR l.id_baris LIKE @term
+            OR l.ip_address LIKE @term
+            OR l.keterangan LIKE @term
+            OR a.username LIKE @term
+          )`;
+
+    return {
+      whereSql,
+      params: {
+        dari: input.periode.dari ?? null,
+        sampai: input.periode.sampai ?? null,
+        aksiFilter,
+        term
+      }
+    };
+  }
+
+  private resolveAuditOrderSql(sortBy?: string, sortDir?: string): string {
+    const sortMap: Record<string, string> = {
+      waktu: 'l.waktu',
+      log_id: 'l.log_id',
+      aksi: 'l.aksi',
+      tabel: 'l.tabel',
+      user_ref: 'l.user_ref'
+    };
+    const col = sortMap[sortBy ?? 'waktu'] ?? 'l.waktu';
+    const dir = String(sortDir ?? 'DESC').toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+    return `${col} ${dir}, l.log_id DESC`;
+  }
+
+  async listAuditPaged(input: {
+    page: number;
+    limit: number;
+    periode: Periode;
+    aksi?: string | null;
+    search?: string | null;
+    sortBy?: string;
+    sortDir?: string;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const { whereSql, params } = this.buildAuditFilterSql(input);
+    const orderSql = this.resolveAuditOrderSql(input.sortBy, input.sortDir);
+
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total
          FROM [Audit_Log] l
          LEFT JOIN [Akun_Pengguna] a ON a.akun_id = l.akun_id
-        WHERE (@dari IS NULL OR l.waktu >= CAST(@dari AS DATETIME2))
-          AND (@sampai IS NULL OR l.waktu < DATEADD(DAY, 1, CAST(@sampai AS DATETIME2)))
-        ORDER BY l.waktu DESC`,
-      { limit, ...periode }
+        ${whereSql}`,
+      params
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT l.log_id, l.akun_id, l.aksi, l.tabel, l.id_baris, l.ip_address,
+              l.waktu, l.user_ref, l.keterangan,
+              a.username, a.peran
+         FROM [Audit_Log] l
+         LEFT JOIN [Akun_Pengguna] a ON a.akun_id = l.akun_id
+        ${whereSql}
+        ORDER BY ${orderSql}
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { ...params, offset, limit: input.limit }
+    );
+    return { rows: result.recordset, total };
+  }
+
+  async listAuditForExport(input: {
+    periode: Periode;
+    aksi?: string | null;
+    search?: string | null;
+    sortBy?: string;
+    sortDir?: string;
+  }): Promise<Record<string, unknown>[]> {
+    const { whereSql, params } = this.buildAuditFilterSql(input);
+    const orderSql = this.resolveAuditOrderSql(input.sortBy, input.sortDir);
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT l.log_id, l.akun_id, l.aksi, l.tabel, l.id_baris, l.ip_address,
+              l.waktu, l.user_ref, l.keterangan,
+              a.username, a.peran
+         FROM [Audit_Log] l
+         LEFT JOIN [Akun_Pengguna] a ON a.akun_id = l.akun_id
+        ${whereSql}
+        ORDER BY ${orderSql}`,
+      params
     );
     return result.recordset;
   }

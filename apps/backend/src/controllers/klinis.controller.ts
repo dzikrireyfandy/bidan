@@ -96,7 +96,8 @@ export const simpanRme = asyncHandler(async (req, res) => {
 
 export const listRme = asyncHandler(async (req, res) => {
   const body = req.validated?.body as RmeListInput;
-  return respond.ok(res, await service.listRme(body));
+  const result = await service.listRmePaged(body);
+  return respond.ok(res, result.rows, result.meta);
 });
 
 export const detailRme = asyncHandler(async (req, res) => {

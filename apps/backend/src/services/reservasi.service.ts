@@ -12,13 +12,29 @@ import type {
 export class ReservasiService {
   constructor(private readonly repository: ReservasiRepository = new ReservasiRepository()) {}
 
-  list(body: ReservasiListInput): Promise<{ data: Record<string, unknown>[]; total: number; page: number; total_pages: number }> {
+  list(body: ReservasiListInput): Promise<{
+    data: Record<string, unknown>[];
+    total: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+  }> {
     const limit = paginate(body.limit, 10, 200);
     const page = Math.max(1, body.page ?? 1);
-    return this.repository.list(limit, body.tanggal ?? null, page).then(({ data, total }) => ({
+    const search = body.search ?? body.q ?? null;
+    const hasFilter = Boolean(body.status || body.layanan_id || search);
+    const listPromise = hasFilter
+      ? this.repository.list(limit, body.tanggal ?? null, page, {
+          status: body.status ?? null,
+          layananId: body.layanan_id ?? null,
+          search
+        })
+      : this.repository.list(limit, body.tanggal ?? null, page);
+    return listPromise.then(({ data, total }) => ({
       data,
       total,
       page,
+      limit,
       total_pages: Math.max(1, Math.ceil(total / limit))
     }));
   }

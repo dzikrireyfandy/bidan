@@ -135,6 +135,9 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
   const [rmeSavedList, setRmeSavedList] = useState<RmeSavedRow[]>([]);
   const [rmeSearchTerm, setRmeSearchTerm] = useState<string>('');
   const [rmeCurrentPage, setRmeCurrentPage] = useState<number>(1);
+  const [rmePerPage, setRmePerPage] = useState<number>(10);
+  const [rmeTotal, setRmeTotal] = useState<number>(0);
+  const [rmeLastPage, setRmeLastPage] = useState<number>(1);
   const [selectedRow, setSelectedRow] = useState<RmeSavedRow | null>(null);
   const [detailData, setDetailData] = useState<RmeDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState<boolean>(false);
@@ -145,31 +148,45 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
 
   useEffect(() => {
     let active = true;
-    setListLoading(true);
-    setListError('');
-    apiClient
-      .post('/klinis/rme/list', { limit: 100 })
-      .then((res) => {
-        if (!active) return;
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          setRmeSavedList(res.data.data.map((item: any) => mapRmeRow(item)));
-        } else {
+    const timer = setTimeout(() => {
+      setListLoading(true);
+      setListError('');
+      apiClient
+        .post('/klinis/rme/list', {
+          page: rmeCurrentPage,
+          limit: rmePerPage,
+          search: rmeSearchTerm.trim() || undefined
+        })
+        .then((res) => {
+          if (!active) return;
+          if (res.data?.data && Array.isArray(res.data.data)) {
+            setRmeSavedList(res.data.data.map((item: any) => mapRmeRow(item)));
+            const meta = res.data?.meta;
+            setRmeTotal(Number(meta?.total ?? res.data.data.length));
+            const nextLast = Math.max(1, Number(meta?.last_page ?? meta?.total_pages ?? 1));
+            setRmeLastPage(nextLast);
+            if (rmeCurrentPage > nextLast) setRmeCurrentPage(nextLast);
+          } else {
+            setRmeSavedList([]);
+            setRmeTotal(0);
+            setRmeLastPage(1);
+          }
+        })
+        .catch((err) => {
+          if (!active) return;
+          setListError(pesanErrorApi(err, 'Gagal memuat riwayat pemeriksaan RME.'));
           setRmeSavedList([]);
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        setListError(pesanErrorApi(err, 'Gagal memuat riwayat pemeriksaan RME.'));
-        setRmeSavedList([]);
-      })
-      .finally(() => {
-        if (active) setListLoading(false);
-      });
+        })
+        .finally(() => {
+          if (active) setListLoading(false);
+        });
+    }, 200);
 
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [refreshToken, listReloadKey]);
+  }, [refreshToken, listReloadKey, rmeCurrentPage, rmePerPage, rmeSearchTerm]);
 
   const handleOpenDetail = async (item: RmeSavedRow) => {
     const targetId = item.pemeriksaan_id || item.kunjungan_id;
@@ -204,19 +221,8 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
     setDetailError('');
   };
 
-  const filteredRme = rmeSavedList.filter((item) => {
-    if (!rmeSearchTerm.trim()) return true;
-    const q = rmeSearchTerm.toLowerCase();
-    return (
-      item.id.toLowerCase().includes(q) ||
-      item.pasien_nama.toLowerCase().includes(q) ||
-      item.nik.toLowerCase().includes(q) ||
-      item.diagnosa.toLowerCase().includes(q) ||
-      item.tindakan.toLowerCase().includes(q)
-    );
-  });
-  const rmeTotalPages = Math.max(1, Math.ceil(filteredRme.length / 10));
-  const pagedRme = filteredRme.slice((rmeCurrentPage - 1) * 10, rmeCurrentPage * 10);
+  const rmeTotalPages = rmeLastPage;
+  const pagedRme = rmeSavedList;
 
   return (
     <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -333,14 +339,17 @@ export const RmeRiwayatView: React.FC<RmeRiwayatViewProps> = ({ onStartKoreksi, 
         </table>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.25rem 1.25rem', borderTop: '1px solid #e2e8f0', fontSize: '0.8rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
-        <span>
-          Halaman {rmeCurrentPage} dari {rmeTotalPages} ({filteredRme.length} catatan)
-        </span>
+      <div style={{ borderTop: '1px solid #e2e8f0' }}>
         <Pagination
           currentPage={rmeCurrentPage}
           totalPages={rmeTotalPages}
+          perPage={rmePerPage}
+          total={rmeTotal}
           onPageChange={setRmeCurrentPage}
+          onPerPageChange={(nextLimit) => {
+            setRmePerPage(nextLimit);
+            setRmeCurrentPage(1);
+          }}
         />
       </div>
 

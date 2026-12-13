@@ -9,6 +9,7 @@ import {
   alergiUpdateSchema,
   konfirmasiRedFlagSchema,
   pasienSearchSchema,
+  updatePasienSchema,
   walkInSchema
 } from '../../validation/pasien';
 import { P, SEMUA_STAF } from '../../auth/profiles';
@@ -20,6 +21,7 @@ import {
   listPasien,
   rmeDetail,
   updateAlergi,
+  updatePasien,
   walkIn
 } from '../../controllers/pasien.controller';
 
@@ -55,6 +57,21 @@ defineRoute(
   requireProfiles(P.SUPERADMIN, P.ADMIN_LOKAL, P.RESEPSIONIS),
   validate({ body: walkInSchema }),
   walkIn
+);
+
+defineRoute(
+  router,
+  {
+    method: 'patch',
+    path: '/pasien/:id',
+    auth: true,
+    profiles: SEMUA_STAF,
+    schemas: { params: idParams, body: updatePasienSchema }
+  },
+  authenticate,
+  requireProfiles(...SEMUA_STAF),
+  validate({ params: idParams, body: updatePasienSchema }),
+  updatePasien
 );
 
 defineRoute(

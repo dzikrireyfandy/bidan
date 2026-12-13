@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { uuidSchema } from './common';
+import { birthDateSchema, structuredAddressFields, uuidSchema } from './common';
 import type { MasterConfig } from '../repositories/master.repository';
 import type { Profile } from '../types';
 import { ADMIN_LOKAL, P, SEMUA_STAF } from '../auth/profiles';
@@ -52,8 +52,11 @@ export const updateMasterSchema = (definition: MasterDefinition): z.ZodObject<Re
   );
 
 export const masterListSchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(500).optional(),
-  offset: z.coerce.number().int().min(0).optional()
+  offset: z.coerce.number().int().min(0).optional(),
+  q: z.string().trim().max(100).optional(),
+  search: z.string().trim().max(100).optional()
 });
 
 /**
@@ -388,7 +391,16 @@ export const MASTER_DEFINITIONS: MasterDefinition[] = [
         'status_kepegawaian',
         'tgl_masuk',
         'aktif',
-        'email'
+        'email',
+        'province_id',
+        'regency_id',
+        'district_id',
+        'village_id',
+        'street_address',
+        'house_number',
+        'rt',
+        'rw',
+        'postal_code'
       ],
       orderBy: 'nama'
     },
@@ -396,16 +408,25 @@ export const MASTER_DEFINITIONS: MasterDefinition[] = [
       nip: field(text(30), true),
       nama: NAMA(),
       jenis_kelamin: field(text(20), true),
-      tgl_lahir: field(date()),
+      tgl_lahir: field(birthDateSchema),
       no_telepon: TEXT_OPT(20),
-      alamat: TEXT_OPT(255),
+      alamat: TEXT_OPT(500),
       profesi_id: field(uuid(), true),
       unit_id: UUID_OPT(),
       jabatan: TEXT_OPT(100),
       status_kepegawaian: TEXT_OPT(30),
       tgl_masuk: field(date()),
       aktif: AKTIF(),
-      email: field(email())
+      email: field(email()),
+      province_id: field(structuredAddressFields.province_id),
+      regency_id: field(structuredAddressFields.regency_id),
+      district_id: field(structuredAddressFields.district_id),
+      village_id: field(structuredAddressFields.village_id),
+      street_address: field(structuredAddressFields.street_address),
+      house_number: field(structuredAddressFields.house_number),
+      rt: field(structuredAddressFields.rt),
+      rw: field(structuredAddressFields.rw),
+      postal_code: field(structuredAddressFields.postal_code)
     },
     read: ADMIN_LOKAL,
     create: ADMIN_LOKAL,

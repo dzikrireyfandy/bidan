@@ -26,6 +26,73 @@ export class MasterRepository {
     return result.recordset;
   }
 
+  async listPaged(
+    limit: number,
+    offset: number,
+    search?: string | null
+  ): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const order = this.validateColumn(this.config.orderBy ?? this.config.pk);
+    const term = search?.trim() ? `%${search.trim()}%` : null;
+
+    if (this.config.table === '[Staf]') {
+      const countRes = await db.query<{ total: number }>(
+        `SELECT COUNT(*) AS total
+           FROM [Staf] s
+          WHERE @term IS NULL OR s.nama LIKE @term OR s.nip LIKE @term OR s.jabatan LIKE @term OR s.alamat LIKE @term`,
+        { term }
+      );
+      const total = Number(countRes.recordset[0]?.total ?? 0);
+      const result = await db.query<Record<string, unknown>>(
+        `SELECT s.*,
+                CONVERT(VARCHAR(10), s.tgl_lahir, 23) AS tgl_lahir,
+                CONVERT(VARCHAR(10), s.tgl_masuk, 23) AS tgl_masuk,
+                pr.nama AS profesi_nama,
+                up.nama AS unit_nama,
+                wp.nama AS province_name,
+                wr.nama AS regency_name,
+                wd.nama AS district_name,
+                wv.nama AS village_name
+           FROM [Staf] s
+           LEFT JOIN [Profesi] pr ON pr.profesi_id = s.profesi_id
+           LEFT JOIN [Unit_Pelayanan] up ON up.unit_id = s.unit_id
+           LEFT JOIN dbo.[Wilayah_Provinsi] wp ON wp.province_id = s.province_id
+           LEFT JOIN dbo.[Wilayah_Kabupaten] wr ON wr.regency_id = s.regency_id
+           LEFT JOIN dbo.[Wilayah_Kecamatan] wd ON wd.district_id = s.district_id
+           LEFT JOIN dbo.[Wilayah_Kelurahan] wv ON wv.village_id = s.village_id
+          WHERE @term IS NULL OR s.nama LIKE @term OR s.nip LIKE @term OR s.jabatan LIKE @term OR s.alamat LIKE @term
+          ORDER BY s.${order} ASC
+         OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+        { offset, limit, term }
+      );
+      return { rows: result.recordset, total };
+    }
+
+    const searchableCols = ['nama', 'kode', 'kategori'].filter((c) => this.config.columns.includes(c));
+    const whereClause =
+      term && searchableCols.length > 0
+        ? `WHERE (${searchableCols.map((c) => `${c} LIKE @term`).join(' OR ')})`
+        : '';
+
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total FROM ${this.config.table} ${whereClause}`,
+      { term }
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT * FROM ${this.config.table} ${whereClause} ORDER BY ${order} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { offset, limit, term }
+    );
+    return { rows: result.recordset, total };
+  }
+
+  async findById(id: string): Promise<Record<string, unknown> | undefined> {
+    const result = await db.query<Record<string, unknown>>(
+      `SELECT TOP 1 * FROM ${this.config.table} WHERE ${this.config.pk} = @id`,
+      { id }
+    );
+    return result.recordset[0];
+  }
+
   async create(values: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
     const keys = Object.keys(values).map((key) => this.validateColumn(key));
     const columns = keys.join(', ');

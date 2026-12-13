@@ -12,8 +12,28 @@ const JADWAL_COLUMNS = [
 ] as const;
 
 export class ReservasiRepository {
-  async list(limit: number, tanggal: string | null, page: number): Promise<{ data: Record<string, unknown>[]; total: number }> {
+  async list(
+    limit: number,
+    tanggal: string | null,
+    page: number,
+    filters?: { status?: string | null; layananId?: string | null; search?: string | null }
+  ): Promise<{ data: Record<string, unknown>[]; total: number }> {
     const offset = (Math.max(1, page) - 1) * limit;
+    const status = filters?.status && filters.status !== 'SEMUA' ? filters.status : null;
+    const layananId = filters?.layananId && filters.layananId !== 'SEMUA' ? filters.layananId : null;
+    const term = filters?.search?.trim() ? `%${filters.search.trim()}%` : null;
+
+    const whereSql = `WHERE (@tanggal IS NULL OR CAST(j.tanggal AS VARCHAR(10)) = @tanggal)
+          AND (@status IS NULL OR r.status = @status)
+          AND (@layananId IS NULL OR CAST(r.layanan_id AS VARCHAR(40)) = @layananId)
+          AND (
+            @term IS NULL
+            OR p.nama LIKE @term
+            OR RTRIM(p.nik) LIKE @term
+            OR p.no_rm LIKE @term
+            OR ('A' + RIGHT('000' + CAST(ISNULL(r.nomor_antrean, 0) AS VARCHAR(10)), 3)) LIKE @term
+          )`;
+
     const [rows, countRes] = await Promise.all([
       db.query<Record<string, unknown>>(
         `SELECT r.reservasi_id, r.pasien_id, p.no_rm, p.nama AS nama_pasien, RTRIM(p.nik) AS nik_pasien,
@@ -29,16 +49,17 @@ export class ReservasiRepository {
            JOIN [Pasien] p ON p.pasien_id = r.pasien_id
            JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
            LEFT JOIN [Layanan_Medis] l ON l.layanan_id = r.layanan_id
-          WHERE (@tanggal IS NULL OR CAST(j.tanggal AS VARCHAR(10)) = @tanggal)
+          ${whereSql}
           ORDER BY j.tanggal DESC, r.nomor_antrean ASC
           OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
-        { limit, tanggal, offset }
+        { limit, tanggal, offset, status, layananId, term }
       ),
       db.query<{ total: number }>(
         `SELECT COUNT(*) AS total FROM [Reservasi] r
+           JOIN [Pasien] p ON p.pasien_id = r.pasien_id
            JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
-          WHERE (@tanggal IS NULL OR CAST(j.tanggal AS VARCHAR(10)) = @tanggal)`,
-        { tanggal }
+          ${whereSql}`,
+        { tanggal, status, layananId, term }
       )
     ]);
     return { data: rows.recordset, total: Number(countRes.recordset[0]?.total ?? 0) };

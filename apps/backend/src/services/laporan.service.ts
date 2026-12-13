@@ -588,6 +588,33 @@ export class LaporanService {
     return this.repository.listKonten(paginate(body.limit, 100, 200));
   }
 
+  async listKontenPaged(body: PeriodeInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: { current_page: number; per_page: number; total: number; last_page: number; page: number; limit: number; total_pages: number };
+  }> {
+    const page = Math.max(1, Number(body.page ?? 1));
+    const perPage = paginate(body.limit, 10, 200);
+    const { rows, total } = await this.repository.listKontenPaged({
+      page,
+      limit: perPage,
+      tipe: body.tipe ?? null,
+      search: body.search ?? body.q ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: lastPage,
+        page,
+        limit: perPage,
+        total_pages: lastPage
+      }
+    };
+  }
+
   private async auditKonten(
     auth: { akunId?: string; peran?: string } | undefined,
     aksi: string,
@@ -687,6 +714,33 @@ export class LaporanService {
     return this.repository.listNotifikasi(paginate(body.limit, 100, 200));
   }
 
+  async listNotifikasiPaged(body: PeriodeInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: { current_page: number; per_page: number; total: number; last_page: number; page: number; limit: number; total_pages: number };
+  }> {
+    const page = Math.max(1, Number(body.page ?? 1));
+    const perPage = paginate(body.limit, 10, 200);
+    const { rows, total } = await this.repository.listNotifikasiPaged({
+      page,
+      limit: perPage,
+      status: body.status ?? null,
+      search: body.search ?? body.q ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: lastPage,
+        page,
+        limit: perPage,
+        total_pages: lastPage
+      }
+    };
+  }
+
   async kirimUlangNotifikasi(id: string): Promise<Record<string, unknown>> {
     const row = await this.repository.kirimUlangNotifikasi(id);
     if (!row) {
@@ -700,6 +754,98 @@ export class LaporanService {
 
   listAudit(body: PeriodeInput): Promise<Record<string, unknown>[]> {
     return this.repository.listAudit(paginate(body.limit, 10000, 50000), periodeOf(body));
+  }
+
+  async listAuditPaged(body: PeriodeInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: { current_page: number; per_page: number; total: number; last_page: number; page: number; limit: number; total_pages: number };
+  }> {
+    const page = Math.max(1, Number(body.page ?? 1));
+    const perPage = paginate(body.limit, 20, 200);
+    const { rows, total } = await this.repository.listAuditPaged({
+      page,
+      limit: perPage,
+      periode: periodeOf(body),
+      aksi: body.aksi ?? null,
+      search: body.search ?? body.q ?? null,
+      sortBy: body.sort_by,
+      sortDir: body.sort_dir
+    });
+    const lastPage = Math.max(1, Math.ceil(total / perPage));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: perPage,
+        total,
+        last_page: lastPage,
+        page,
+        limit: perPage,
+        total_pages: lastPage
+      }
+    };
+  }
+
+  async exportAuditCsv(body: PeriodeInput): Promise<{ filename: string; buffer: Buffer }> {
+    const rows = await this.repository.listAuditForExport({
+      periode: periodeOf(body),
+      aksi: body.aksi ?? null,
+      search: body.search ?? body.q ?? null,
+      sortBy: body.sort_by,
+      sortDir: body.sort_dir
+    });
+
+    const escapeCsvCell = (val: unknown): string => {
+      const str = val === null || val === undefined ? '' : String(val);
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return `"${str}"`;
+    };
+
+    const headers = [
+      'Log ID',
+      'Waktu Aktivitas',
+      'Pengguna',
+      'Peran',
+      'Aksi',
+      'Target Tabel',
+      'ID Baris',
+      'Alamat IP',
+      'Detail Aktivitas'
+    ];
+
+    const lines: string[] = [headers.map(escapeCsvCell).join(',')];
+    for (const r of rows) {
+      const waktuStr = r.waktu
+        ? new Date(String(r.waktu)).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
+        : '-';
+      const userStr = String(r.user_ref || r.username || r.akun_id || 'Sistem');
+      const rawPeran = String(r.peran || 'STAF');
+      const peranStr = rawPeran === 'DOKTER' ? 'BIDAN' : rawPeran;
+      lines.push(
+        [
+          r.log_id ?? '',
+          waktuStr,
+          userStr,
+          peranStr,
+          r.aksi ?? '',
+          r.tabel ?? '-',
+          r.id_baris ?? '-',
+          r.ip_address || '-',
+          r.keterangan || '-'
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    }
+
+    const csvString = `\uFEFF${lines.join('\r\n')}`;
+    const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+    return {
+      filename: `audit_log_bidan_ria_${todayWib}.csv`,
+      buffer: Buffer.from(csvString, 'utf8')
+    };
   }
 }
 

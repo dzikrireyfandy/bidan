@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
 import { formatSesiJam, formatSesiTanggal, mapReservasiRows, NotifyFn } from '../helpers';
@@ -14,6 +14,7 @@ interface AntreanViewProps {
 export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePendaftaran }) => {
   const [queueList, setQueueList] = useState<any[]>([]);
   const [sesiList, setSesiList] = useState<any[]>([]);
+  const [layananList, setLayananList] = useState<Array<{ layanan_id: string; nama: string }>>([]);
   const [queueStatusFilter, setQueueStatusFilter] = useState<QueueStatusFilter>('SEMUA');
   const [queueSearch, setQueueSearch] = useState<string>('');
   const [queueDateFilter, setQueueDateFilter] = useState<string>('');
@@ -21,6 +22,10 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
   const [activeQueueNum, setActiveQueueNum] = useState<string>('-');
   const [callAlert, setCallAlert] = useState<string | null>(null);
   const [antreanPage, setAntreanPage] = useState<number>(1);
+  const [perPage, setPerPage] = useState<number>(10);
+  const [total, setTotal] = useState<number>(0);
+  const [lastPage, setLastPage] = useState<number>(1);
+  const [loading, setLoading] = useState<boolean>(false);
   const [cancelTarget, setCancelTarget] = useState<any | null>(null);
   const [cancelAlasan, setCancelAlasan] = useState<string>('');
   const [cancelSaving, setCancelSaving] = useState<boolean>(false);
@@ -30,36 +35,32 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
   const [rescheduleError, setRescheduleError] = useState<string>('');
   const [rescheduleSaving, setRescheduleSaving] = useState<boolean>(false);
 
-  const refreshQueue = async (tanggalFilter = queueDateFilter) => {
+  const refreshQueue = useCallback(async () => {
+    setLoading(true);
     try {
-      const baseBody: Record<string, unknown> = { limit: 200, page: 1 };
-      if (tanggalFilter) {
-        baseBody.tanggal = tanggalFilter;
-      }
-      const firstRes = await apiClient.post('/reservasi/list', baseBody);
-      const firstRows: any[] = Array.isArray(firstRes.data?.data) ? firstRes.data.data : [];
-      const totalServerPages = Math.min(10, Math.max(1, Number(firstRes.data?.meta?.total_pages) || 1));
+      const body: Record<string, unknown> = {
+        page: antreanPage,
+        limit: perPage
+      };
+      if (queueDateFilter) body.tanggal = queueDateFilter;
+      if (queueStatusFilter !== 'SEMUA') body.status = queueStatusFilter;
+      if (queueLayananFilter !== 'SEMUA') body.layanan_id = queueLayananFilter;
+      if (queueSearch.trim()) body.search = queueSearch.trim();
 
-      if (totalServerPages > 1) {
-        const extraPromises = [];
-        for (let p = 2; p <= totalServerPages; p += 1) {
-          extraPromises.push(apiClient.post('/reservasi/list', { ...baseBody, page: p }));
-        }
-        const extraResponses = await Promise.all(extraPromises);
-        const combinedRows = [...firstRows];
-        for (const r of extraResponses) {
-          if (Array.isArray(r.data?.data)) {
-            combinedRows.push(...r.data.data);
-          }
-        }
-        setQueueList(mapReservasiRows(combinedRows));
-      } else {
-        setQueueList(mapReservasiRows(firstRows));
-      }
+      const res = await apiClient.post('/reservasi/list', body);
+      const rows: any[] = Array.isArray(res.data?.data) ? res.data.data : [];
+      const meta = res.data?.meta;
+      setQueueList(mapReservasiRows(rows));
+      setTotal(Number(meta?.total ?? rows.length));
+      const nextLast = Math.max(1, Number(meta?.last_page ?? meta?.total_pages ?? 1));
+      setLastPage(nextLast);
+      if (antreanPage > nextLast) setAntreanPage(nextLast);
     } catch {
       // Pertahankan daftar antrean sebelumnya bila jaringan gagal sesaat
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [antreanPage, perPage, queueDateFilter, queueStatusFilter, queueLayananFilter, queueSearch]);
 
   const refreshSesi = () => {
     apiClient
@@ -72,12 +73,20 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
 
   useEffect(() => {
     refreshSesi();
+    apiClient
+      .post('/layanan/list', { limit: 100 })
+      .then((res) => {
+        if (Array.isArray(res.data?.data)) setLayananList(res.data.data);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
-    refreshQueue(queueDateFilter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queueDateFilter]);
+    const t = setTimeout(() => {
+      void refreshQueue();
+    }, 200);
+    return () => clearTimeout(t);
+  }, [refreshQueue]);
 
   useEffect(() => {
     setAntreanPage(1);
@@ -170,29 +179,9 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
     }
   };
 
-  const queueLayananOptions = Array.from(
-    new Set(queueList.map((q) => String(q.layanan || '').trim()).filter(Boolean))
-  ).sort();
-
-  const filteredQueueList = queueList.filter((q) => {
-    if (queueStatusFilter !== 'SEMUA' && q.status !== queueStatusFilter) return false;
-    if (queueDateFilter && String(q.tanggal || '').slice(0, 10) !== queueDateFilter) return false;
-    if (queueLayananFilter !== 'SEMUA' && String(q.layanan || '').trim() !== queueLayananFilter) return false;
-    if (queueSearch.trim()) {
-      const s = queueSearch.toLowerCase().trim();
-      return (
-        String(q.no || '').toLowerCase().includes(s) ||
-        String(q.nama || '').toLowerCase().includes(s) ||
-        String(q.layanan || '').toLowerCase().includes(s)
-      );
-    }
-    return true;
-  });
-
-  const PAGE_SIZE = 10;
-  const computedTotalPages = Math.max(1, Math.ceil(filteredQueueList.length / PAGE_SIZE));
+  const computedTotalPages = lastPage;
   const safePage = Math.min(antreanPage, computedTotalPages);
-  const pagedQueueList = filteredQueueList.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pagedQueueList = queueList;
 
   return (
     <>
@@ -253,21 +242,19 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
         <div className="dash-card" style={{ padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
             <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-              {(
-                [
-                  { key: 'SEMUA', label: `Semua (${queueList.length})` },
-                  { key: 'MENUNGGU', label: `Menunggu (${queueList.filter((q) => q.status === 'MENUNGGU').length})` },
-                  { key: 'DIPANGGIL', label: `Dipanggil (${queueList.filter((q) => q.status === 'DIPANGGIL').length})` },
-                  { key: 'SELESAI', label: `Selesai (${queueList.filter((q) => q.status === 'SELESAI').length})` },
-                  { key: 'BATAL', label: `Dibatalkan (${queueList.filter((q) => q.status === 'BATAL').length})` }
-                ] as const
-              ).map((tab) => (
+                {[
+                  { key: 'SEMUA', label: 'Semua' },
+                  { key: 'MENUNGGU', label: 'Menunggu' },
+                  { key: 'DIPANGGIL', label: 'Dipanggil' },
+                  { key: 'SELESAI', label: 'Selesai' },
+                  { key: 'BATAL', label: 'Dibatalkan' }
+                ].map((tab) => (
                 <button
                   key={tab.key}
                   type="button"
                   className={`btn ${queueStatusFilter === tab.key ? 'btn-primary' : 'btn-secondary'}`}
                   style={{ padding: '0.4rem 0.75rem', fontSize: '0.75rem', borderRadius: '7px' }}
-                  onClick={() => setQueueStatusFilter(tab.key)}
+                  onClick={() => setQueueStatusFilter(tab.key as QueueStatusFilter)}
                 >
                   {tab.label}
                 </button>
@@ -289,8 +276,8 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                 style={{ width: '170px', padding: '0.38rem 2.25rem 0.38rem 0.65rem', fontSize: '0.78rem' }}
               >
                 <option value="SEMUA">Semua Layanan</option>
-                {queueLayananOptions.map((layanan) => (
-                  <option key={layanan} value={layanan}>{layanan}</option>
+                {layananList.map((l) => (
+                  <option key={l.layanan_id} value={l.layanan_id}>{l.nama}</option>
                 ))}
               </select>
               <input
@@ -326,7 +313,13 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
                 </tr>
               </thead>
               <tbody>
-                {pagedQueueList.length === 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '2.25rem', color: '#6b7280' }}>
+                      Memuat daftar antrean...
+                    </td>
+                  </tr>
+                ) : pagedQueueList.length === 0 ? (
                   <tr>
                     <td colSpan={7} style={{ padding: '2.25rem', textAlign: 'center', color: '#6b7280' }}>
                       Tidak ada data antrean pada filter ini.
@@ -447,7 +440,13 @@ export const AntreanView: React.FC<AntreanViewProps> = ({ notify, onNavigatePend
           <Pagination
             currentPage={safePage}
             totalPages={computedTotalPages}
+            perPage={perPage}
+            total={total}
             onPageChange={setAntreanPage}
+            onPerPageChange={(nextLimit) => {
+              setPerPage(nextLimit);
+              setAntreanPage(1);
+            }}
           />
         </div>
       </div>

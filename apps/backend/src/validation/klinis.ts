@@ -154,9 +154,12 @@ export const rmeSimpanSchema = z.object({
 });
 
 export const rmeListSchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
   pasien_id: uuidSchema.optional(),
-  nik: z.string().optional()
+  nik: z.string().optional(),
+  search: z.string().trim().max(100).optional(),
+  q: z.string().trim().max(100).optional()
 });
 
 export type LimitInput = z.infer<typeof klinisLimitSchema>;

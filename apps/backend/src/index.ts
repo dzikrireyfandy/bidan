@@ -2,6 +2,7 @@ import type { Server } from 'http';
 import createApp from './app';
 import config from './config/env';
 import db from './db/pool';
+import { ensureWilayahSeeded } from './db/wilayahSeeder';
 import { startJobs, stopJobs } from './jobs/cron';
 import { alamatPengirim, verifyMailer } from './jobs/mailer';
 
@@ -14,6 +15,9 @@ const start = async (): Promise<void> => {
   try {
     await db.connect();
     console.log(`✅ Database terhubung: ${config.DB_SERVER}/${config.DB_NAME}`);
+    ensureWilayahSeeded().catch((err) => {
+      console.warn('⚠️ Gagal auto-seed wilayah Indonesia:', err instanceof Error ? err.message : err);
+    });
   } catch (err) {
     console.error('❌ Gagal terhubung ke database:', err instanceof Error ? err.message : err);
     process.exit(1);

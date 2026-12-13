@@ -6,6 +6,7 @@ import type {
   AlergiUpdateBody,
   KonfirmasiRedFlagBody,
   PasienSearchInput,
+  UpdatePasienBody,
   WalkInBody
 } from '../validation/pasien';
 
@@ -13,7 +14,8 @@ const service = new PasienService();
 
 export const listIdentitas = asyncHandler(async (req, res) => {
   const body = req.validated?.body as PasienSearchInput;
-  return respond.ok(res, await service.listIdentitas(body.limit, body.q));
+  const result = await service.listIdentitasPaged(body);
+  return respond.ok(res, result.rows, result.meta);
 });
 
 export const walkIn = asyncHandler(async (req, res) => {
@@ -21,9 +23,16 @@ export const walkIn = asyncHandler(async (req, res) => {
   return respond.created(res, await service.walkIn(body));
 });
 
+export const updatePasien = asyncHandler(async (req, res) => {
+  const { id } = req.validated?.params as { id: string };
+  const body = req.validated?.body as UpdatePasienBody;
+  return respond.ok(res, await service.updatePasien(id, body));
+});
+
 export const listPasien = asyncHandler(async (req, res) => {
   const body = req.validated?.body as PasienSearchInput;
-  return respond.ok(res, await service.list(body.limit, body.q));
+  const result = await service.listPaged(body);
+  return respond.ok(res, result.rows, result.meta);
 });
 
 export const rmeDetail = asyncHandler(async (req, res) => {
@@ -57,6 +66,7 @@ export const exportRme = asyncHandler(async (req, res) => {
 export default {
   listIdentitas,
   walkIn,
+  updatePasien,
   listPasien,
   rmeDetail,
   addAlergi,

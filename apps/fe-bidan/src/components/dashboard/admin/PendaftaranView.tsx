@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../../api/client';
 import { pesanErrorApi } from '../../../api/errors';
-import { normalizeEmail, sanitizePhoneInput, validateEmail, validatePhone } from '../../../utils/validators';
+import {
+  getMinBirthDateIsoWib,
+  getTodayIsoWib,
+  normalizeEmail,
+  sanitizePhoneInput,
+  validateBirthdate,
+  validateEmail,
+  validatePhone
+} from '../../../utils/validators';
+import { AddressInput, EMPTY_ADDRESS, type StructuredAddressValue } from '../../common/AddressInput';
 import { GUID_CLIENT_REGEX, MasterLayananRow, NotifyFn } from '../helpers';
 
 interface PendaftaranViewProps {
@@ -43,6 +52,9 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
   });
   const [walkinSesiId, setWalkinSesiId] = useState<string>('');
   const [walkinEmail, setWalkinEmail] = useState<string>('');
+  const [walkinAddress, setWalkinAddress] = useState<StructuredAddressValue>({ ...EMPTY_ADDRESS });
+  const [walkinDupWarnings, setWalkinDupWarnings] = useState<string[]>([]);
+  const [dobError, setDobError] = useState<string>('');
   const [phoneError, setPhoneError] = useState<string>('');
   const [emailError, setEmailError] = useState<string>('');
   const [kirimEmailNotif, setKirimEmailNotif] = useState<boolean>(true);
@@ -95,8 +107,11 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
 
   const resetSelectedPasien = () => {
     setSelectedPasien(null);
+    setDobError('');
     setPhoneError('');
     setEmailError('');
+    setWalkinAddress({ ...EMPTY_ADDRESS });
+    setWalkinDupWarnings([]);
     setWalkinForm((prev) => ({
       nik: '',
       nama: '',
@@ -256,6 +271,20 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
               notify(eErr, 'error');
               return;
             }
+            const dErr = validateBirthdate(walkinForm.tgl_lahir, true);
+            setDobError(dErr || '');
+            if (dErr) {
+              notify(dErr, 'error');
+              return;
+            }
+            if (walkinDupWarnings.length > 0) {
+              notify(walkinDupWarnings[0] ?? 'Periksa kembali input alamat.', 'error');
+              return;
+            }
+            if (!walkinAddress.province_id || !walkinAddress.regency_id || !walkinAddress.district_id || !walkinAddress.village_id || !walkinAddress.street_address.trim()) {
+              notify('Pilih Provinsi, Kabupaten/Kota, Kecamatan, Kelurahan/Desa, dan isi Nama Jalan.', 'error');
+              return;
+            }
           }
 
           setWalkinError('');
@@ -278,6 +307,19 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
               tgl_lahir: walkinForm.tgl_lahir,
               tempat_lahir: walkinForm.tempat_lahir.trim() || '-',
               alamat: walkinForm.alamat.trim(),
+              ...(!isLocked && walkinAddress.province_id
+                ? {
+                    province_id: walkinAddress.province_id,
+                    regency_id: walkinAddress.regency_id,
+                    district_id: walkinAddress.district_id,
+                    village_id: walkinAddress.village_id,
+                    street_address: walkinAddress.street_address.trim(),
+                    house_number: walkinAddress.house_number.trim() || null,
+                    rt: walkinAddress.rt.trim() || null,
+                    rw: walkinAddress.rw.trim() || null,
+                    postal_code: walkinAddress.postal_code.trim() || null
+                  }
+                : {}),
               no_telepon: walkinForm.no_telepon.trim(),
               gol_darah: 'O',
               status_pernikahan: 'MENIKAH',
@@ -382,11 +424,20 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
               type="date"
               required
               readOnly={isLocked}
+              min={getMinBirthDateIsoWib()}
+              max={getTodayIsoWib()}
               className="dash-input"
               style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
               value={walkinForm.tgl_lahir}
-              onChange={(e) => setWalkinForm({ ...walkinForm, tgl_lahir: e.target.value })}
+              onChange={(e) => {
+                const val = e.target.value;
+                setWalkinForm({ ...walkinForm, tgl_lahir: val });
+                setDobError(val ? validateBirthdate(val, true) || '' : '');
+              }}
             />
+            {dobError && !isLocked && (
+              <p style={{ margin: '0.25rem 0 0', fontSize: '0.73rem', color: '#dc2626', fontWeight: 600 }}>{dobError}</p>
+            )}
           </div>
           <div>
             <label className="dash-label">Tempat Lahir</label>
@@ -424,17 +475,30 @@ export const PendaftaranView: React.FC<PendaftaranViewProps> = ({ notify, onNavi
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
-          <label className="dash-label">Alamat Domisili *</label>
-          <input
-            type="text"
-            required
-            readOnly={isLocked}
-            className="dash-input"
-            style={isLocked ? { background: '#f1f5f9', color: '#475569' } : undefined}
-            placeholder="Alamat tempat tinggal saat ini"
-            value={walkinForm.alamat}
-            onChange={(e) => setWalkinForm({ ...walkinForm, alamat: e.target.value })}
-          />
+          {isLocked ? (
+            <>
+              <label className="dash-label">Alamat Domisili *</label>
+              <input
+                type="text"
+                readOnly
+                className="dash-input"
+                style={{ background: '#f1f5f9', color: '#475569' }}
+                value={walkinForm.alamat}
+              />
+            </>
+          ) : (
+            <div style={{ padding: '0.85rem', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.65rem' }}>
+                Alamat Domisili Indonesia *
+              </div>
+              <AddressInput
+                value={walkinAddress}
+                onChange={setWalkinAddress}
+                required
+                onValidationChange={setWalkinDupWarnings}
+              />
+            </div>
+          )}
         </div>
 
         <div className="dash-grid-2" style={{ marginBottom: '1rem' }}>

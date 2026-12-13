@@ -654,9 +654,11 @@ export class LaporanRepository {
     const result = await db.query<Record<string, unknown>>(
       `SELECT l.log_id, l.akun_id, l.aksi, l.tabel, l.id_baris, l.ip_address,
               l.waktu, l.user_ref, l.keterangan,
-              a.username
+              a.username,
+              COALESCE(pr.kode, CASE WHEN a.pasien_id IS NOT NULL THEN N'PASIEN' ELSE N'SISTEM' END) AS peran
          FROM [Audit_Log] l
          LEFT JOIN [Akun_Pengguna] a ON a.akun_id = l.akun_id
+         LEFT JOIN [Peran] pr ON pr.peran_id = a.peran_id
         ${whereSql}
         ORDER BY ${orderSql}
        OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
@@ -677,9 +679,11 @@ export class LaporanRepository {
     const result = await db.query<Record<string, unknown>>(
       `SELECT l.log_id, l.akun_id, l.aksi, l.tabel, l.id_baris, l.ip_address,
               l.waktu, l.user_ref, l.keterangan,
-              a.username
+              a.username,
+              COALESCE(pr.kode, CASE WHEN a.pasien_id IS NOT NULL THEN N'PASIEN' ELSE N'SISTEM' END) AS peran
          FROM [Audit_Log] l
          LEFT JOIN [Akun_Pengguna] a ON a.akun_id = l.akun_id
+         LEFT JOIN [Peran] pr ON pr.peran_id = a.peran_id
         ${whereSql}
         ORDER BY ${orderSql}`,
       params

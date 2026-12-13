@@ -654,7 +654,7 @@ export class LaporanRepository {
     const result = await db.query<Record<string, unknown>>(
       `SELECT l.log_id, l.akun_id, l.aksi, l.tabel, l.id_baris, l.ip_address,
               l.waktu, l.user_ref, l.keterangan,
-              a.username, a.peran
+              a.username
          FROM [Audit_Log] l
          LEFT JOIN [Akun_Pengguna] a ON a.akun_id = l.akun_id
         ${whereSql}
@@ -677,7 +677,7 @@ export class LaporanRepository {
     const result = await db.query<Record<string, unknown>>(
       `SELECT l.log_id, l.akun_id, l.aksi, l.tabel, l.id_baris, l.ip_address,
               l.waktu, l.user_ref, l.keterangan,
-              a.username, a.peran
+              a.username
          FROM [Audit_Log] l
          LEFT JOIN [Akun_Pengguna] a ON a.akun_id = l.akun_id
         ${whereSql}

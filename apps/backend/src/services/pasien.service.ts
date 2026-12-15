@@ -346,6 +346,23 @@ export class PasienService {
     const kunjungan = await this.repository.listKunjunganExport(id);
     return { pasien, kunjungan, format: 'JSON' };
   }
+
+  async portalRingkasan(auth: { akunId: string; pasienId?: string | null } | undefined): Promise<Record<string, unknown>> {
+    let pasienId = auth?.pasienId ?? null;
+    if (!pasienId && auth?.akunId) {
+      pasienId = await this.repository.resolvePasienIdFromAkun(auth.akunId);
+    }
+    if (!pasienId) {
+      return {
+        profil: null,
+        reservasi: [],
+        kunjungan: [],
+        penunjang: [],
+        tagihan: []
+      };
+    }
+    return this.repository.getPortalRingkasan(pasienId);
+  }
 }
 
 export default PasienService;

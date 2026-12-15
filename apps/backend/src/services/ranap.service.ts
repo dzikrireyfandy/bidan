@@ -3,7 +3,10 @@ import { paginate } from '../validation/common';
 import RanapRepository from '../repositories/ranap.repository';
 import type {
   AdmisiBody,
+  AdmisiRsBody,
   AmbulansBody,
+  BedStatusBody,
+  KunjunganListInput,
   OperasiBody,
   OperasiUpdateBody,
   PerjalananBody,
@@ -188,6 +191,87 @@ export class RanapService {
 
   listPerjalanan(body: RanapListInput): Promise<Record<string, unknown>[]> {
     return this.repository.listPerjalanan(paginate(body.limit, 100, 300));
+  }
+
+  async updateBedStatus(bedId: string, body: BedStatusBody): Promise<Record<string, unknown>> {
+    const current = await this.repository.findBedStatus(bedId);
+    if (!current) {
+      throw ApiError.notFound('Tempat tidur tidak ditemukan');
+    }
+    if (current === 'TERISI') {
+      throw ApiError.conflict('Tempat tidur sedang terisi pasien aktif');
+    }
+    await this.repository.setBedStatus(bedId, body.status);
+    return { bed_id: bedId, status: body.status };
+  }
+
+  async listKunjungan(body: KunjunganListInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: Record<string, unknown>;
+  }> {
+    const page = Math.max(1, Math.trunc(Number(body.page ?? 1)));
+    const limit = paginate(body.limit, 25, 200);
+    const { rows, total } = await this.repository.listKunjunganPaged({
+      page,
+      limit,
+      q: body.q ?? null,
+      jenisKunjungan: body.jenis_kunjungan ?? null,
+      status: body.status ?? null,
+      unitId: body.unit_id ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / limit));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: limit,
+        total,
+        last_page: lastPage
+      }
+    };
+  }
+
+  async createAdmisiRs(body: AdmisiRsBody, stafId: string | null): Promise<Record<string, unknown>> {
+    if (body.jenis_kunjungan === 'RAWAT_INAP' && body.bed_id) {
+      const status = await this.repository.findBedStatus(body.bed_id);
+      if (!status) {
+        throw ApiError.notFound('Tempat tidur tidak ditemukan');
+      }
+      if (status !== 'KOSONG') {
+        throw ApiError.conflict('Tempat tidur tidak tersedia');
+      }
+    }
+
+    const kunjungan = await this.repository.createAdmisiRs({
+      pasienId: body.pasien_id,
+      unitId: body.unit_id,
+      dpjpStafId: body.dpjp_staf_id ?? null,
+      penjaminId: body.penjamin_id ?? null,
+      layananId: body.layanan_id ?? null,
+      jenisKunjungan: body.jenis_kunjungan,
+      stafId
+    });
+    const kunjunganId = String(kunjungan.kunjungan_id ?? '');
+    if (!kunjunganId) {
+      throw ApiError.internal('Gagal mendaftarkan kunjungan rumah sakit');
+    }
+
+    if (body.jenis_kunjungan === 'IGD' && body.triase_level && body.keluhan_utama) {
+      await this.repository.createTriase({
+        kunjunganId,
+        stafId,
+        level: body.triase_level,
+        keluhanUtama: body.keluhan_utama,
+        keputusan: body.keputusan_triase
+      });
+    }
+
+    if (body.jenis_kunjungan === 'RAWAT_INAP' && body.bed_id) {
+      await this.repository.createRawatInap(kunjunganId, body.bed_id);
+      await this.repository.setBedStatus(body.bed_id, 'TERISI');
+    }
+
+    return kunjungan;
   }
 }
 

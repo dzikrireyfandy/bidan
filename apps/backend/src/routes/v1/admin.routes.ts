@@ -3,10 +3,10 @@ import { authenticate } from '../../middleware/auth';
 import { requireProfiles } from '../../middleware/rbac';
 import { validate } from './_validate';
 import { defineRoute } from './_registry';
-import { idParams } from '../../validation/common';
+import { idParams, paginationSchema } from '../../validation/common';
 import { ADMIN_LOKAL, P } from '../../auth/profiles';
 import { akunSchema, pemeliharaanSchema } from '../../validation/admin';
-import { createAkun, createPemeliharaan } from '../../controllers/admin.controller';
+import { createAkun, createPemeliharaan, listPemeliharaan } from '../../controllers/admin.controller';
 
 const router = Router();
 
@@ -40,6 +40,21 @@ defineRoute(
   requireProfiles(...ADMIN_LOKAL),
   validate({ params: idParams, body: pemeliharaanSchema }),
   createPemeliharaan
+);
+
+defineRoute(
+  router,
+  {
+    method: 'post',
+    path: '/aset/pemeliharaan/list',
+    auth: true,
+    profiles: ADMIN_LOKAL,
+    schemas: { body: paginationSchema }
+  },
+  authenticate,
+  requireProfiles(...ADMIN_LOKAL),
+  validate({ body: paginationSchema }),
+  listPemeliharaan
 );
 
 export default router;

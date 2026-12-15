@@ -41,11 +41,16 @@ export const createReservasi = asyncHandler(async (req, res) => {
   return respond.created(res, await service.createReservasi(body));
 });
 
+export const direktoriRumahSakit = asyncHandler(async (_req, res) => {
+  return respond.ok(res, await service.direktoriRumahSakit());
+});
+
 export default {
   listKonten,
   listLayanan,
   listJadwal,
   listAntreanPublik,
   cekPasien,
-  createReservasi
+  createReservasi,
+  direktoriRumahSakit
 };

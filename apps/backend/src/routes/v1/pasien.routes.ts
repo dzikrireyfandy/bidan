@@ -3,7 +3,7 @@ import { authenticate } from '../../middleware/auth';
 import { requireProfiles } from '../../middleware/rbac';
 import { validate } from './_validate';
 import { defineRoute } from './_registry';
-import { idParams } from '../../validation/common';
+import { emptyBodySchema, idParams } from '../../validation/common';
 import {
   alergiSchema,
   alergiUpdateSchema,
@@ -12,13 +12,14 @@ import {
   updatePasienSchema,
   walkInSchema
 } from '../../validation/pasien';
-import { P, SEMUA_STAF } from '../../auth/profiles';
+import { P, SEMUA_AUTH, SEMUA_STAF } from '../../auth/profiles';
 import {
   addAlergi,
   exportRme,
   konfirmasiRedFlag,
   listIdentitas,
   listPasien,
+  portalRingkasan,
   rmeDetail,
   updateAlergi,
   updatePasien,
@@ -162,6 +163,21 @@ defineRoute(
   requireProfiles(P.SUPERADMIN, P.DOKTER),
   validate({ params: idParams }),
   exportRme
+);
+
+defineRoute(
+  router,
+  {
+    method: 'post',
+    path: '/pasien/portal/ringkasan',
+    auth: true,
+    profiles: SEMUA_AUTH,
+    schemas: { body: emptyBodySchema }
+  },
+  authenticate,
+  requireProfiles(...SEMUA_AUTH),
+  validate({ body: emptyBodySchema }),
+  portalRingkasan
 );
 
 export default router;

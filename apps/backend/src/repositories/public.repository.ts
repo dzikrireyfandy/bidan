@@ -86,6 +86,14 @@ export class PublicRepository {
               CONVERT(VARCHAR(5), j.jam_mulai, 108) AS jam_mulai,
               CONVERT(VARCHAR(5), j.jam_selesai, 108) AS jam_selesai,
               j.kuota_maks, j.durasi_per_pasien,
+              s.nama AS nama_staf,
+              s.jabatan AS jabatan_staf,
+              sp.nama AS spesialisasi,
+              u.nama AS nama_unit,
+              u.kode AS kode_unit,
+              u.jenis AS jenis_unit,
+              rg.nama AS nama_ruangan,
+              rg.lantai AS lantai_ruangan,
               ISNULL((
                 SELECT COUNT(*) FROM [Reservasi] r
                  WHERE r.jadwal_id = j.jadwal_id
@@ -103,6 +111,11 @@ export class PublicRepository {
                    ), 0)
               END AS sisa_kuota
          FROM [Jadwal_Praktik] j
+         LEFT JOIN [Staf] s ON s.staf_id = j.staf_id
+         LEFT JOIN [Staf_Medis] sm ON sm.staf_id = j.staf_id
+         LEFT JOIN [Spesialisasi] sp ON sp.spesialisasi_id = sm.spesialisasi_id
+         LEFT JOIN [Unit_Pelayanan] u ON u.unit_id = j.unit_id
+         LEFT JOIN [Ruangan] rg ON rg.ruangan_id = j.ruangan_id
         WHERE j.aktif = 1 AND j.tanggal >= CAST(@now AS DATE)
           AND (j.tanggal > CAST(@now AS DATE)
                OR j.jam_selesai > CAST(@now AS TIME))
@@ -612,6 +625,116 @@ export class PublicRepository {
       }
     );
     return result.recordset[0]?.pasien_id;
+  }
+
+  async getDirektoriRumahSakit(): Promise<Record<string, unknown>> {
+    const rsRes = await db.query<Record<string, unknown>>(
+      `SELECT TOP 1 rs.rumah_sakit_id, rs.kode_rs, rs.nama, rs.kelas, rs.jenis,
+              rs.no_izin, rs.alamat, rs.telepon, s.nama AS nama_direktur
+         FROM [Rumah_Sakit] rs
+         LEFT JOIN [Staf] s ON s.staf_id = rs.direktur_staf_id
+        ORDER BY rs.rumah_sakit_id ASC`
+    );
+
+    const gedungRes = await db.query<Record<string, unknown>>(
+      `SELECT gedung_id, kode, nama, jumlah_lantai
+         FROM [Gedung]
+        ORDER BY kode ASC`
+    );
+
+    const unitRes = await db.query<Record<string, unknown>>(
+      `SELECT u.unit_id, u.kode, u.nama, u.jenis,
+              (SELECT COUNT(*) FROM [Ruangan] r WHERE r.unit_id = u.unit_id AND r.status = 'AKTIF') AS jumlah_ruangan,
+              (SELECT COUNT(*) FROM [Layanan_Medis] l WHERE l.unit_id = u.unit_id AND l.aktif = 1) AS jumlah_layanan,
+              (SELECT COUNT(*) FROM [Staf] st WHERE st.unit_id = u.unit_id AND st.aktif = 1) AS jumlah_staf
+         FROM [Unit_Pelayanan] u
+        WHERE u.aktif = 1
+        ORDER BY CASE u.jenis
+                   WHEN 'IGD' THEN 1
+                   WHEN 'POLI' THEN 2
+                   WHEN 'KEBIDANAN' THEN 3
+                   WHEN 'RAWAT_INAP' THEN 4
+                   WHEN 'PENUNJANG' THEN 5
+                   ELSE 6
+                 END, u.nama ASC`
+    );
+
+    const dokterRes = await db.query<Record<string, unknown>>(
+      `DECLARE @today DATE = CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+07:00') AS DATE);
+       SELECT s.staf_id, s.nip, s.nama, s.jenis_kelamin, s.jabatan,
+              pf.kode AS profesi_kode, pf.nama AS profesi_nama,
+              sp.kode AS spesialisasi_kode, sp.nama AS spesialisasi_nama,
+              sm.no_str, sm.no_sip,
+              u.unit_id, u.kode AS unit_kode, u.nama AS unit_nama,
+              (
+                SELECT COUNT(*)
+                  FROM [Jadwal_Praktik] j
+                 WHERE j.staf_id = s.staf_id
+                   AND j.aktif = 1
+                   AND j.tanggal >= @today
+              ) AS jadwal_aktif_count
+         FROM [Staf] s
+         JOIN [Profesi] pf ON pf.profesi_id = s.profesi_id
+         LEFT JOIN [Staf_Medis] sm ON sm.staf_id = s.staf_id
+         LEFT JOIN [Spesialisasi] sp ON sp.spesialisasi_id = sm.spesialisasi_id
+         LEFT JOIN [Unit_Pelayanan] u ON u.unit_id = s.unit_id
+        WHERE s.aktif = 1
+          AND pf.kategori = 'MEDIS'
+          AND pf.kode IN ('DOKTER_SP', 'DOKTER_UMUM', 'DOKTER', 'BIDAN')
+        ORDER BY CASE WHEN pf.kode = 'DOKTER_SP' THEN 0 WHEN pf.kode IN ('DOKTER_UMUM', 'DOKTER') THEN 1 ELSE 2 END,
+                 s.nama ASC`
+    );
+
+    const kamarRes = await db.query<Record<string, unknown>>(
+      `SELECT r.ruangan_id, r.kode AS ruangan_kode, r.nama AS nama_ruangan, r.lantai,
+              g.nama AS nama_gedung,
+              k.kelas_id, k.kode AS kelas_kode, k.nama AS nama_kelas, k.urutan,
+              COUNT(tt.bed_id) AS total_bed,
+              SUM(CASE WHEN tt.status = 'KOSONG' THEN 1 ELSE 0 END) AS bed_kosong,
+              SUM(CASE WHEN tt.status = 'TERISI' THEN 1 ELSE 0 END) AS bed_terisi,
+              SUM(CASE WHEN tt.status NOT IN ('KOSONG', 'TERISI') THEN 1 ELSE 0 END) AS bed_pemeliharaan
+         FROM [Tempat_Tidur] tt
+         JOIN [Ruangan] r ON r.ruangan_id = tt.ruangan_id
+         JOIN [Kelas_Perawatan] k ON k.kelas_id = tt.kelas_id
+         LEFT JOIN [Gedung] g ON g.gedung_id = r.gedung_id
+        GROUP BY r.ruangan_id, r.kode, r.nama, r.lantai, g.nama, k.kelas_id, k.kode, k.nama, k.urutan
+        ORDER BY k.urutan ASC, r.nama ASC`
+    );
+
+    const ambulansRes = await db.query<Record<string, unknown>>(
+      `SELECT ambulans_id, plat_nomor, jenis, tahun, kapasitas, status,
+              CONVERT(VARCHAR(10), tgl_kir_berikutnya, 23) AS tgl_kir_berikutnya
+         FROM [Ambulans]
+        ORDER BY status ASC, plat_nomor ASC`
+    );
+
+    const unitList = unitRes.recordset;
+    const dokterList = dokterRes.recordset;
+    const kamarList = kamarRes.recordset;
+    const ambulansList = ambulansRes.recordset;
+
+    const totalBed = kamarList.reduce((acc, row) => acc + Number(row.total_bed ?? 0), 0);
+    const bedKosong = kamarList.reduce((acc, row) => acc + Number(row.bed_kosong ?? 0), 0);
+    const bedTerisi = kamarList.reduce((acc, row) => acc + Number(row.bed_terisi ?? 0), 0);
+    const ambulansSiap = ambulansList.filter((a) => String(a.status).toUpperCase() === 'SIAP').length;
+
+    return {
+      profil_rs: rsRes.recordset[0] ?? null,
+      gedung: gedungRes.recordset,
+      unit_pelayanan: unitList,
+      dokter: dokterList,
+      ketersediaan_kamar: kamarList,
+      ambulans: ambulansList,
+      ringkasan: {
+        total_unit: unitList.length,
+        total_dokter: dokterList.length,
+        total_bed: totalBed,
+        bed_kosong: bedKosong,
+        bed_terisi: bedTerisi,
+        ambulans_siap: ambulansSiap,
+        total_ambulans: ambulansList.length
+      }
+    };
   }
 }
 

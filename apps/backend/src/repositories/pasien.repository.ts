@@ -757,6 +757,119 @@ export class PasienRepository {
     );
     return result.recordset;
   }
+
+  async resolvePasienIdFromAkun(akunId: string): Promise<string | null> {
+    const res = await db.query<{ pasien_id: string }>(
+      `SELECT TOP 1 a.pasien_id
+         FROM [Akun_Pengguna] a
+        WHERE TRY_CAST(a.akun_id AS VARCHAR(50)) = @aid
+          AND a.pasien_id IS NOT NULL`,
+      { aid: akunId }
+    );
+    return res.recordset[0]?.pasien_id ?? null;
+  }
+
+  async getPortalRingkasan(pasienId: string): Promise<Record<string, unknown>> {
+    const profil = await this.findById(pasienId);
+    const reservasiRes = await db.query<Record<string, unknown>>(
+      `SELECT TOP 25 r.reservasi_id, r.nomor_antrean, r.status, r.metode_daftar,
+              CONVERT(VARCHAR(5), r.estimasi_jam, 108) AS estimasi_jam,
+              CONVERT(VARCHAR(10), COALESCE(r.tanggal_antrean, j.tanggal), 23) AS tanggal,
+              CONVERT(VARCHAR(5), j.jam_mulai, 108) AS jam_mulai,
+              CONVERT(VARCHAR(5), j.jam_selesai, 108) AS jam_selesai,
+              l.nama AS nama_layanan,
+              u.nama AS nama_unit,
+              s.nama AS nama_dokter,
+              rg.nama AS nama_ruangan
+         FROM [Reservasi] r
+         LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+         LEFT JOIN [Layanan_Medis] l ON l.layanan_id = r.layanan_id
+         LEFT JOIN [Unit_Pelayanan] u ON u.unit_id = j.unit_id
+         LEFT JOIN [Staf] s ON s.staf_id = j.staf_id
+         LEFT JOIN [Ruangan] rg ON rg.ruangan_id = j.ruangan_id
+        WHERE r.pasien_id = @id
+        ORDER BY COALESCE(r.tanggal_antrean, j.tanggal) DESC, r.nomor_antrean DESC`,
+      { id: pasienId }
+    );
+
+    const kunjunganRes = await db.query<Record<string, unknown>>(
+      `SELECT TOP 25 k.kunjungan_id, k.jenis_kunjungan, k.status, k.cara_keluar,
+              CONVERT(VARCHAR(10), k.tgl_masuk, 23) AS tgl_masuk,
+              CONVERT(VARCHAR(10), k.tgl_keluar, 23) AS tgl_keluar,
+              u.nama AS nama_unit,
+              s.nama AS nama_dpjp,
+              pj.nama AS nama_penjamin,
+              pm.keluhan, pm.asesmen, pm.rencana,
+              tv.sistolik, tv.diastolik, tv.suhu, tv.nadi, tv.spo2
+         FROM [Kunjungan] k
+         LEFT JOIN [Unit_Pelayanan] u ON u.unit_id = k.unit_id
+         LEFT JOIN [Staf] s ON s.staf_id = k.dpjp_staf_id
+         LEFT JOIN [Penjamin] pj ON pj.penjamin_id = k.penjamin_id
+         OUTER APPLY (
+           SELECT TOP 1 pemeriksaan_id, keluhan, asesmen, rencana
+             FROM [Pemeriksaan] p
+            WHERE p.kunjungan_id = k.kunjungan_id
+            ORDER BY p.waktu DESC
+         ) pm
+         OUTER APPLY (
+           SELECT TOP 1 sistolik, diastolik, suhu, nadi, spo2
+             FROM [Tanda_Vital] v
+            WHERE v.pemeriksaan_id = pm.pemeriksaan_id
+            ORDER BY v.waktu DESC
+         ) tv
+        WHERE k.pasien_id = @id
+        ORDER BY k.tgl_masuk DESC, k.created_at DESC`,
+      { id: pasienId }
+    );
+
+    const penunjangRes = await db.query<Record<string, unknown>>(
+      `SELECT TOP 30 o.order_id, o.jenis, o.waktu_order,
+              d.order_detail_id, d.status AS status_detail,
+              l.nama AS nama_layanan,
+              (
+                SELECT pl.nama AS parameter, hl.nilai, pl.satuan, hl.flag
+                  FROM [Hasil_Lab] hl
+                  LEFT JOIN [Parameter_Lab] pl ON pl.parameter_id = hl.parameter_id
+                 WHERE hl.order_detail_id = d.order_detail_id
+                 FOR JSON PATH
+              ) AS hasil_lab_json,
+              hr.temuan AS hasil_rad_temuan,
+              hr.kesan AS hasil_rad_kesan
+         FROM [Order_Penunjang_Detail] d
+         JOIN [Order_Penunjang] o ON o.order_id = d.order_id
+         JOIN [Kunjungan] k ON k.kunjungan_id = o.kunjungan_id
+         LEFT JOIN [Layanan_Medis] l ON l.layanan_id = d.layanan_id
+         OUTER APPLY (
+           SELECT TOP 1 temuan, kesan
+             FROM [Hasil_Radiologi] r
+            WHERE r.order_detail_id = d.order_detail_id
+            ORDER BY r.waktu DESC
+         ) hr
+        WHERE k.pasien_id = @id
+        ORDER BY o.waktu_order DESC`,
+      { id: pasienId }
+    );
+
+    const tagihanRes = await db.query<Record<string, unknown>>(
+      `SELECT TOP 20 t.tagihan_id, t.total_tagihan, t.total_dibayar, t.status,
+              CONVERT(VARCHAR(10), t.tgl_terbit, 23) AS tgl_terbit,
+              k.jenis_kunjungan, u.nama AS nama_unit
+         FROM [Tagihan] t
+         JOIN [Kunjungan] k ON k.kunjungan_id = t.kunjungan_id
+         LEFT JOIN [Unit_Pelayanan] u ON u.unit_id = k.unit_id
+        WHERE k.pasien_id = @id
+        ORDER BY t.tgl_terbit DESC`,
+      { id: pasienId }
+    );
+
+    return {
+      profil: profil ?? null,
+      reservasi: reservasiRes.recordset,
+      kunjungan: kunjunganRes.recordset,
+      penunjang: penunjangRes.recordset,
+      tagihan: tagihanRes.recordset
+    };
+  }
 }
 
 export default PasienRepository;

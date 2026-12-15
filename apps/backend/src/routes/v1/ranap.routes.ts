@@ -6,8 +6,11 @@ import { defineRoute } from './_registry';
 import { emptyBodySchema, idParams } from '../../validation/common';
 import { ADMIN_LOKAL, DOKTER, KLINIS, P, SEMUA_STAF } from '../../auth/profiles';
 import {
+  admisiRsSchema,
   admisiSchema,
   ambulansSchema,
+  bedStatusSchema,
+  kunjunganListSchema,
   operasiSchema,
   operasiUpdateSchema,
   perjalananSchema,
@@ -19,17 +22,20 @@ import {
 } from '../../validation/ranap';
 import {
   admisi,
+  createAdmisiRs,
   createAmbulans,
   createOperasi,
   createPerjalanan,
   listAmbulans,
   listIgdAntrean,
+  listKunjungan,
   listOperasi,
   listPerjalanan,
   listTempatTidur,
   pindah,
   pulang,
   triase,
+  updateBedStatus,
   updateOperasi,
   visite
 } from '../../controllers/ranap.controller';
@@ -250,6 +256,51 @@ defineRoute(
   requireProfiles(...AMBULANS_PERJALANAN),
   validate({ body: ranapListSchema }),
   listPerjalanan
+);
+
+defineRoute(
+  router,
+  {
+    method: 'patch',
+    path: '/rawat-inap/tempat-tidur/:id/status',
+    auth: true,
+    profiles: AMBULANS_BACA,
+    schemas: { params: idParams, body: bedStatusSchema }
+  },
+  authenticate,
+  requireProfiles(...AMBULANS_BACA),
+  validate({ params: idParams, body: bedStatusSchema }),
+  updateBedStatus
+);
+
+defineRoute(
+  router,
+  {
+    method: 'post',
+    path: '/kunjungan/list',
+    auth: true,
+    profiles: SEMUA_STAF,
+    schemas: { body: kunjunganListSchema }
+  },
+  authenticate,
+  requireProfiles(...SEMUA_STAF),
+  validate({ body: kunjunganListSchema }),
+  listKunjungan
+);
+
+defineRoute(
+  router,
+  {
+    method: 'post',
+    path: '/kunjungan/admisi-rs',
+    auth: true,
+    profiles: SEMUA_STAF,
+    schemas: { body: admisiRsSchema }
+  },
+  authenticate,
+  requireProfiles(...SEMUA_STAF),
+  validate({ body: admisiRsSchema }),
+  createAdmisiRs
 );
 
 export default router;

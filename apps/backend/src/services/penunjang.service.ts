@@ -1,6 +1,7 @@
 import ApiError from '../errors/ApiError';
+import { paginate } from '../validation/common';
 import PenunjangRepository from '../repositories/penunjang.repository';
-import type { HasilLabBody, HasilRadBody, OrderBody } from '../validation/penunjang';
+import type { HasilLabBody, HasilRadBody, OrderBody, OrderListAllInput } from '../validation/penunjang';
 
 export class PenunjangService {
   constructor(private readonly repository: PenunjangRepository = new PenunjangRepository()) {}
@@ -18,6 +19,31 @@ export class PenunjangService {
 
   listOrder(kunjunganId: string): Promise<Record<string, unknown>[]> {
     return this.repository.listOrder(kunjunganId);
+  }
+
+  async listAllOrders(body: OrderListAllInput): Promise<{
+    rows: Record<string, unknown>[];
+    meta: Record<string, unknown>;
+  }> {
+    const page = Math.max(1, Math.trunc(Number(body.page ?? 1)));
+    const limit = paginate(body.limit, 25, 200);
+    const { rows, total } = await this.repository.listAllOrdersPaged({
+      page,
+      limit,
+      jenis: body.jenis ?? null,
+      status: body.status ?? null,
+      q: body.q ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / limit));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: limit,
+        total,
+        last_page: lastPage
+      }
+    };
   }
 
   async createHasilLab(body: HasilLabBody, stafId: string | null): Promise<Record<string, unknown>> {

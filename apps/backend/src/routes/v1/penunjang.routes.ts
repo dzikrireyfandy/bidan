@@ -4,12 +4,13 @@ import { requireProfiles } from '../../middleware/rbac';
 import { validate } from './_validate';
 import { defineRoute } from './_registry';
 import { emptyBodySchema, idParams } from '../../validation/common';
-import { DOKTER, KLINIS } from '../../auth/profiles';
-import { hasilLabSchema, hasilRadSchema, orderSchema } from '../../validation/penunjang';
+import { DOKTER, KLINIS, SEMUA_STAF } from '../../auth/profiles';
+import { hasilLabSchema, hasilRadSchema, orderListAllSchema, orderSchema } from '../../validation/penunjang';
 import {
   createHasilLab,
   createHasilRadiologi,
   createOrder,
+  listAllOrders,
   listOrder
 } from '../../controllers/penunjang.controller';
 
@@ -73,6 +74,21 @@ defineRoute(
   requireProfiles(...KLINIS),
   validate({ params: idParams, body: hasilRadSchema }),
   createHasilRadiologi
+);
+
+defineRoute(
+  router,
+  {
+    method: 'post',
+    path: '/order-penunjang/list',
+    auth: true,
+    profiles: SEMUA_STAF,
+    schemas: { body: orderListAllSchema }
+  },
+  authenticate,
+  requireProfiles(...SEMUA_STAF),
+  validate({ body: orderListAllSchema }),
+  listAllOrders
 );
 
 export default router;

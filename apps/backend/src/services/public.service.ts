@@ -33,6 +33,10 @@ export class PublicService {
     return this.repository.listJadwal(paginate(limit, 100, 200), unitId ?? null);
   }
 
+  direktoriRumahSakit(): Promise<Record<string, unknown>> {
+    return this.repository.getDirektoriRumahSakit();
+  }
+
   async listAntreanPublik(tanggal?: string, layananId?: string): Promise<Record<string, unknown>[]> {
     const list = await this.repository.listAntreanPublik(tanggal ?? null, layananId ?? null);
     return list.map((item) => ({

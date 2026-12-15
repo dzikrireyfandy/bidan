@@ -64,6 +64,32 @@ export const perjalananSchema = z.object({
   jarak_km: z.number().min(0).optional()
 });
 
+export const bedStatusSchema = z.object({
+  status: z.enum(['KOSONG', 'PEMBERSIHAN', 'PERBAIKAN'])
+});
+
+export const kunjunganListSchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(300).optional(),
+  q: z.string().trim().max(100).optional(),
+  jenis_kunjungan: z.enum(['RAWAT_JALAN', 'IGD', 'RAWAT_INAP']).optional(),
+  status: z.string().trim().max(30).optional(),
+  unit_id: uuidSchema.optional()
+});
+
+export const admisiRsSchema = z.object({
+  pasien_id: uuidSchema,
+  unit_id: uuidSchema,
+  dpjp_staf_id: uuidSchema.optional(),
+  penjamin_id: uuidSchema.optional(),
+  layanan_id: uuidSchema.optional(),
+  jenis_kunjungan: z.enum(['RAWAT_JALAN', 'IGD', 'RAWAT_INAP']),
+  triase_level: z.enum(['P1', 'P2', 'P3', 'P4', 'P5']).optional(),
+  keluhan_utama: z.string().trim().max(500).optional(),
+  keputusan_triase: z.string().trim().max(255).optional(),
+  bed_id: uuidSchema.optional()
+});
+
 export type RanapListInput = z.infer<typeof ranapListSchema>;
 export type AdmisiBody = z.infer<typeof admisiSchema>;
 export type PindahBody = z.infer<typeof pindahSchema>;
@@ -74,3 +100,6 @@ export type OperasiBody = z.infer<typeof operasiSchema>;
 export type OperasiUpdateBody = z.infer<typeof operasiUpdateSchema>;
 export type AmbulansBody = z.infer<typeof ambulansSchema>;
 export type PerjalananBody = z.infer<typeof perjalananSchema>;
+export type BedStatusBody = z.infer<typeof bedStatusSchema>;
+export type KunjunganListInput = z.infer<typeof kunjunganListSchema>;
+export type AdmisiRsBody = z.infer<typeof admisiRsSchema>;

@@ -1,7 +1,7 @@
 import { asyncHandler } from '../middleware/asyncHandler';
 import respond from '../http/respond';
 import { PenunjangService } from '../services/penunjang.service';
-import type { HasilLabBody, HasilRadBody, OrderBody } from '../validation/penunjang';
+import type { HasilLabBody, HasilRadBody, OrderBody, OrderListAllInput } from '../validation/penunjang';
 
 const service = new PenunjangService();
 
@@ -14,6 +14,12 @@ export const createOrder = asyncHandler(async (req, res) => {
 export const listOrder = asyncHandler(async (req, res) => {
   const { id } = req.validated?.params as { id: string };
   return respond.ok(res, await service.listOrder(id));
+});
+
+export const listAllOrders = asyncHandler(async (req, res) => {
+  const body = req.validated?.body as OrderListAllInput;
+  const result = await service.listAllOrders(body);
+  return respond.ok(res, result.rows, result.meta);
 });
 
 export const createHasilLab = asyncHandler(async (req, res) => {
@@ -29,6 +35,7 @@ export const createHasilRadiologi = asyncHandler(async (req, res) => {
 export default {
   createOrder,
   listOrder,
+  listAllOrders,
   createHasilLab,
   createHasilRadiologi
 };

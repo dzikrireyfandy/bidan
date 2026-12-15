@@ -308,7 +308,8 @@ export const MASTER_DEFINITIONS: MasterDefinition[] = [
       status: TEXT_OPT(30)
     },
     read: ADMIN_LOKAL,
-    create: ADMIN_LOKAL
+    create: ADMIN_LOKAL,
+    update: ADMIN_LOKAL
   },
   {
     path: '/klaim-penjamin',
@@ -338,6 +339,7 @@ export const MASTER_DEFINITIONS: MasterDefinition[] = [
       tgl_dibayar: field(date())
     },
     read: [P.SUPERADMIN, P.ADMIN_LOKAL, P.RESEPSIONIS],
+    create: [P.SUPERADMIN, P.ADMIN_LOKAL, P.RESEPSIONIS],
     update: [P.SUPERADMIN, P.ADMIN_LOKAL, P.RESEPSIONIS]
   },
   {
@@ -431,6 +433,35 @@ export const MASTER_DEFINITIONS: MasterDefinition[] = [
     read: ADMIN_LOKAL,
     create: ADMIN_LOKAL,
     update: ADMIN_LOKAL
+  },
+  {
+    path: '/profesi',
+    config: {
+      table: '[Profesi]',
+      pk: 'profesi_id',
+      columns: ['kode', 'nama', 'kategori'],
+      orderBy: 'nama'
+    },
+    fields: {
+      kode: KODE(),
+      nama: NAMA(),
+      kategori: field(text(30), true)
+    },
+    read: SEMUA_STAF
+  },
+  {
+    path: '/spesialisasi',
+    config: {
+      table: '[Spesialisasi]',
+      pk: 'spesialisasi_id',
+      columns: ['kode', 'nama'],
+      orderBy: 'nama'
+    },
+    fields: {
+      kode: KODE(),
+      nama: NAMA()
+    },
+    read: SEMUA_STAF
   }
 ];
 

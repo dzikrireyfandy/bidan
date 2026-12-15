@@ -17,7 +17,14 @@ export const createPemeliharaan = asyncHandler(async (req, res) => {
   return respond.created(res, await service.createPemeliharaan(id, body));
 });
 
+export const listPemeliharaan = asyncHandler(async (req, res) => {
+  const body = (req.validated?.body ?? {}) as { page?: number; limit?: number; q?: string; search?: string };
+  const result = await service.listPemeliharaan(body);
+  return respond.ok(res, result.rows, result.meta);
+});
+
 export default {
   createAkun,
-  createPemeliharaan
+  createPemeliharaan,
+  listPemeliharaan
 };

@@ -20,6 +20,15 @@ export const hasilRadSchema = z.object({
   berkas_gambar: z.string().max(255).optional()
 });
 
+export const orderListAllSchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  jenis: z.enum(['LAB', 'RADIOLOGI']).optional(),
+  status: z.string().trim().max(30).optional(),
+  q: z.string().trim().max(100).optional()
+});
+
 export type OrderBody = z.infer<typeof orderSchema>;
 export type HasilLabBody = z.infer<typeof hasilLabSchema>;
 export type HasilRadBody = z.infer<typeof hasilRadSchema>;
+export type OrderListAllInput = z.infer<typeof orderListAllSchema>;

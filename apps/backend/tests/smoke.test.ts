@@ -38,8 +38,8 @@ app.use(errorHandler);
 describe('Smoke 126 endpoint', () => {
   const registry = getRouteRegistry();
 
-  test('seluruh endpoint terdaftar sinkron (145 rute)', () => {
-    expect(registry).toHaveLength(145);
+  test('seluruh endpoint terdaftar sinkron (156 rute)', () => {
+    expect(registry).toHaveLength(156);
   });
 
   test.each(registry.map((meta) => [meta.method.toUpperCase(), meta.path, meta.auth] as const))(

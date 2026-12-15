@@ -434,40 +434,65 @@ export class KeuanganRepository {
     const total = Number(countRes.recordset[0]?.total ?? 0);
 
     const result = await db.query<Record<string, unknown>>(
-      `SELECT t.tagihan_id,
-              t.kunjungan_id,
-              t.total_tagihan,
-              t.total_dibayar,
-              t.biaya_administrasi,
-              t.biaya_tambahan,
-              t.diskon,
-              t.catatan_penyesuaian,
-              t.total_tagihan AS total,
-              t.total_dibayar AS terbayar,
-              (t.total_tagihan - t.total_dibayar) AS sisa,
-              t.status,
-              CONVERT(VARCHAR(10), COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit), 23) AS tgl_terbit,
-              CONCAT('INV-', REPLACE(CONVERT(VARCHAR(10), COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit), 120), '-', ''), '-', UPPER(SUBSTRING(CAST(t.tagihan_id AS VARCHAR(36)), 1, 6))) AS no_tagihan,
-              p.pasien_id,
-              p.nama AS nama_pasien,
-              p.no_rm,
-              p.nik,
-              STUFF((
-                SELECT ', ' + COALESCE(lm.nama, ob.nama_generik, 'Item') + ' (' + CAST(tr.qty AS VARCHAR(10)) + 'x)'
-                  FROM [Tagihan_Rincian] tr
-                  LEFT JOIN [Layanan_Medis] lm ON lm.layanan_id = tr.layanan_id
-                  LEFT JOIN [Obat] ob ON ob.obat_id = tr.obat_id
-                 WHERE tr.tagihan_id = t.tagihan_id
-                   FOR XML PATH(''), TYPE
-              ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS rincian_item
-         FROM [Tagihan] t
-         LEFT JOIN [Kunjungan] k ON k.kunjungan_id = t.kunjungan_id
-         LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
-         LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
-         LEFT JOIN [Pasien] p ON p.pasien_id = k.pasien_id
-        ${whereSql}
-        ORDER BY CASE WHEN t.status = 'BELUM_LUNAS' THEN 0 ELSE 1 END ASC, COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit) DESC, t.tagihan_id DESC
-       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      `;WITH BaseTagihan AS (
+         SELECT t.tagihan_id,
+                t.kunjungan_id,
+                t.total_tagihan,
+                t.total_dibayar,
+                t.biaya_administrasi,
+                t.biaya_tambahan,
+                t.diskon,
+                t.catatan_penyesuaian,
+                t.status,
+                COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit) AS tgl_efektif,
+                p.pasien_id,
+                p.nama AS nama_pasien,
+                p.no_rm,
+                p.nik
+           FROM [Tagihan] t
+           LEFT JOIN [Kunjungan] k ON k.kunjungan_id = t.kunjungan_id
+           LEFT JOIN [Reservasi] r ON r.reservasi_id = k.reservasi_id
+           LEFT JOIN [Jadwal_Praktik] j ON j.jadwal_id = r.jadwal_id
+           LEFT JOIN [Pasien] p ON p.pasien_id = k.pasien_id
+          ${whereSql}
+          ORDER BY CASE WHEN t.status = 'BELUM_LUNAS' THEN 0 ELSE 1 END ASC,
+                   COALESCE(j.tanggal, r.tanggal_antrean, k.tgl_masuk, t.tgl_terbit) DESC,
+                   t.tagihan_id DESC
+         OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
+       )
+       SELECT b.tagihan_id,
+              b.kunjungan_id,
+              b.total_tagihan,
+              b.total_dibayar,
+              b.biaya_administrasi,
+              b.biaya_tambahan,
+              b.diskon,
+              b.catatan_penyesuaian,
+              b.total_tagihan AS total,
+              b.total_dibayar AS terbayar,
+              (b.total_tagihan - b.total_dibayar) AS sisa,
+              b.status,
+              CONVERT(VARCHAR(10), b.tgl_efektif, 23) AS tgl_terbit,
+              CONCAT('INV-', REPLACE(CONVERT(VARCHAR(10), b.tgl_efektif, 120), '-', ''), '-', UPPER(SUBSTRING(CAST(b.tagihan_id AS VARCHAR(36)), 1, 6))) AS no_tagihan,
+              b.pasien_id,
+              b.nama_pasien,
+              b.no_rm,
+              b.nik,
+              agg.rincian_item
+         FROM BaseTagihan b
+         OUTER APPLY (
+           SELECT STRING_AGG(
+                    CAST(COALESCE(lm.nama, ob.nama_generik, N'Item') AS NVARCHAR(MAX)) + N' (' + CAST(tr.qty AS NVARCHAR(20)) + N'x)',
+                    N', '
+                  ) AS rincian_item
+             FROM [Tagihan_Rincian] tr
+             LEFT JOIN [Layanan_Medis] lm ON lm.layanan_id = tr.layanan_id
+             LEFT JOIN [Obat] ob ON ob.obat_id = tr.obat_id
+            WHERE tr.tagihan_id = b.tagihan_id
+         ) agg
+        ORDER BY CASE WHEN b.status = 'BELUM_LUNAS' THEN 0 ELSE 1 END ASC,
+                 b.tgl_efektif DESC,
+                 b.tagihan_id DESC`,
       { offset, limit: input.limit, status, dari: input.dari, sampai: input.sampai, term }
     );
     return { rows: result.recordset, total };

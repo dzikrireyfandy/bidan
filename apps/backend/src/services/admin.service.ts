@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import ApiError from '../errors/ApiError';
+import { paginate } from '../validation/common';
 import AdminRepository from '../repositories/admin.repository';
 import type { AkunBody, PemeliharaanBody } from '../validation/admin';
 
@@ -64,6 +65,29 @@ export class AdminService {
       await this.repository.enqueueKalibrasi(asetId, body.jadwal_berikutnya);
     }
     return row;
+  }
+
+  async listPemeliharaan(body: { page?: number; limit?: number; q?: string; search?: string }): Promise<{
+    rows: Record<string, unknown>[];
+    meta: Record<string, unknown>;
+  }> {
+    const page = Math.max(1, Math.trunc(Number(body.page ?? 1)));
+    const limit = paginate(body.limit, 25, 200);
+    const { rows, total } = await this.repository.listPemeliharaanPaged({
+      page,
+      limit,
+      q: (body.q ?? body.search) ?? null
+    });
+    const lastPage = Math.max(1, Math.ceil(total / limit));
+    return {
+      rows,
+      meta: {
+        current_page: page,
+        per_page: limit,
+        total,
+        last_page: lastPage
+      }
+    };
   }
 }
 

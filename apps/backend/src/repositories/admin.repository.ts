@@ -86,6 +86,40 @@ export class AdminRepository {
       { jadwal, aset_id: asetId }
     );
   }
+
+  async listPemeliharaanPaged(input: {
+    page: number;
+    limit: number;
+    q?: string | null;
+  }): Promise<{ rows: Record<string, unknown>[]; total: number }> {
+    const offset = (input.page - 1) * input.limit;
+    const term = input.q?.trim() ? `%${input.q.trim()}%` : null;
+    const countRes = await db.query<{ total: number }>(
+      `SELECT COUNT(*) AS total
+         FROM [Pemeliharaan_Aset] pa
+         LEFT JOIN [Aset] a ON a.aset_id = pa.aset_id
+         LEFT JOIN [Staf] s ON s.staf_id = pa.teknisi_staf_id
+        WHERE @term IS NULL OR a.nama LIKE @term OR a.kode LIKE @term OR pa.jenis LIKE @term OR s.nama LIKE @term`,
+      { term }
+    );
+    const total = Number(countRes.recordset[0]?.total ?? 0);
+    const rowsRes = await db.query<Record<string, unknown>>(
+      `SELECT pa.*,
+              CONVERT(VARCHAR(10), pa.tanggal, 23) AS tanggal_iso,
+              CONVERT(VARCHAR(10), pa.jadwal_berikutnya, 23) AS jadwal_berikutnya_iso,
+              a.kode AS kode_aset,
+              a.nama AS nama_aset,
+              s.nama AS nama_teknisi
+         FROM [Pemeliharaan_Aset] pa
+         LEFT JOIN [Aset] a ON a.aset_id = pa.aset_id
+         LEFT JOIN [Staf] s ON s.staf_id = pa.teknisi_staf_id
+        WHERE @term IS NULL OR a.nama LIKE @term OR a.kode LIKE @term OR pa.jenis LIKE @term OR s.nama LIKE @term
+        ORDER BY pa.tanggal DESC
+       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+      { term, offset, limit: input.limit }
+    );
+    return { rows: rowsRes.recordset, total };
+  }
 }
 
 export default AdminRepository;

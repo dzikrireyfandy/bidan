@@ -1,180 +1,179 @@
 import React, { useEffect, useState } from 'react';
-import { apiClient } from '../api/client';
-import { pesanErrorApi } from '../api/errors';
-import type { ApiSuccess, Ruangan } from '../api/types';
+import { authApi } from '../api/endpoints';
+import { BrandMark } from '../components/common/BrandMark';
+import { ThemeToggle, type ThemeMode } from '../components/common/ThemeToggle';
+import { AdmisiPasienView } from '../components/simrs/AdmisiPasienView';
+import { FarmasiKeuanganView } from '../components/simrs/FarmasiKeuanganView';
+import { IgdRanapOperasiView } from '../components/simrs/IgdRanapOperasiView';
+import { KlinisPenunjangView } from '../components/simrs/KlinisPenunjangView';
+import { ManajemenMutuAuditView } from '../components/simrs/ManajemenMutuAuditView';
+import { RingkasanRsView } from '../components/simrs/RingkasanRsView';
 
 interface DashboardPageProps {
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+  onBackToPublic: () => void;
   onLogout: () => void;
 }
 
-type MenuKey =
-  | 'pasien'
-  | 'reservasi'
-  | 'rawat-inap'
-  | 'igd'
-  | 'penunjang'
-  | 'farmasi'
-  | 'keuangan'
-  | 'master'
-  | 'laporan'
-  | 'audit';
+type ModuleKey = 'ringkasan' | 'admisi' | 'igd-ranap' | 'klinis' | 'farmasi-kasir' | 'manajemen';
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ onLogout }) => {
-  const [activeMenu, setActiveMenu] = useState<MenuKey>('master');
-  const [ruanganList, setRuanganList] = useState<Ruangan[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export const DashboardPage: React.FC<DashboardPageProps> = ({
+  theme,
+  onToggleTheme,
+  onBackToPublic,
+  onLogout
+}) => {
+  const [activeModule, setActiveModule] = useState<ModuleKey>('ringkasan');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const userRole = localStorage.getItem('rs_user_role') || 'STAFF';
-
-  const menuItems: { key: MenuKey; label: string }[] = [
-    { key: 'pasien', label: 'Pasien' },
-    { key: 'reservasi', label: 'Reservasi' },
-    { key: 'rawat-inap', label: 'Rawat Inap' },
-    { key: 'igd', label: 'IGD & Triase' },
-    { key: 'penunjang', label: 'Penunjang' },
-    { key: 'farmasi', label: 'Farmasi & Inventaris' },
-    { key: 'keuangan', label: 'Keuangan' },
-    { key: 'master', label: 'Master Data (Ruangan)' },
-    { key: 'laporan', label: 'Laporan' },
-    { key: 'audit', label: 'Audit' },
-  ];
-
-  const fetchRuangan = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiClient.post<ApiSuccess<Ruangan[]>>('/ruangan/list', {});
-      if (res.data.success) {
-        setRuanganList(res.data.data);
-      }
-    } catch (err: unknown) {
-      setError(pesanErrorApi(err, 'Gagal memuat data ruangan dari server.'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [role, setRole] = useState<string>(() => localStorage.getItem('rs_user_role') || 'STAFF');
+  const [subRole, setSubRole] = useState<string | null>(() => localStorage.getItem('rs_user_subrole'));
+  const [userName, setUserName] = useState<string>('');
 
   useEffect(() => {
-    if (activeMenu === 'master') {
-      fetchRuangan();
+    let mounted = true;
+    authApi
+      .me()
+      .then((res) => {
+        if (!mounted) return;
+        const me = res.data.data;
+        if (me.peran) {
+          setRole(me.peran);
+          localStorage.setItem('rs_user_role', me.peran);
+        }
+        const sr = me.sub_peran ?? me.subPeran ?? null;
+        setSubRole(sr);
+        if (sr) localStorage.setItem('rs_user_subrole', sr);
+        if (me.nama || me.username) setUserName(String(me.nama ?? me.username));
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const effectiveProfile = role === 'STAFF' && subRole ? `STAFF:${subRole}` : role;
+
+  const navGroups: Array<{
+    group: string;
+    items: Array<{ key: ModuleKey; label: string; subtitle: string }>;
+  }> = [
+    {
+      group: 'OPERASIONAL & PELAYANAN',
+      items: [
+        { key: 'ringkasan', label: 'Pusat Komando RS', subtitle: 'Indikator Okupansi & Aktivitas Live' },
+        { key: 'admisi', label: 'Admisi & Rawat Jalan', subtitle: 'Master Pasien, Antrean & Jadwal Poli' },
+        { key: 'igd-ranap', label: 'IGD, Ranap, OK & Ambulans', subtitle: 'Triase, Bangsal, Visite, Bedah & Evakuasi' }
+      ]
+    },
+    {
+      group: 'KLINIS, PENUNJANG & KEUANGAN',
+      items: [
+        { key: 'klinis', label: 'RME & Penunjang Medis', subtitle: 'SOAP, Tanda Vital, Lab & Radiologi' },
+        { key: 'farmasi-kasir', label: 'Farmasi, Kasir & Klaim', subtitle: 'Multi-Gudang, Resep, Tagihan & SEP BPJS' }
+      ]
+    },
+    {
+      group: 'TATA KELOLA RUMAH SAKIT',
+      items: [
+        { key: 'manajemen', label: 'SDM, Aset, Mutu & Audit', subtitle: 'Pegawai, Ruangan, Alkes, Insiden & Audit CSV' }
+      ]
     }
-  }, [activeMenu]);
+  ];
+
+  const allItems = navGroups.flatMap((g) => g.items);
+  const currentItem = allItems.find((i) => i.key === activeModule) ?? allItems[0]!;
 
   return (
-    <div className="app-container">
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="sidebar-header">
-          <div className="sidebar-brand">
-            SIMRS
-            <span>Rumah Sakit Umum</span>
-          </div>
+    <div className="simrs-shell">
+      <div
+        className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
+      />
+
+      <aside className={`simrs-sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Menu modul SIMRS">
+        <div className="simrs-sidebar-head">
+          <BrandMark subtitle="Workspace SIMRS Terintegrasi" compact />
         </div>
-        <nav className="sidebar-nav">
-          {menuItems.map((item) => (
-            <button
-              key={item.key}
-              className={`nav-item ${activeMenu === item.key ? 'active' : ''}`}
-              onClick={() => {
-                setActiveMenu(item.key);
-                setSidebarOpen(false);
-              }}
-            >
-              {item.label}
-            </button>
+
+        <nav className="simrs-sidebar-scroll" aria-label="Daftar modul rumah sakit">
+          {navGroups.map((grp) => (
+            <div key={grp.group}>
+              <div className="simrs-group-title">{grp.group}</div>
+              {grp.items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className="simrs-nav-btn"
+                  aria-current={activeModule === item.key ? 'page' : undefined}
+                  onClick={() => {
+                    setActiveModule(item.key);
+                    setSidebarOpen(false);
+                  }}
+                >
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
-      </aside>
 
-      <div className="main-content">
-        <header className="topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <button
-              className="btn btn-outline menu-toggle"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              Menu
-            </button>
-            <h1 className="topbar-title">
-              {menuItems.find((m) => m.key === activeMenu)?.label || 'Dashboard'}
-            </h1>
+        <div className="simrs-sidebar-foot">
+          <div style={{ fontSize: '0.8rem' }}>
+            <div style={{ fontWeight: 700, color: 'var(--ink-primary)' }}>
+              {userName || 'Petugas SIMRS'}
+            </div>
+            <div style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
+              Profil: {effectiveProfile}
+            </div>
           </div>
-          <div className="user-menu">
-            <span className="user-role-badge">{userRole}</span>
-            <button className="btn btn-outline" onClick={onLogout}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={onBackToPublic}>
+              Web Publik
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={onLogout}>
               Keluar
             </button>
           </div>
+        </div>
+      </aside>
+
+      <div className="simrs-main">
+        <header className="simrs-topbar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm mobile-nav-btn"
+              onClick={() => setSidebarOpen((v) => !v)}
+              aria-expanded={sidebarOpen}
+            >
+              Modul
+            </button>
+            <div>
+              <h1 style={{ fontSize: '1.35rem' }}>{currentItem.label}</h1>
+              <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>{currentItem.subtitle}</p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span className="status-tag tag-info">{effectiveProfile}</span>
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          </div>
         </header>
 
-        <main className="content-body">
-          {activeMenu === 'master' ? (
-            <div className="card">
-              <div className="card-header">
-                <h2 className="card-title">Daftar Ruangan Rumah Sakit</h2>
-                <button className="btn btn-outline" onClick={fetchRuangan}>
-                  Muat Ulang
-                </button>
-              </div>
-
-              {loading && <div className="loading-state">Memuat data ruangan...</div>}
-
-              {error && (
-                <div style={{ padding: '1.25rem' }}>
-                  <div className="alert alert-danger" style={{ marginBottom: 0 }}>
-                    {error} (Catatan: Basis data lokal mungkin belum berjalan atau endpoint gagal diakses)
-                  </div>
-                </div>
-              )}
-
-              {!loading && !error && ruanganList.length === 0 && (
-                <div className="empty-state">Tidak ada data ruangan ditemukan.</div>
-              )}
-
-              {!loading && !error && ruanganList.length > 0 && (
-                <div className="table-responsive">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Kode</th>
-                        <th>Nama Ruangan</th>
-                        <th>Jenis</th>
-                        <th>Lantai</th>
-                        <th>Kapasitas</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {ruanganList.map((r) => (
-                        <tr key={r.ruangan_id}>
-                          <td><strong>{r.kode}</strong></td>
-                          <td>{r.nama}</td>
-                          <td>{r.jenis}</td>
-                          <td>{r.lantai ?? '-'}</td>
-                          <td>{r.kapasitas} tempat tidur</td>
-                          <td>
-                            <span className={`badge ${r.status === 'AKTIF' || r.status === 'TERSEDIA' ? 'badge-success' : 'badge-secondary'}`}>
-                              {r.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="card">
-              <div className="card-header">
-                <h2 className="card-title">Modul {menuItems.find((m) => m.key === activeMenu)?.label}</h2>
-              </div>
-              <div className="empty-state">
-                Modul ini sedang aktif dalam kerangka kerja SIMRS. Silakan gunakan menu Master Data untuk melihat integrasi API backend.
-              </div>
-            </div>
+        <main className="simrs-content">
+          {activeModule === 'ringkasan' && (
+            <RingkasanRsView
+              onNavigateModule={(key) => setActiveModule(key as ModuleKey)}
+            />
           )}
+          {activeModule === 'admisi' && <AdmisiPasienView effectiveProfile={effectiveProfile} />}
+          {activeModule === 'igd-ranap' && <IgdRanapOperasiView effectiveProfile={effectiveProfile} />}
+          {activeModule === 'klinis' && <KlinisPenunjangView effectiveProfile={effectiveProfile} />}
+          {activeModule === 'farmasi-kasir' && <FarmasiKeuanganView effectiveProfile={effectiveProfile} />}
+          {activeModule === 'manajemen' && <ManajemenMutuAuditView effectiveProfile={effectiveProfile} />}
         </main>
       </div>
     </div>

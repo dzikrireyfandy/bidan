@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { validate } from './_validate';
 import { defineRoute } from './_registry';
+import { emptyBodySchema } from '../../validation/common';
 import {
   antreanListSchema,
   cekPasienSchema,
@@ -12,6 +13,7 @@ import {
 import {
   cekPasien,
   createReservasi,
+  direktoriRumahSakit,
   listAntreanPublik,
   listJadwal,
   listKonten,
@@ -67,6 +69,13 @@ defineRoute(
   { method: 'post', path: '/public/reservasi', auth: false, profiles: [], schemas: { body: reservasiSchema } },
   validate({ body: reservasiSchema }),
   createReservasi
+);
+
+defineRoute(
+  router,
+  { method: 'post', path: '/public/rs/direktori', auth: false, profiles: [], schemas: { body: emptyBodySchema } },
+  validate({ body: emptyBodySchema }),
+  direktoriRumahSakit
 );
 
 export default router;

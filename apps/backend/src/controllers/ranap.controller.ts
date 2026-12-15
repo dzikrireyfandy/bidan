@@ -3,7 +3,10 @@ import respond from '../http/respond';
 import { RanapService } from '../services/ranap.service';
 import type {
   AdmisiBody,
+  AdmisiRsBody,
   AmbulansBody,
+  BedStatusBody,
+  KunjunganListInput,
   OperasiBody,
   OperasiUpdateBody,
   PerjalananBody,
@@ -92,8 +95,28 @@ export const listPerjalanan = asyncHandler(async (req, res) => {
   return respond.ok(res, await service.listPerjalanan(body));
 });
 
+export const updateBedStatus = asyncHandler(async (req, res) => {
+  const { id } = req.validated?.params as { id: string };
+  const body = req.validated?.body as BedStatusBody;
+  return respond.ok(res, await service.updateBedStatus(id, body));
+});
+
+export const listKunjungan = asyncHandler(async (req, res) => {
+  const body = req.validated?.body as KunjunganListInput;
+  const result = await service.listKunjungan(body);
+  return respond.ok(res, result.rows, result.meta);
+});
+
+export const createAdmisiRs = asyncHandler(async (req, res) => {
+  const body = req.validated?.body as AdmisiRsBody;
+  return respond.created(res, await service.createAdmisiRs(body, req.auth?.stafId ?? null));
+});
+
 export default {
   listTempatTidur,
+  updateBedStatus,
+  listKunjungan,
+  createAdmisiRs,
   admisi,
   pindah,
   pulang,

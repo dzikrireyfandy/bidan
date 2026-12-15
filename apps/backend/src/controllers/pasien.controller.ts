@@ -63,6 +63,10 @@ export const exportRme = asyncHandler(async (req, res) => {
   return respond.ok(res, await service.exportRme(id));
 });
 
+export const portalRingkasan = asyncHandler(async (req, res) => {
+  return respond.ok(res, await service.portalRingkasan(req.auth));
+});
+
 export default {
   listIdentitas,
   walkIn,
@@ -72,5 +76,6 @@ export default {
   addAlergi,
   updateAlergi,
   konfirmasiRedFlag,
-  exportRme
+  exportRme,
+  portalRingkasan
 };

@@ -196,6 +196,10 @@ export const simrsApi = {
     apiClient.post<ApiSuccess<UnitPelayananItem[]>>('/unit-pelayanan/list', params),
   buatUnit: (payload: Record<string, unknown>) =>
     apiClient.post<ApiSuccess<Record<string, unknown>>>('/unit-pelayanan', payload),
+  ubahUnit: (id: string, payload: Record<string, unknown>) =>
+    apiClient.patch<ApiSuccess<Record<string, unknown>>>(`/unit-pelayanan/${id}`, payload),
+  hapusUnit: (id: string) =>
+    apiClient.delete<ApiSuccess<Record<string, unknown>>>(`/unit-pelayanan/${id}`),
   listRuangan: (params: { page?: number; limit?: number; q?: string } = { limit: 100 }) =>
     apiClient.post<ApiSuccess<Ruangan[]>>('/ruangan/list', params),
   buatRuangan: (payload: Record<string, unknown>) =>
@@ -204,6 +208,10 @@ export const simrsApi = {
     apiClient.post<ApiSuccess<Record<string, unknown>[]>>('/layanan/list', params),
   buatLayananMaster: (payload: Record<string, unknown>) =>
     apiClient.post<ApiSuccess<Record<string, unknown>>>('/layanan', payload),
+  ubahLayananMaster: (id: string, payload: Record<string, unknown>) =>
+    apiClient.patch<ApiSuccess<Record<string, unknown>>>(`/layanan/${id}`, payload),
+  hapusLayananMaster: (id: string) =>
+    apiClient.delete<ApiSuccess<Record<string, unknown>>>(`/layanan/${id}`),
   listPenjamin: () =>
     apiClient.post<ApiSuccess<Record<string, unknown>[]>>('/penjamin/list', { limit: 50 }),
   listDiagnosa: (q?: string) =>
@@ -212,12 +220,16 @@ export const simrsApi = {
     apiClient.post<ApiSuccess<Record<string, unknown>[]>>('/master/parameter-lab/list', { limit: 200 }),
   listProfesi: () =>
     apiClient.post<ApiSuccess<Record<string, unknown>[]>>('/profesi/list', { limit: 50 }),
+  listSpesialisasi: () =>
+    apiClient.post<ApiSuccess<Record<string, unknown>[]>>('/spesialisasi/list', { limit: 50 }),
   listStaf: (params: { page?: number; limit?: number; q?: string }) =>
     apiClient.post<ApiSuccess<Record<string, unknown>[]>>('/staf/list', params),
   tambahStaf: (payload: Record<string, unknown>) =>
     apiClient.post<ApiSuccess<Record<string, unknown>>>('/staf', payload),
   ubahStaf: (id: string, payload: Record<string, unknown>) =>
     apiClient.patch<ApiSuccess<Record<string, unknown>>>(`/staf/${id}`, payload),
+  hapusStaf: (id: string) =>
+    apiClient.delete<ApiSuccess<Record<string, unknown>>>(`/staf/${id}`),
   buatAkunStaf: (stafId: string, payload: Record<string, unknown>) =>
     apiClient.post<ApiSuccess<Record<string, unknown>>>(`/staf/${stafId}/akun`, payload),
   listAset: (params: { page?: number; limit?: number; q?: string }) =>

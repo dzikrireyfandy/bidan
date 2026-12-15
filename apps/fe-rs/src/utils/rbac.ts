@@ -49,8 +49,11 @@ export interface RolePermissions {
   // Manajemen, SDM, Mutu & Audit
   manajemenSubtabs: Array<'sdm' | 'fasilitas' | 'mutu-aset' | 'audit-laporan'>;
   canManageStaf: boolean;
+  canDeleteStaf: boolean;
   canCreateAkunStaf: boolean;
   canCreateRuangan: boolean;
+  canManageUnitPoli: boolean;
+  canManageLayanan: boolean;
   canManageAset: boolean;
   canAuditDanLaporan: boolean;
 }
@@ -87,8 +90,11 @@ export function getRolePermissions(profile: EffectiveProfile): RolePermissions {
         canUseKasir: true,
         manajemenSubtabs: ['sdm', 'fasilitas', 'mutu-aset', 'audit-laporan'],
         canManageStaf: true,
+        canDeleteStaf: true,
         canCreateAkunStaf: true,
         canCreateRuangan: true,
+        canManageUnitPoli: true,
+        canManageLayanan: true,
         canManageAset: true,
         canAuditDanLaporan: true
       };
@@ -123,8 +129,11 @@ export function getRolePermissions(profile: EffectiveProfile): RolePermissions {
         canUseKasir: true,
         manajemenSubtabs: ['sdm', 'fasilitas', 'mutu-aset', 'audit-laporan'],
         canManageStaf: true,
+        canDeleteStaf: true,
         canCreateAkunStaf: false,
         canCreateRuangan: true,
+        canManageUnitPoli: true,
+        canManageLayanan: true,
         canManageAset: true,
         canAuditDanLaporan: true
       };
@@ -159,8 +168,11 @@ export function getRolePermissions(profile: EffectiveProfile): RolePermissions {
         canUseKasir: false,
         manajemenSubtabs: ['mutu-aset', 'fasilitas'],
         canManageStaf: false,
+        canDeleteStaf: false,
         canCreateAkunStaf: false,
         canCreateRuangan: false,
+        canManageUnitPoli: false,
+        canManageLayanan: false,
         canManageAset: false,
         canAuditDanLaporan: false
       };
@@ -195,8 +207,11 @@ export function getRolePermissions(profile: EffectiveProfile): RolePermissions {
         canUseKasir: false,
         manajemenSubtabs: ['mutu-aset', 'fasilitas'],
         canManageStaf: false,
+        canDeleteStaf: false,
         canCreateAkunStaf: false,
         canCreateRuangan: false,
+        canManageUnitPoli: false,
+        canManageLayanan: false,
         canManageAset: false,
         canAuditDanLaporan: false
       };
@@ -232,8 +247,11 @@ export function getRolePermissions(profile: EffectiveProfile): RolePermissions {
         canUseKasir: true,
         manajemenSubtabs: ['mutu-aset', 'fasilitas'],
         canManageStaf: false,
+        canDeleteStaf: false,
         canCreateAkunStaf: false,
         canCreateRuangan: false,
+        canManageUnitPoli: false,
+        canManageLayanan: false,
         canManageAset: false,
         canAuditDanLaporan: false
       };

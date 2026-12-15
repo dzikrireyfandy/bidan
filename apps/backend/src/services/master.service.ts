@@ -50,8 +50,12 @@ export class MasterService {
       throw ApiError.validation('Body tidak berisi kolom yang valid');
     }
 
+    if (this.definition.path === '/unit-pelayanan') {
+      return this.createUnitAsync(values, auth);
+    }
+
     if (this.definition.path === '/staf') {
-      return this.createStafAsync(values);
+      return this.createStafAsync(values, body, auth);
     }
 
     if (this.definition.path !== '/layanan') {
@@ -61,7 +65,62 @@ export class MasterService {
     return this.createLayananAsync(values, auth);
   }
 
-  private async createStafAsync(values: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
+  private async createUnitAsync(
+    values: Record<string, unknown>,
+    auth?: { akunId?: string; peran?: string }
+  ): Promise<Record<string, unknown> | undefined> {
+    if (values.kode !== undefined) {
+      values.kode = String(values.kode).trim().toUpperCase();
+    }
+    if (values.nama !== undefined) {
+      values.nama = String(values.nama).trim();
+    }
+    if (values.jenis !== undefined) {
+      values.jenis = String(values.jenis).trim().toUpperCase();
+    }
+
+    if (typeof this.repository.findUnitConflict === 'function') {
+      const conflict = await this.repository.findUnitConflict(
+        typeof values.kode === 'string' ? values.kode : null,
+        typeof values.nama === 'string' ? values.nama : null
+      );
+      if (conflict) {
+        throw ApiError.conflict(conflict);
+      }
+    }
+
+    const created = await this.repository.create(values);
+    if (created && typeof this.repository.recordAudit === 'function') {
+      await this.repository.recordAudit(
+        auth?.akunId,
+        auth?.peran ?? 'ADMIN',
+        'CREATE_UNIT',
+        'Unit_Pelayanan',
+        String(created.unit_id ?? ''),
+        `Tambah poli/unit: ${String(created.nama ?? '')} (${String(created.kode ?? '')})`
+      );
+    }
+    return created;
+  }
+
+  private async createStafAsync(
+    values: Record<string, unknown>,
+    rawBody: Record<string, unknown>,
+    auth?: { akunId?: string; peran?: string }
+  ): Promise<Record<string, unknown> | undefined> {
+    const nipClean = String(values.nip ?? '').trim();
+    if (!nipClean) {
+      throw ApiError.validation('NIP tenaga medis/pegawai wajib diisi.');
+    }
+    values.nip = nipClean;
+    if (typeof this.repository.findStafByNip === 'function') {
+      const dupNip = await this.repository.findStafByNip(nipClean);
+      if (dupNip) {
+        throw ApiError.conflict(`NIP "${nipClean}" sudah terdaftar atas nama ${String(dupNip.nama ?? '')}.`);
+      }
+    }
+    if (values.aktif === undefined) values.aktif = true;
+
     const resolved = await this.wilayahService.resolveAndValidateAddress(
       {
         province_id: values.province_id as string | null | undefined,
@@ -78,7 +137,29 @@ export class MasterService {
       { allowLegacyOnly: true }
     );
     Object.assign(values, resolved);
-    return this.repository.create(values);
+    const created = await this.repository.create(values);
+
+    const hasMedisFields =
+      rawBody.spesialisasi_id !== undefined || rawBody.no_str !== undefined || rawBody.no_sip !== undefined;
+    if (created?.staf_id && hasMedisFields && typeof this.repository.upsertStafMedis === 'function') {
+      await this.repository.upsertStafMedis(String(created.staf_id), {
+        spesialisasi_id: (rawBody.spesialisasi_id as string | null | undefined) ?? null,
+        no_str: typeof rawBody.no_str === 'string' ? rawBody.no_str : undefined,
+        no_sip: typeof rawBody.no_sip === 'string' ? rawBody.no_sip : undefined
+      });
+    }
+
+    if (created && typeof this.repository.recordAudit === 'function') {
+      await this.repository.recordAudit(
+        auth?.akunId,
+        auth?.peran ?? 'ADMIN',
+        'CREATE_STAF',
+        'Staf',
+        String(created.staf_id ?? ''),
+        `Tambah tenaga medis/staf: ${String(created.nama ?? '')} (${String(created.nip ?? '')})`
+      );
+    }
+    return created;
   }
 
   private async createLayananAsync(
@@ -129,11 +210,41 @@ export class MasterService {
     auth?: { akunId?: string; peran?: string }
   ): Promise<Record<string, unknown>> {
     const values = this.pick(body);
-    if (Object.keys(values).length === 0) {
+    const hasMedisFields =
+      this.definition.path === '/staf' &&
+      (body.spesialisasi_id !== undefined || body.no_str !== undefined || body.no_sip !== undefined);
+
+    if (Object.keys(values).length === 0 && !hasMedisFields) {
       throw ApiError.validation('Tidak ada perubahan');
     }
 
+    if (this.definition.path === '/unit-pelayanan') {
+      if (values.kode !== undefined) values.kode = String(values.kode).trim().toUpperCase();
+      if (values.nama !== undefined) values.nama = String(values.nama).trim();
+      if (values.jenis !== undefined) values.jenis = String(values.jenis).trim().toUpperCase();
+      if (typeof this.repository.findUnitConflict === 'function') {
+        const conflict = await this.repository.findUnitConflict(
+          typeof values.kode === 'string' ? values.kode : null,
+          typeof values.nama === 'string' ? values.nama : null,
+          id
+        );
+        if (conflict) {
+          throw ApiError.conflict(conflict);
+        }
+      }
+    }
+
     if (this.definition.path === '/staf') {
+      if (values.nip !== undefined) {
+        const nipClean = String(values.nip).trim();
+        values.nip = nipClean;
+        if (typeof this.repository.findStafByNip === 'function') {
+          const dup = await this.repository.findStafByNip(nipClean, id);
+          if (dup) {
+            throw ApiError.conflict(`NIP "${nipClean}" sudah digunakan oleh ${String(dup.nama ?? '')}.`);
+          }
+        }
+      }
       const hasAddressField = [
         'province_id',
         'regency_id',
@@ -190,19 +301,47 @@ export class MasterService {
       }
     }
 
-    const row = await this.repository.update(id, values);
+    const row =
+      Object.keys(values).length > 0 ? await this.repository.update(id, values) : await this.repository.findById(id);
     if (!row) {
       throw ApiError.notFound('Data tidak ditemukan');
     }
-    if (this.definition.path === '/layanan' && typeof this.repository.recordAudit === 'function') {
-      await this.repository.recordAudit(
-        auth?.akunId,
-        auth?.peran ?? 'ADMIN',
-        'UPDATE_LAYANAN',
-        'Layanan_Medis',
-        id,
-        `Ubah layanan: ${String(row.nama ?? id)}`
-      );
+    if (hasMedisFields && typeof this.repository.upsertStafMedis === 'function') {
+      await this.repository.upsertStafMedis(id, {
+        spesialisasi_id: (body.spesialisasi_id as string | null | undefined) ?? undefined,
+        no_str: typeof body.no_str === 'string' ? body.no_str : undefined,
+        no_sip: typeof body.no_sip === 'string' ? body.no_sip : undefined
+      });
+    }
+    if (typeof this.repository.recordAudit === 'function') {
+      if (this.definition.path === '/layanan') {
+        await this.repository.recordAudit(
+          auth?.akunId,
+          auth?.peran ?? 'ADMIN',
+          'UPDATE_LAYANAN',
+          'Layanan_Medis',
+          id,
+          `Ubah layanan: ${String(row.nama ?? id)}`
+        );
+      } else if (this.definition.path === '/unit-pelayanan') {
+        await this.repository.recordAudit(
+          auth?.akunId,
+          auth?.peran ?? 'ADMIN',
+          'UPDATE_UNIT',
+          'Unit_Pelayanan',
+          id,
+          `Ubah poli/unit: ${String(row.nama ?? id)} (${String(row.kode ?? '')})`
+        );
+      } else if (this.definition.path === '/staf') {
+        await this.repository.recordAudit(
+          auth?.akunId,
+          auth?.peran ?? 'ADMIN',
+          'UPDATE_STAF',
+          'Staf',
+          id,
+          `Ubah tenaga medis/staf: ${String(row.nama ?? id)}`
+        );
+      }
     }
     return row;
   }
@@ -211,24 +350,55 @@ export class MasterService {
     id: string,
     auth?: { akunId?: string; peran?: string }
   ): Promise<{ mode: 'DELETED' | 'DEACTIVATED'; row: Record<string, unknown>; message: string }> {
-    if (this.definition.path !== '/layanan' || typeof this.repository.deleteLayananSmart !== 'function') {
-      throw ApiError.validation('Penghapusan tidak didukung untuk resource ini');
+    if (this.definition.path === '/layanan' && typeof this.repository.deleteLayananSmart === 'function') {
+      const result = await this.repository.deleteLayananSmart(id);
+      if (!result) throw ApiError.notFound('Layanan tidak ditemukan');
+      if (typeof this.repository.recordAudit === 'function') {
+        await this.repository.recordAudit(
+          auth?.akunId,
+          auth?.peran ?? 'ADMIN',
+          result.mode === 'DELETED' ? 'DELETE_LAYANAN' : 'DEACTIVATE_LAYANAN',
+          'Layanan_Medis',
+          id,
+          result.message
+        );
+      }
+      return result;
     }
-    const result = await this.repository.deleteLayananSmart(id);
-    if (!result) {
-      throw ApiError.notFound('Layanan tidak ditemukan');
+
+    if (this.definition.path === '/unit-pelayanan' && typeof this.repository.deleteUnitSmart === 'function') {
+      const result = await this.repository.deleteUnitSmart(id);
+      if (!result) throw ApiError.notFound('Poli/Unit Pelayanan tidak ditemukan');
+      if (typeof this.repository.recordAudit === 'function') {
+        await this.repository.recordAudit(
+          auth?.akunId,
+          auth?.peran ?? 'ADMIN',
+          result.mode === 'DELETED' ? 'DELETE_UNIT' : 'DEACTIVATE_UNIT',
+          'Unit_Pelayanan',
+          id,
+          result.message
+        );
+      }
+      return result;
     }
-    if (typeof this.repository.recordAudit === 'function') {
-      await this.repository.recordAudit(
-        auth?.akunId,
-        auth?.peran ?? 'ADMIN',
-        result.mode === 'DELETED' ? 'DELETE_LAYANAN' : 'DEACTIVATE_LAYANAN',
-        'Layanan_Medis',
-        id,
-        result.message
-      );
+
+    if (this.definition.path === '/staf' && typeof this.repository.deleteStafSmart === 'function') {
+      const result = await this.repository.deleteStafSmart(id);
+      if (!result) throw ApiError.notFound('Tenaga medis/pegawai tidak ditemukan');
+      if (typeof this.repository.recordAudit === 'function') {
+        await this.repository.recordAudit(
+          auth?.akunId,
+          auth?.peran ?? 'ADMIN',
+          result.mode === 'DELETED' ? 'DELETE_STAF' : 'DEACTIVATE_STAF',
+          'Staf',
+          id,
+          result.message
+        );
+      }
+      return result;
     }
-    return result;
+
+    throw ApiError.validation('Penghapusan tidak didukung untuk resource ini');
   }
 
   private pick(body: Record<string, unknown>): Record<string, unknown> {

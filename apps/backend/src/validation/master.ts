@@ -77,12 +77,14 @@ export const MASTER_DEFINITIONS: MasterDefinition[] = [
       induk_unit_id: UUID_OPT(),
       kepala_staf_id: UUID_OPT(),
       kode: KODE(),
-      nama: NAMA(),
-      jenis: field(text(30), true),
+      nama: field(text(100), true),
+      jenis: field(text(20), true),
       aktif: AKTIF()
     },
     read: SEMUA_STAF,
-    create: [P.SUPERADMIN]
+    create: ADMIN_LOKAL,
+    update: ADMIN_LOKAL,
+    delete: ADMIN_LOKAL
   },
   {
     path: '/ruangan',
@@ -428,11 +430,15 @@ export const MASTER_DEFINITIONS: MasterDefinition[] = [
       house_number: field(structuredAddressFields.house_number),
       rt: field(structuredAddressFields.rt),
       rw: field(structuredAddressFields.rw),
-      postal_code: field(structuredAddressFields.postal_code)
+      postal_code: field(structuredAddressFields.postal_code),
+      spesialisasi_id: field(uuidSchema.nullable()),
+      no_str: TEXT_OPT(50),
+      no_sip: TEXT_OPT(50)
     },
     read: ADMIN_LOKAL,
     create: ADMIN_LOKAL,
-    update: ADMIN_LOKAL
+    update: ADMIN_LOKAL,
+    delete: ADMIN_LOKAL
   },
   {
     path: '/profesi',

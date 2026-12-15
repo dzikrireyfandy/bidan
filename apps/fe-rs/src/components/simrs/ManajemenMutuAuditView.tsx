@@ -43,8 +43,9 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
   const [units, setUnits] = useState<UnitPelayananItem[]>([]);
   const [rooms, setRooms] = useState<Ruangan[]>([]);
   const [profesiList, setProfesiList] = useState<Record<string, unknown>[]>([]);
+  const [spesialisasiList, setSpesialisasiList] = useState<Record<string, unknown>[]>([]);
 
-  // Subtab 1: SDM Pegawai
+  // Subtab 1: SDM Pegawai & Tenaga Medis
   const [stafRows, setStafRows] = useState<Record<string, unknown>[]>([]);
   const [stafMeta, setStafMeta] = useState<PaginationMeta | null>(null);
   const [stafPage, setStafPage] = useState(1);
@@ -64,6 +65,10 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
   const [stProfesiId, setStProfesiId] = useState('');
   const [stUnitId, setStUnitId] = useState('');
   const [stJabatan, setStJabatan] = useState('Dokter Spesialis');
+  const [stAktif, setStAktif] = useState(true);
+  const [stSpesialisasiId, setStSpesialisasiId] = useState('');
+  const [stNoStr, setStNoStr] = useState('');
+  const [stNoSip, setStNoSip] = useState('');
   const [stAddress, setStAddress] = useState<StructuredAddressValue>({ ...EMPTY_ADDRESS });
   const [stLegacyAddr, setStLegacyAddr] = useState<string | null>(null);
 
@@ -73,8 +78,10 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
   const [akPeran, setAkPeran] = useState<'DOKTER' | 'ADMIN_LOKAL' | 'STAFF' | 'SUPERADMIN'>('DOKTER');
   const [akSub, setAkSub] = useState<'PERAWAT' | 'RESEPSIONIS'>('PERAWAT');
 
-  // Subtab 2: Master Fasilitas
+  // Subtab 2: Master Poli/Unit, Ruangan & Jenis Layanan
   const [layananRows, setLayananRows] = useState<Record<string, unknown>[]>([]);
+  const [unitQuery, setUnitQuery] = useState('');
+  const [layananQuery, setLayananQuery] = useState('');
   const [fasLoading, setFasLoading] = useState(false);
   const [modalRuangOpen, setModalRuangOpen] = useState(false);
   const [rgKode, setRgKode] = useState('');
@@ -83,6 +90,32 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
   const [rgJenis, setRgJenis] = useState('POLI');
   const [rgLantai, setRgLantai] = useState(1);
   const [rgKapasitas, setRgKapasitas] = useState(4);
+
+  const [modalUnitOpen, setModalUnitOpen] = useState(false);
+  const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
+  const [unKode, setUnKode] = useState('');
+  const [unNama, setUnNama] = useState('');
+  const [unJenis, setUnJenis] = useState('POLI');
+  const [unJenisCustom, setUnJenisCustom] = useState('');
+  const [unAktif, setUnAktif] = useState(true);
+
+  const [modalLayananOpen, setModalLayananOpen] = useState(false);
+  const [editingLayananId, setEditingLayananId] = useState<string | null>(null);
+  const [lyUnitId, setLyUnitId] = useState('');
+  const [lyKode, setLyKode] = useState('');
+  const [lyNama, setLyNama] = useState('');
+  const [lyKategori, setLyKategori] = useState('POLIKLINIK');
+  const [lySatuan, setLySatuan] = useState('Kali');
+  const [lyIcd9, setLyIcd9] = useState('');
+  const [lyHarga, setLyHarga] = useState<number>(0);
+  const [lyAktif, setLyAktif] = useState(true);
+
+  const [confirmDelete, setConfirmDelete] = useState<{
+    kind: 'unit' | 'staf' | 'layanan';
+    id: string;
+    name: string;
+  } | null>(null);
+  const [deletingItem, setDeletingItem] = useState(false);
 
   // Subtab 3: Aset, Pemeliharaan & Insiden Keselamatan
   const [asetRows, setAsetRows] = useState<Record<string, unknown>[]>([]);
@@ -121,21 +154,26 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
 
   const loadRefs = useCallback(async () => {
     try {
-      const [uRes, rRes, pfRes] = await Promise.all([
-        simrsApi.listUnit({ limit: 100 }),
-        simrsApi.listRuangan({ limit: 100 }),
-        simrsApi.listProfesi()
+      const [uRes, rRes, pfRes, spRes] = await Promise.all([
+        simrsApi.listUnit({ limit: 150 }),
+        simrsApi.listRuangan({ limit: 150 }),
+        simrsApi.listProfesi(),
+        simrsApi.listSpesialisasi()
       ]);
       const uList = uRes.data.data ?? [];
       const rList = rRes.data.data ?? [];
       const pfList = pfRes.data.data ?? [];
+      const spList = spRes.data.data ?? [];
       setUnits(uList);
       setRooms(rList);
       setProfesiList(pfList);
-      if (uList[0]) {
-        setStUnitId((prev) => prev || uList[0]!.unit_id);
-        setRgUnitId((prev) => prev || uList[0]!.unit_id);
-        setInUnitId((prev) => prev || uList[0]!.unit_id);
+      setSpesialisasiList(spList);
+      const firstActiveUnit = uList.find((u) => u.aktif !== false && u.aktif !== 0) ?? uList[0];
+      if (firstActiveUnit) {
+        setStUnitId((prev) => prev || firstActiveUnit.unit_id);
+        setRgUnitId((prev) => prev || firstActiveUnit.unit_id);
+        setInUnitId((prev) => prev || firstActiveUnit.unit_id);
+        setLyUnitId((prev) => prev || firstActiveUnit.unit_id);
       }
       if (rList[0]) setAsRuanganId((prev) => prev || rList[0]!.ruangan_id);
       if (pfList[0]) setStProfesiId((prev) => prev || String(pfList[0]!.profesi_id));
@@ -171,9 +209,9 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
     setFasLoading(true);
     try {
       const [uRes, rRes, lRes] = await Promise.all([
-        simrsApi.listUnit({ limit: 100 }),
-        simrsApi.listRuangan({ limit: 100 }),
-        simrsApi.listLayananMaster({ limit: 100 })
+        simrsApi.listUnit({ limit: 150, ...(unitQuery.trim() ? { q: unitQuery.trim() } : {}) }),
+        simrsApi.listRuangan({ limit: 150 }),
+        simrsApi.listLayananMaster({ limit: 200, ...(layananQuery.trim() ? { q: layananQuery.trim() } : {}) })
       ]);
       setUnits(uRes.data.data ?? []);
       setRooms(rRes.data.data ?? []);
@@ -181,7 +219,7 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
     } finally {
       setFasLoading(false);
     }
-  }, []);
+  }, [unitQuery, layananQuery]);
 
   const loadMutuDanAset = useCallback(async () => {
     setMutuLoading(true);
@@ -244,6 +282,10 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
     setStHp('');
     setStEmail('');
     setStJabatan('Dokter Spesialis');
+    setStAktif(true);
+    setStSpesialisasiId('');
+    setStNoStr('');
+    setStNoSip('');
     setStAddress({ ...EMPTY_ADDRESS });
     setStLegacyAddr(null);
     setModalStafOpen(true);
@@ -260,6 +302,10 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
     setStProfesiId(String(row.profesi_id ?? stProfesiId));
     setStUnitId(String(row.unit_id ?? stUnitId));
     setStJabatan(String(row.jabatan ?? ''));
+    setStAktif(row.aktif !== false && row.aktif !== 0);
+    setStSpesialisasiId(String(row.spesialisasi_id ?? ''));
+    setStNoStr(String(row.no_str ?? ''));
+    setStNoSip(String(row.no_sip ?? ''));
     setStLegacyAddr(typeof row.alamat === 'string' ? row.alamat : null);
     setStAddress({
       province_id: String(row.province_id ?? ''),
@@ -322,8 +368,11 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
       jabatan: stJabatan.trim() || 'Staf Rumah Sakit',
       status_kepegawaian: 'TETAP',
       tgl_masuk: getTodayIsoWib(),
-      aktif: true,
-      ...(stEmail.trim() ? { email: stEmail.trim().toLowerCase() } : {})
+      aktif: stAktif,
+      ...(stEmail.trim() ? { email: stEmail.trim().toLowerCase() } : {}),
+      ...(stSpesialisasiId ? { spesialisasi_id: stSpesialisasiId } : { spesialisasi_id: null }),
+      ...(stNoStr.trim() ? { no_str: stNoStr.trim() } : {}),
+      ...(stNoSip.trim() ? { no_sip: stNoSip.trim() } : {})
     };
     if (hasStruct) {
       payload.province_id = stAddress.province_id;
@@ -340,15 +389,163 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
     try {
       if (editingStafId) {
         await simrsApi.ubahStaf(editingStafId, payload);
-        setFeedback({ type: 'ok', text: `Data pegawai ${stNama} berhasil diperbarui.` });
+        setFeedback({ type: 'ok', text: `Data tenaga medis/pegawai ${stNama} berhasil diperbarui.` });
       } else {
         await simrsApi.tambahStaf(payload);
-        setFeedback({ type: 'ok', text: `Pegawai baru ${stNama} berhasil ditambahkan.` });
+        setFeedback({ type: 'ok', text: `Tenaga medis/pegawai baru ${stNama} berhasil ditambahkan.` });
       }
       setModalStafOpen(false);
       await loadStaf();
     } catch (err) {
-      setFeedback({ type: 'err', text: pesanErrorApi(err, 'Gagal menyimpan data pegawai.') });
+      setFeedback({ type: 'err', text: pesanErrorApi(err, 'Gagal menyimpan data tenaga medis/pegawai.') });
+    }
+  };
+
+  const UNIT_JENIS_PRESETS = ['POLI', 'KEBIDANAN', 'IGD', 'RAWAT_INAP', 'PENUNJANG', 'FARMASI'];
+
+  const openTambahUnit = () => {
+    setEditingUnitId(null);
+    setUnKode('');
+    setUnNama('');
+    setUnJenis('POLI');
+    setUnJenisCustom('');
+    setUnAktif(true);
+    setModalUnitOpen(true);
+  };
+
+  const openEditUnit = (u: UnitPelayananItem) => {
+    const rawJenis = String(u.jenis ?? 'POLI').toUpperCase();
+    const isPreset = UNIT_JENIS_PRESETS.includes(rawJenis);
+    setEditingUnitId(u.unit_id);
+    setUnKode(u.kode);
+    setUnNama(u.nama);
+    setUnJenis(isPreset ? rawJenis : 'LAINNYA');
+    setUnJenisCustom(isPreset ? '' : rawJenis);
+    setUnAktif(u.aktif !== false && u.aktif !== 0);
+    setModalUnitOpen(true);
+  };
+
+  const handleSaveUnit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const resolvedJenis = (unJenis === 'LAINNYA' ? unJenisCustom : unJenis).trim().toUpperCase();
+    if (!unKode.trim() || !unNama.trim() || !resolvedJenis) {
+      setFeedback({ type: 'err', text: 'Kode, nama poli/unit, dan jenis unit wajib diisi.' });
+      return;
+    }
+    const payload = {
+      kode: unKode.trim().toUpperCase(),
+      nama: unNama.trim(),
+      jenis: resolvedJenis.slice(0, 20),
+      aktif: unAktif
+    };
+    try {
+      if (editingUnitId) {
+        await simrsApi.ubahUnit(editingUnitId, payload);
+        setFeedback({ type: 'ok', text: `Poli/Unit ${payload.nama} berhasil diperbarui.` });
+      } else {
+        await simrsApi.buatUnit(payload);
+        setFeedback({ type: 'ok', text: `Poli/Unit baru ${payload.nama} berhasil ditambahkan.` });
+      }
+      setModalUnitOpen(false);
+      await Promise.all([loadFasilitas(), loadRefs()]);
+    } catch (err) {
+      setFeedback({ type: 'err', text: pesanErrorApi(err, 'Gagal menyimpan data poli/unit pelayanan.') });
+    }
+  };
+
+  const openTambahLayanan = () => {
+    const firstActiveUnit = units.find((u) => u.aktif !== false && u.aktif !== 0) ?? units[0];
+    setEditingLayananId(null);
+    setLyUnitId(firstActiveUnit?.unit_id ?? '');
+    setLyKode('');
+    setLyNama('');
+    setLyKategori('POLIKLINIK');
+    setLySatuan('Kali');
+    setLyIcd9('');
+    setLyHarga(0);
+    setLyAktif(true);
+    setModalLayananOpen(true);
+  };
+
+  const openEditLayanan = (l: Record<string, unknown>) => {
+    setEditingLayananId(String(l.layanan_id));
+    setLyUnitId(String(l.unit_id ?? units[0]?.unit_id ?? ''));
+    setLyKode(String(l.kode ?? ''));
+    setLyNama(String(l.nama ?? ''));
+    setLyKategori(String(l.kategori ?? 'POLIKLINIK'));
+    setLySatuan(String(l.satuan ?? 'Kali'));
+    setLyIcd9(String(l.kode_icd9 ?? ''));
+    setLyHarga(Number(l.harga ?? 0));
+    setLyAktif(l.aktif !== false && l.aktif !== 0);
+    setModalLayananOpen(true);
+  };
+
+  const handleSaveLayanan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lyNama.trim() || !lyKategori.trim()) {
+      setFeedback({ type: 'err', text: 'Nama layanan dan kategori wajib diisi.' });
+      return;
+    }
+    const payload: Record<string, unknown> = {
+      ...(lyUnitId ? { unit_id: lyUnitId } : {}),
+      ...(lyKode.trim() ? { kode: lyKode.trim().toUpperCase() } : {}),
+      nama: lyNama.trim(),
+      kategori: lyKategori.trim().toUpperCase(),
+      satuan: lySatuan.trim() || 'Kali',
+      kode_icd9: lyIcd9.trim() || '-',
+      aktif: lyAktif
+    };
+    try {
+      let layananId = editingLayananId;
+      if (editingLayananId) {
+        await simrsApi.ubahLayananMaster(editingLayananId, payload);
+      } else {
+        const res = await simrsApi.buatLayananMaster(payload);
+        layananId = String(res.data.data?.layanan_id ?? '');
+      }
+      if (layananId && Number(lyHarga) > 0) {
+        await simrsApi.sesuaikanHarga('LAYANAN', layananId, {
+          harga: Number(lyHarga),
+          alasan: editingLayananId ? 'Pembaruan tarif dari katalog jenis layanan' : 'Penetapan tarif awal jenis layanan'
+        });
+      }
+      setFeedback({
+        type: 'ok',
+        text: editingLayananId
+          ? `Jenis layanan ${lyNama.trim()} berhasil diperbarui.`
+          : `Jenis layanan baru ${lyNama.trim()} berhasil ditambahkan.`
+      });
+      setModalLayananOpen(false);
+      await loadFasilitas();
+    } catch (err) {
+      setFeedback({ type: 'err', text: pesanErrorApi(err, 'Gagal menyimpan jenis layanan.') });
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete) return;
+    setDeletingItem(true);
+    try {
+      let msg = 'Data berhasil dihapus.';
+      if (confirmDelete.kind === 'unit') {
+        const res = await simrsApi.hapusUnit(confirmDelete.id);
+        msg = String(res.data.data?.message ?? `Poli/Unit ${confirmDelete.name} berhasil diproses.`);
+        await Promise.all([loadFasilitas(), loadRefs()]);
+      } else if (confirmDelete.kind === 'staf') {
+        const res = await simrsApi.hapusStaf(confirmDelete.id);
+        msg = String(res.data.data?.message ?? `Tenaga medis/pegawai ${confirmDelete.name} berhasil diproses.`);
+        await loadStaf();
+      } else if (confirmDelete.kind === 'layanan') {
+        const res = await simrsApi.hapusLayananMaster(confirmDelete.id);
+        msg = String(res.data.data?.message ?? `Jenis layanan ${confirmDelete.name} berhasil diproses.`);
+        await loadFasilitas();
+      }
+      setFeedback({ type: 'ok', text: msg });
+      setConfirmDelete(null);
+    } catch (err) {
+      setFeedback({ type: 'err', text: pesanErrorApi(err, 'Gagal menghapus data yang dipilih.') });
+    } finally {
+      setDeletingItem(false);
     }
   };
 
@@ -525,14 +722,14 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
           <div className="surface-card-header">
             <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <label htmlFor="staf-q" className="field-label">
-                Cari Pegawai:
+                Cari Tenaga Medis / Pegawai:
               </label>
               <input
                 id="staf-q"
                 type="text"
                 className="field-input"
                 style={{ width: '260px', minHeight: '40px' }}
-                placeholder="Nama, NIP, jabatan..."
+                placeholder="Nama, NIP, profesi, unit..."
                 value={stafQuery}
                 onChange={(e) => {
                   setStafQuery(e.target.value);
@@ -541,13 +738,13 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
               />
             </div>
             <button type="button" className="btn btn-navy btn-sm" onClick={openTambahStaf}>
-              Tambah Pegawai RS
+              Tambah Tenaga Medis / Pegawai
             </button>
           </div>
 
           {stafLoading ? (
             <div className="surface-card-body">
-              <StatePanel kind="loading" title="Memuat data SDM rumah sakit..." />
+              <StatePanel kind="loading" title="Memuat data tenaga medis dan SDM rumah sakit..." />
             </div>
           ) : stafError ? (
             <div className="surface-card-body">
@@ -555,7 +752,7 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
             </div>
           ) : stafRows.length === 0 ? (
             <div className="surface-card-body">
-              <StatePanel kind="empty" title="Tidak ada pegawai yang sesuai pencarian." />
+              <StatePanel kind="empty" title="Tidak ada tenaga medis atau pegawai yang sesuai pencarian." />
             </div>
           ) : (
             <>
@@ -565,61 +762,86 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
                     <tr>
                       <th>NIP</th>
                       <th>Nama &amp; Jabatan</th>
-                      <th>Profesi &amp; Unit</th>
-                      <th>Akun SIMRS</th>
+                      <th>Profesi, Unit &amp; Kredensial</th>
+                      <th>Status &amp; Akun SIMRS</th>
                       <th>Aksi SDM</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {stafRows.map((s) => (
-                      <tr key={String(s.staf_id)}>
-                        <td className="tabular-nums">
-                          <strong>{String(s.nip)}</strong>
-                        </td>
-                        <td>
-                          <strong>{String(s.nama)}</strong>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
-                            {String(s.jabatan ?? '')}
-                          </div>
-                        </td>
-                        <td>
-                          {String(s.profesi_nama ?? '-')}
-                          <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                            {String(s.unit_nama ?? '-')}
-                          </div>
-                        </td>
-                        <td>
-                          {s.akun_username ? (
-                            <span className="status-tag tag-ok">
-                              @{String(s.akun_username)} ({String(s.akun_peran)}
-                              {s.akun_sub_peran ? `:${String(s.akun_sub_peran)}` : ''})
-                            </span>
-                          ) : (
-                            <span className="status-tag tag-neutral">Belum ada akun</span>
-                          )}
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-sm"
-                              onClick={() => openEditStaf(s)}
-                            >
-                              Edit
-                            </button>
-                            {isSuperadmin && !s.akun_username && (
+                    {stafRows.map((s) => {
+                      const isAktifStaf = s.aktif !== false && s.aktif !== 0;
+                      return (
+                        <tr key={String(s.staf_id)}>
+                          <td className="tabular-nums">
+                            <strong>{String(s.nip)}</strong>
+                          </td>
+                          <td>
+                            <strong>{String(s.nama)}</strong>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)' }}>
+                              {String(s.jabatan ?? '')}
+                            </div>
+                          </td>
+                          <td>
+                            <div>{String(s.profesi_nama ?? '-')}</div>
+                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
+                              {String(s.unit_nama ?? '-')}
+                              {s.spesialisasi_nama ? ` • ${String(s.spesialisasi_nama)}` : ''}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <span className={`status-tag ${isAktifStaf ? 'tag-ok' : 'tag-neutral'}`}>
+                                {isAktifStaf ? 'AKTIF' : 'NONAKTIF'}
+                              </span>
+                              {s.akun_username ? (
+                                <span className="status-tag tag-ok">
+                                  @{String(s.akun_username)} ({String(s.akun_peran)}
+                                  {s.akun_sub_peran ? `:${String(s.akun_sub_peran)}` : ''})
+                                </span>
+                              ) : (
+                                <span className="status-tag tag-neutral">Belum ada akun</span>
+                              )}
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                               <button
                                 type="button"
-                                className="btn btn-teal btn-sm"
-                                onClick={() => setAkunStafTarget(s)}
+                                className="btn btn-outline btn-sm"
+                                onClick={() => openEditStaf(s)}
                               >
-                                Buat Akun
+                                Edit
                               </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                              {isSuperadmin && !s.akun_username && isAktifStaf && (
+                                <button
+                                  type="button"
+                                  className="btn btn-teal btn-sm"
+                                  onClick={() => setAkunStafTarget(s)}
+                                >
+                                  Buat Akun
+                                </button>
+                              )}
+                              {perms.canDeleteStaf && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  style={{ color: 'var(--danger-ink, #b91c1c)', borderColor: 'rgba(185,28,28,0.35)' }}
+                                  onClick={() =>
+                                    setConfirmDelete({
+                                      kind: 'staf',
+                                      id: String(s.staf_id),
+                                      name: String(s.nama ?? '')
+                                    })
+                                  }
+                                >
+                                  Hapus
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -641,7 +863,105 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
       )}
 
       {subtab === 'fasilitas' && (
-        <div>
+        <div style={{ display: 'grid', gap: '1.25rem' }}>
+          <div className="surface-card">
+            <div className="surface-card-header">
+              <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <h2 style={{ fontSize: '1.08rem', margin: 0 }}>
+                  Master Poliklinik &amp; Unit Pelayanan ({units.length})
+                </h2>
+                <input
+                  type="text"
+                  className="field-input"
+                  style={{ width: '240px', minHeight: '38px' }}
+                  placeholder="Cari kode atau nama poli..."
+                  aria-label="Cari kode atau nama poli"
+                  value={unitQuery}
+                  onChange={(e) => setUnitQuery(e.target.value)}
+                />
+              </div>
+              {perms.canManageUnitPoli && (
+                <button type="button" className="btn btn-navy btn-sm" onClick={openTambahUnit}>
+                  Tambah Poli / Unit Baru
+                </button>
+              )}
+            </div>
+            {fasLoading ? (
+              <div className="surface-card-body">
+                <StatePanel kind="loading" title="Memuat daftar poliklinik dan unit pelayanan..." />
+              </div>
+            ) : units.length === 0 ? (
+              <div className="surface-card-body">
+                <StatePanel kind="empty" title="Belum ada data poli atau unit pelayanan yang sesuai." />
+              </div>
+            ) : (
+              <div className="table-scroll" style={{ maxHeight: '420px', overflowY: 'auto' }}>
+                <table className="clinical-table">
+                  <thead>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Nama Poli / Unit Pelayanan</th>
+                      <th>Jenis</th>
+                      <th>Keterkaitan Data</th>
+                      <th>Status</th>
+                      {perms.canManageUnitPoli && <th>Aksi Poli</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {units.map((u) => {
+                      const unitAktif = u.aktif !== false && u.aktif !== 0;
+                      return (
+                        <tr key={u.unit_id}>
+                          <td>
+                            <strong>{u.kode}</strong>
+                          </td>
+                          <td>{u.nama}</td>
+                          <td>{u.jenis}</td>
+                          <td style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
+                            {Number(u.jumlah_staf ?? 0)} staf • {Number(u.jumlah_layanan ?? 0)} layanan •{' '}
+                            {Number(u.jumlah_ruangan ?? 0)} ruang
+                          </td>
+                          <td>
+                            <span className={`status-tag ${unitAktif ? 'tag-ok' : 'tag-neutral'}`}>
+                              {unitAktif ? 'AKTIF' : 'NONAKTIF'}
+                            </span>
+                          </td>
+                          {perms.canManageUnitPoli && (
+                            <td>
+                              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => openEditUnit(u)}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  style={{ color: 'var(--danger-ink, #b91c1c)', borderColor: 'rgba(185,28,28,0.35)' }}
+                                  onClick={() =>
+                                    setConfirmDelete({
+                                      kind: 'unit',
+                                      id: u.unit_id,
+                                      name: u.nama
+                                    })
+                                  }
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           <div className="surface-card">
             <div className="surface-card-header">
               <h2 style={{ fontSize: '1.08rem' }}>Master Ruangan &amp; Instalasi Rumah Sakit ({rooms.length})</h2>
@@ -691,7 +1011,25 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
 
           <div className="surface-card">
             <div className="surface-card-header">
-              <h2 style={{ fontSize: '1.08rem' }}>Katalog Layanan &amp; Tindakan Medis ({layananRows.length})</h2>
+              <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <h2 style={{ fontSize: '1.08rem', margin: 0 }}>
+                  Katalog Jenis Layanan &amp; Tindakan Medis ({layananRows.length})
+                </h2>
+                <input
+                  type="text"
+                  className="field-input"
+                  style={{ width: '240px', minHeight: '38px' }}
+                  placeholder="Cari nama, kategori, poli..."
+                  aria-label="Cari jenis layanan medis"
+                  value={layananQuery}
+                  onChange={(e) => setLayananQuery(e.target.value)}
+                />
+              </div>
+              {perms.canManageLayanan && (
+                <button type="button" className="btn btn-navy btn-sm" onClick={openTambahLayanan}>
+                  Tambah Jenis Layanan
+                </button>
+              )}
             </div>
             <div className="table-scroll" style={{ maxHeight: '420px', overflowY: 'auto' }}>
               <table className="clinical-table">
@@ -699,27 +1037,64 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
                   <tr>
                     <th>Kode</th>
                     <th>Nama Layanan / Tindakan</th>
+                    <th>Poli / Unit</th>
                     <th>Kategori</th>
+                    <th>Tarif Aktif</th>
                     <th>ICD-9-CM</th>
                     <th>Status</th>
+                    {perms.canManageLayanan && <th>Aksi Layanan</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {layananRows.map((l) => (
-                    <tr key={String(l.layanan_id)}>
-                      <td>
-                        <strong>{String(l.kode ?? '-')}</strong>
-                      </td>
-                      <td>{String(l.nama)}</td>
-                      <td>{String(l.kategori)}</td>
-                      <td className="tabular-nums">{String(l.kode_icd9 ?? '-')}</td>
-                      <td>
-                        <span className={`status-tag ${l.aktif ? 'tag-ok' : 'tag-neutral'}`}>
-                          {l.aktif ? 'AKTIF' : 'NONAKTIF'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {layananRows.map((l) => {
+                    const isAktifLay = l.aktif !== false && l.aktif !== 0;
+                    return (
+                      <tr key={String(l.layanan_id)}>
+                        <td>
+                          <strong>{String(l.kode ?? '-')}</strong>
+                        </td>
+                        <td>{String(l.nama)}</td>
+                        <td>{String(l.unit_nama ?? '-')}</td>
+                        <td>{String(l.kategori)}</td>
+                        <td className="tabular-nums">
+                          {Number(l.harga ?? 0) > 0 ? formatRupiah(Number(l.harga)) : '-'}
+                        </td>
+                        <td className="tabular-nums">{String(l.kode_icd9 ?? '-')}</td>
+                        <td>
+                          <span className={`status-tag ${isAktifLay ? 'tag-ok' : 'tag-neutral'}`}>
+                            {isAktifLay ? 'AKTIF' : 'NONAKTIF'}
+                          </span>
+                        </td>
+                        {perms.canManageLayanan && (
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={() => openEditLayanan(l)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                style={{ color: 'var(--danger-ink, #b91c1c)', borderColor: 'rgba(185,28,28,0.35)' }}
+                                onClick={() =>
+                                  setConfirmDelete({
+                                    kind: 'layanan',
+                                    id: String(l.layanan_id),
+                                    name: String(l.nama ?? '')
+                                  })
+                                }
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1138,6 +1513,67 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
             </div>
           </div>
 
+          <div className="form-grid-4">
+            <div className="field-group">
+              <label className="field-label" htmlFor="st-sp">
+                Spesialisasi (Medis)
+              </label>
+              <select
+                id="st-sp"
+                className="field-select"
+                value={stSpesialisasiId}
+                onChange={(e) => setStSpesialisasiId(e.target.value)}
+              >
+                <option value="">Tidak Ada / Non-Spesialis</option>
+                {spesialisasiList.map((sp) => (
+                  <option key={String(sp.spesialisasi_id)} value={String(sp.spesialisasi_id)}>
+                    {String(sp.nama)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="st-str">
+                No. STR (Opsional)
+              </label>
+              <input
+                id="st-str"
+                type="text"
+                className="field-input"
+                placeholder="Nomor STR aktif"
+                value={stNoStr}
+                onChange={(e) => setStNoStr(e.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="st-sip">
+                No. SIP (Opsional)
+              </label>
+              <input
+                id="st-sip"
+                type="text"
+                className="field-input"
+                placeholder="Nomor SIP praktik"
+                value={stNoSip}
+                onChange={(e) => setStNoSip(e.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="st-akt">
+                Status Keaktifan
+              </label>
+              <select
+                id="st-akt"
+                className="field-select"
+                value={stAktif ? '1' : '0'}
+                onChange={(e) => setStAktif(e.target.value === '1')}
+              >
+                <option value="1">AKTIF</option>
+                <option value="0">NONAKTIF</option>
+              </select>
+            </div>
+          </div>
+
           <AddressInput value={stAddress} onChange={setStAddress} legacyAddress={stLegacyAddr} />
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
@@ -1515,6 +1951,306 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
             </button>
           </div>
         </form>
+      </ModalDialog>
+
+      {/* Modal Tambah / Edit Poli & Unit Pelayanan */}
+      <ModalDialog
+        open={modalUnitOpen}
+        title={editingUnitId ? 'Edit Data Poliklinik / Unit Pelayanan' : 'Tambah Poliklinik / Unit Pelayanan Baru'}
+        onClose={() => setModalUnitOpen(false)}
+      >
+        <form onSubmit={handleSaveUnit}>
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="un-kd">
+                Kode Poli / Unit *
+              </label>
+              <input
+                id="un-kd"
+                type="text"
+                className="field-input"
+                placeholder="Contoh: POLI-MT atau POLI-GIGI"
+                maxLength={30}
+                value={unKode}
+                onChange={(e) => setUnKode(e.target.value)}
+                required
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="un-nm">
+                Nama Poli / Unit Pelayanan *
+              </label>
+              <input
+                id="un-nm"
+                type="text"
+                className="field-input"
+                placeholder="Contoh: Poliklinik Mata / Gigi / THT"
+                maxLength={100}
+                value={unNama}
+                onChange={(e) => setUnNama(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <div className="form-grid-3">
+            <div className="field-group">
+              <label className="field-label" htmlFor="un-jn">
+                Jenis Unit *
+              </label>
+              <select
+                id="un-jn"
+                className="field-select"
+                value={unJenis}
+                onChange={(e) => setUnJenis(e.target.value)}
+              >
+                <option value="POLI">POLI (Poliklinik Rawat Jalan)</option>
+                <option value="KEBIDANAN">KEBIDANAN (KIA &amp; Kandungan)</option>
+                <option value="IGD">IGD (Gawat Darurat)</option>
+                <option value="RAWAT_INAP">RAWAT_INAP (Bangsal / ICU)</option>
+                <option value="PENUNJANG">PENUNJANG (Lab / Radiologi / OK)</option>
+                <option value="FARMASI">FARMASI</option>
+                <option value="LAINNYA">Lainnya (Ketik Kategori Unit)</option>
+              </select>
+            </div>
+            {unJenis === 'LAINNYA' && (
+              <div className="field-group">
+                <label className="field-label" htmlFor="un-jnc">
+                  Nama Jenis Unit Kustom *
+                </label>
+                <input
+                  id="un-jnc"
+                  type="text"
+                  className="field-input"
+                  maxLength={20}
+                  placeholder="Misal: REHAB_MEDIK"
+                  value={unJenisCustom}
+                  onChange={(e) => setUnJenisCustom(e.target.value)}
+                  required
+                />
+              </div>
+            )}
+            <div className="field-group">
+              <label className="field-label" htmlFor="un-akt">
+                Status Operasional
+              </label>
+              <select
+                id="un-akt"
+                className="field-select"
+                value={unAktif ? '1' : '0'}
+                onChange={(e) => setUnAktif(e.target.value === '1')}
+              >
+                <option value="1">AKTIF</option>
+                <option value="0">NONAKTIF</option>
+              </select>
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+            <button type="button" className="btn btn-outline" onClick={() => setModalUnitOpen(false)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-navy">
+              {editingUnitId ? 'Simpan Perubahan Poli' : 'Tambahkan Poli / Unit'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Modal Tambah / Edit Jenis Layanan */}
+      <ModalDialog
+        open={modalLayananOpen}
+        title={editingLayananId ? 'Edit Jenis Layanan & Tindakan Medis' : 'Tambah Jenis Layanan Medis Baru'}
+        onClose={() => setModalLayananOpen(false)}
+      >
+        <form onSubmit={handleSaveLayanan}>
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-un">
+                Poli / Unit Pelaksana *
+              </label>
+              <select
+                id="ly-un"
+                className="field-select"
+                value={lyUnitId}
+                onChange={(e) => setLyUnitId(e.target.value)}
+                required
+              >
+                {units.map((u) => (
+                  <option key={u.unit_id} value={u.unit_id}>
+                    {u.nama} ({u.kode})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-kd">
+                Kode Layanan (Opsional)
+              </label>
+              <input
+                id="ly-kd"
+                type="text"
+                className="field-input"
+                placeholder="Kosongkan agar dibuat otomatis"
+                maxLength={30}
+                value={lyKode}
+                onChange={(e) => setLyKode(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-nm">
+                Nama Jenis Layanan / Tindakan *
+              </label>
+              <input
+                id="ly-nm"
+                type="text"
+                className="field-input"
+                placeholder="Contoh: Konsultasi Spesialis Mata"
+                maxLength={100}
+                value={lyNama}
+                onChange={(e) => setLyNama(e.target.value)}
+                required
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-kt">
+                Kategori Layanan *
+              </label>
+              <select
+                id="ly-kt"
+                className="field-select"
+                value={lyKategori}
+                onChange={(e) => setLyKategori(e.target.value)}
+              >
+                <option value="POLIKLINIK">POLIKLINIK</option>
+                <option value="PEMERIKSAAN">PEMERIKSAAN</option>
+                <option value="TINDAKAN">TINDAKAN</option>
+                <option value="LAB">LAB</option>
+                <option value="RADIOLOGI">RADIOLOGI</option>
+                <option value="OPERASI">OPERASI</option>
+                <option value="IGD">IGD</option>
+                <option value="KAMAR">KAMAR</option>
+                <option value="ANC">ANC (Kehamilan)</option>
+                <option value="PERSALINAN">PERSALINAN</option>
+                <option value="NIFAS">NIFAS</option>
+                <option value="KB">KB</option>
+                <option value="IMUNISASI">IMUNISASI</option>
+                <option value="BAYI">BAYI</option>
+                <option value="AMBULANS">AMBULANS</option>
+              </select>
+            </div>
+          </div>
+          <div className="form-grid-4">
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-st">
+                Satuan
+              </label>
+              <input
+                id="ly-st"
+                type="text"
+                className="field-input"
+                maxLength={20}
+                value={lySatuan}
+                onChange={(e) => setLySatuan(e.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-ic">
+                Kode ICD-9-CM
+              </label>
+              <input
+                id="ly-ic"
+                type="text"
+                className="field-input"
+                placeholder="-"
+                maxLength={20}
+                value={lyIcd9}
+                onChange={(e) => setLyIcd9(e.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-hr">
+                Tarif Layanan (Rp)
+              </label>
+              <input
+                id="ly-hr"
+                type="number"
+                min={0}
+                className="field-input"
+                value={lyHarga}
+                onChange={(e) => setLyHarga(Number(e.target.value))}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="ly-akt">
+                Status
+              </label>
+              <select
+                id="ly-akt"
+                className="field-select"
+                value={lyAktif ? '1' : '0'}
+                onChange={(e) => setLyAktif(e.target.value === '1')}
+              >
+                <option value="1">AKTIF</option>
+                <option value="0">NONAKTIF</option>
+              </select>
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+            <button type="button" className="btn btn-outline" onClick={() => setModalLayananOpen(false)}>
+              Batal
+            </button>
+            <button type="submit" className="btn btn-navy">
+              {editingLayananId ? 'Simpan Perubahan Layanan' : 'Tambahkan Jenis Layanan'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Modal Konfirmasi Hapus Poli / Tenaga Medis / Jenis Layanan */}
+      <ModalDialog
+        open={confirmDelete !== null}
+        title="Konfirmasi Penghapusan Data Master"
+        onClose={() => {
+          if (!deletingItem) setConfirmDelete(null);
+        }}
+      >
+        <div style={{ display: 'grid', gap: '1rem' }}>
+          <p style={{ margin: 0, lineHeight: 1.55 }}>
+            Anda akan menghapus{' '}
+            <strong>
+              {confirmDelete?.kind === 'unit'
+                ? 'Poli / Unit Pelayanan'
+                : confirmDelete?.kind === 'staf'
+                  ? 'Tenaga Medis / Pegawai'
+                  : 'Jenis Layanan Medis'}
+            </strong>{' '}
+            bernama <strong>{confirmDelete?.name}</strong>.
+          </p>
+          <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+            Jika data belum terhubung dengan transaksi atau riwayat klinis, data akan dihapus permanen. Jika sudah
+            memiliki riwayat terkait, statusnya otomatis dinonaktifkan (NONAKTIF) agar integritas riwayat tetap terjaga.
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+            <button
+              type="button"
+              className="btn btn-outline"
+              disabled={deletingItem}
+              onClick={() => setConfirmDelete(null)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className="btn btn-navy"
+              style={{ background: '#b91c1c', borderColor: '#b91c1c' }}
+              disabled={deletingItem}
+              onClick={() => void handleConfirmDelete()}
+            >
+              {deletingItem ? 'Memproses...' : 'Ya, Hapus / Nonaktifkan'}
+            </button>
+          </div>
+        </div>
       </ModalDialog>
     </div>
   );

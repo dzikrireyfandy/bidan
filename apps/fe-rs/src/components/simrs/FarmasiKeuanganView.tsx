@@ -5,6 +5,7 @@ import type { PaginationMeta } from '../../api/types';
 import { ModalDialog } from '../common/ModalDialog';
 import { PaginationBar } from '../common/PaginationBar';
 import { StatePanel } from '../common/StatePanel';
+import { getRolePermissions } from '../../utils/rbac';
 import { formatRupiah, formatTanggalId, getTodayIsoWib } from '../../utils/validators';
 
 interface FarmasiKeuanganViewProps {
@@ -12,15 +13,22 @@ interface FarmasiKeuanganViewProps {
 }
 
 export const FarmasiKeuanganView: React.FC<FarmasiKeuanganViewProps> = ({ effectiveProfile }) => {
-  const canFarmasi = ['SUPERADMIN', 'ADMIN_LOKAL', 'DOKTER', 'STAFF:PERAWAT'].includes(effectiveProfile);
-  const canDispense = ['SUPERADMIN', 'ADMIN_LOKAL', 'STAFF:PERAWAT'].includes(effectiveProfile);
-  const canAdminObat = ['SUPERADMIN', 'ADMIN_LOKAL'].includes(effectiveProfile);
-  const canKasir = ['SUPERADMIN', 'ADMIN_LOKAL', 'STAFF:RESEPSIONIS'].includes(effectiveProfile);
+  const perms = getRolePermissions(effectiveProfile);
+  const canFarmasi = perms.farmasiKasirSubtabs.includes('obat');
+  const canDispense = perms.canDispenseResep;
+  const canAdminObat = perms.canManageObat;
+  const canKasir = perms.canUseKasir;
 
   const [subtab, setSubtab] = useState<'obat' | 'resep' | 'kasir' | 'klaim'>(
-    canFarmasi ? 'obat' : 'kasir'
+    perms.farmasiKasirSubtabs[0] ?? 'obat'
   );
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!perms.farmasiKasirSubtabs.includes(subtab)) {
+      setSubtab(perms.farmasiKasirSubtabs[0] ?? 'obat');
+    }
+  }, [subtab, perms.farmasiKasirSubtabs]);
 
   // Subtab 1: Obat & Multi-Gudang
   const [obatRows, setObatRows] = useState<Record<string, unknown>[]>([]);

@@ -5,6 +5,7 @@ import type { PaginationMeta } from '../../api/types';
 import { ModalDialog } from '../common/ModalDialog';
 import { PaginationBar } from '../common/PaginationBar';
 import { StatePanel } from '../common/StatePanel';
+import { getRolePermissions } from '../../utils/rbac';
 import { formatTanggalId } from '../../utils/validators';
 
 interface KlinisPenunjangViewProps {
@@ -12,12 +13,13 @@ interface KlinisPenunjangViewProps {
 }
 
 export const KlinisPenunjangView: React.FC<KlinisPenunjangViewProps> = ({ effectiveProfile }) => {
-  const [subtab, setSubtab] = useState<'rme' | 'penunjang'>('rme');
+  const perms = getRolePermissions(effectiveProfile);
+  const [subtab, setSubtab] = useState<'rme' | 'penunjang'>(perms.klinisSubtabs[0] ?? 'rme');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const isDokter = ['SUPERADMIN', 'DOKTER'].includes(effectiveProfile);
-  const isKlinis = ['SUPERADMIN', 'DOKTER', 'STAFF:PERAWAT'].includes(effectiveProfile);
-  const canRme = ['SUPERADMIN', 'ADMIN_LOKAL', 'DOKTER', 'STAFF:PERAWAT'].includes(effectiveProfile);
+  const isDokter = perms.canOrderPenunjang;
+  const isKlinis = perms.canInputHasilPenunjang;
+  const canRme = perms.canWriteSoap;
 
   // References
   const [patients, setPatients] = useState<Record<string, unknown>[]>([]);

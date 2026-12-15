@@ -3,13 +3,16 @@ import { publicRsApi, simrsApi } from '../../api/endpoints';
 import { pesanErrorApi } from '../../api/errors';
 import type { DirektoriRumahSakitResponse } from '../../api/types';
 import { StatePanel } from '../common/StatePanel';
+import { getRolePermissions } from '../../utils/rbac';
 import { formatTanggalId } from '../../utils/validators';
 
 interface RingkasanRsViewProps {
+  effectiveProfile: string;
   onNavigateModule: (moduleKey: string) => void;
 }
 
-export const RingkasanRsView: React.FC<RingkasanRsViewProps> = ({ onNavigateModule }) => {
+export const RingkasanRsView: React.FC<RingkasanRsViewProps> = ({ effectiveProfile, onNavigateModule }) => {
+  const perms = getRolePermissions(effectiveProfile);
   const [direktori, setDirektori] = useState<DirektoriRumahSakitResponse | null>(null);
   const [kunjunganTerbaru, setKunjunganTerbaru] = useState<Record<string, unknown>[]>([]);
   const [totalKunjungan, setTotalKunjungan] = useState(0);
@@ -79,23 +82,31 @@ export const RingkasanRsView: React.FC<RingkasanRsViewProps> = ({ onNavigateModu
             {rk?.total_unit ?? 0} Unit • {rk?.total_dokter ?? 0} Medis
           </div>
           <div style={{ marginTop: '0.5rem' }}>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => onNavigateModule('klinis')}>
-              Buka RME &amp; Penunjang
-            </button>
+            {perms.modules.includes('klinis') ? (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => onNavigateModule('klinis')}>
+                Buka RME &amp; Penunjang
+              </button>
+            ) : (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => onNavigateModule('farmasi-kasir')}>
+                Buka Kasir &amp; Tagihan
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="metric-tile">
-          <div className="metric-tile-label">Armada Ambulans Siaga</div>
-          <div className="metric-tile-value">
-            {rk?.ambulans_siap ?? 0} / {rk?.total_ambulans ?? 0} Unit
+        {(perms.canDispatchAmbulans || perms.canManageAmbulans) && (
+          <div className="metric-tile">
+            <div className="metric-tile-label">Armada Ambulans Siaga</div>
+            <div className="metric-tile-value">
+              {rk?.ambulans_siap ?? 0} / {rk?.total_ambulans ?? 0} Unit
+            </div>
+            <div style={{ marginTop: '0.5rem' }}>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => onNavigateModule('igd-ranap')}>
+                Jadwal &amp; Evakuasi
+              </button>
+            </div>
           </div>
-          <div style={{ marginTop: '0.5rem' }}>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => onNavigateModule('igd-ranap')}>
-              Jadwal &amp; Evakuasi
-            </button>
-          </div>
-        </div>
+        )}
       </div>
 
       <div className="surface-card">

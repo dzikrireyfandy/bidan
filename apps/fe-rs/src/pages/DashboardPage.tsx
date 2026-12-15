@@ -8,6 +8,7 @@ import { IgdRanapOperasiView } from '../components/simrs/IgdRanapOperasiView';
 import { KlinisPenunjangView } from '../components/simrs/KlinisPenunjangView';
 import { ManajemenMutuAuditView } from '../components/simrs/ManajemenMutuAuditView';
 import { RingkasanRsView } from '../components/simrs/RingkasanRsView';
+import { getRolePermissions, type ModuleKey } from '../utils/rbac';
 
 interface DashboardPageProps {
   theme: ThemeMode;
@@ -15,8 +16,6 @@ interface DashboardPageProps {
   onBackToPublic: () => void;
   onLogout: () => void;
 }
-
-type ModuleKey = 'ringkasan' | 'admisi' | 'igd-ranap' | 'klinis' | 'farmasi-kasir' | 'manajemen';
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
   theme,
@@ -54,36 +53,94 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   }, []);
 
   const effectiveProfile = role === 'STAFF' && subRole ? `STAFF:${subRole}` : role;
+  const perms = getRolePermissions(effectiveProfile);
 
-  const navGroups: Array<{
-    group: string;
-    items: Array<{ key: ModuleKey; label: string; subtitle: string }>;
-  }> = [
-    {
-      group: 'OPERASIONAL & PELAYANAN',
-      items: [
-        { key: 'ringkasan', label: 'Pusat Komando RS', subtitle: 'Indikator Okupansi & Aktivitas Live' },
-        { key: 'admisi', label: 'Admisi & Rawat Jalan', subtitle: 'Master Pasien, Antrean & Jadwal Poli' },
-        { key: 'igd-ranap', label: 'IGD, Ranap, OK & Ambulans', subtitle: 'Triase, Bangsal, Visite, Bedah & Evakuasi' }
-      ]
-    },
-    {
-      group: 'KLINIS, PENUNJANG & KEUANGAN',
-      items: [
-        { key: 'klinis', label: 'RME & Penunjang Medis', subtitle: 'SOAP, Tanda Vital, Lab & Radiologi' },
-        { key: 'farmasi-kasir', label: 'Farmasi, Kasir & Klaim', subtitle: 'Multi-Gudang, Resep, Tagihan & SEP BPJS' }
-      ]
-    },
-    {
-      group: 'TATA KELOLA RUMAH SAKIT',
-      items: [
-        { key: 'manajemen', label: 'SDM, Aset, Mutu & Audit', subtitle: 'Pegawai, Ruangan, Alkes, Insiden & Audit CSV' }
-      ]
+  useEffect(() => {
+    if (!perms.modules.includes(activeModule)) {
+      setActiveModule(perms.modules[0] ?? 'ringkasan');
     }
+  }, [activeModule, perms.modules]);
+
+  const moduleMeta: Record<ModuleKey, { label: string; subtitle: string; group: string }> = {
+    ringkasan: {
+      group: 'OPERASIONAL & PELAYANAN',
+      label:
+        effectiveProfile === 'DOKTER'
+          ? 'Ringkasan Klinis Dokter'
+          : effectiveProfile === 'STAFF:PERAWAT'
+            ? 'Ringkasan Tugas Perawat'
+            : effectiveProfile === 'STAFF:RESEPSIONIS'
+              ? 'Ringkasan Loket & Kasir'
+              : 'Pusat Komando RS',
+      subtitle: 'Indikator Okupansi & Aktivitas Pelayanan Live'
+    },
+    admisi: {
+      group: 'OPERASIONAL & PELAYANAN',
+      label: perms.canWalkInPasien ? 'Admisi & Rawat Jalan' : 'Antrean & Jadwal Poli',
+      subtitle: perms.canWalkInPasien
+        ? 'Master Pasien, Antrean & Jadwal Poliklinik'
+        : 'Pemanggilan Antrean & Jadwal Praktik Poliklinik'
+    },
+    'igd-ranap': {
+      group: 'OPERASIONAL & PELAYANAN',
+      label: !perms.igdRanapSubtabs.includes('ambulans')
+        ? 'IGD, Rawat Inap & Operasi'
+        : !perms.canViewTriaseQueue
+          ? 'Kunjungan, Bed & Ambulans'
+          : 'IGD, Ranap, OK & Ambulans',
+      subtitle: !perms.igdRanapSubtabs.includes('ambulans')
+        ? 'Triase Gawat Darurat, Visite Rawat Inap & Kamar Operasi'
+        : !perms.canViewTriaseQueue
+          ? 'Alokasi Bangsal, Monitoring Operasi & Evakuasi Ambulans'
+          : 'Triase, Bangsal, Visite, Bedah & Evakuasi'
+    },
+    klinis: {
+      group: 'KLINIS, PENUNJANG & KEUANGAN',
+      label: 'RME & Penunjang Medis',
+      subtitle: 'SOAP, Tanda Vital, Laboratorium & Radiologi'
+    },
+    'farmasi-kasir': {
+      group: 'KLINIS, PENUNJANG & KEUANGAN',
+      label: !perms.canUseKasir
+        ? perms.canDispenseResep
+          ? 'Depo Obat & Resep'
+          : 'Formularium Obat'
+        : !perms.farmasiKasirSubtabs.includes('obat')
+          ? 'Kasir, Tagihan & Klaim BPJS'
+          : 'Farmasi, Kasir & Klaim',
+      subtitle: !perms.canUseKasir
+        ? perms.canDispenseResep
+          ? 'Stok Multi-Gudang & Penyerahan Resep Farmasi'
+          : 'Informasi Ketersediaan Stok Obat Formularium'
+        : !perms.farmasiKasirSubtabs.includes('obat')
+          ? 'Pembayaran Tagihan Pasien & Pengajuan SEP BPJS'
+          : 'Multi-Gudang, Resep, Tagihan & SEP BPJS'
+    },
+    manajemen: {
+      group: 'TATA KELOLA RUMAH SAKIT',
+      label: perms.canAuditDanLaporan ? 'SDM, Aset, Mutu & Audit' : 'Keselamatan Pasien & Fasilitas',
+      subtitle: perms.canAuditDanLaporan
+        ? 'Pegawai, Ruangan, Alkes, Insiden & Audit Log CSV'
+        : 'Pelaporan Insiden Keselamatan & Direktori Ruangan/Layanan'
+    }
+  };
+
+  const groupOrder = [
+    'OPERASIONAL & PELAYANAN',
+    'KLINIS, PENUNJANG & KEUANGAN',
+    'TATA KELOLA RUMAH SAKIT'
   ];
 
-  const allItems = navGroups.flatMap((g) => g.items);
-  const currentItem = allItems.find((i) => i.key === activeModule) ?? allItems[0]!;
+  const navGroups = groupOrder
+    .map((grp) => ({
+      group: grp,
+      items: perms.modules
+        .filter((k) => moduleMeta[k].group === grp)
+        .map((k) => ({ key: k, ...moduleMeta[k] }))
+    }))
+    .filter((g) => g.items.length > 0);
+
+  const currentItem = moduleMeta[activeModule] ?? moduleMeta.ringkasan;
 
   return (
     <div className="simrs-shell">
@@ -126,7 +183,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {userName || 'Petugas SIMRS'}
             </div>
             <div style={{ color: 'var(--ink-muted)', fontSize: '0.75rem' }}>
-              Profil: {effectiveProfile}
+              {perms.roleLabel}
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
@@ -166,6 +223,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <main className="simrs-content">
           {activeModule === 'ringkasan' && (
             <RingkasanRsView
+              effectiveProfile={effectiveProfile}
               onNavigateModule={(key) => setActiveModule(key as ModuleKey)}
             />
           )}

@@ -5,6 +5,7 @@ import type { AmbulansItem, PaginationMeta, Ruangan } from '../../api/types';
 import { ModalDialog } from '../common/ModalDialog';
 import { PaginationBar } from '../common/PaginationBar';
 import { StatePanel } from '../common/StatePanel';
+import { getRolePermissions } from '../../utils/rbac';
 import { formatTanggalId, getTodayIsoWib } from '../../utils/validators';
 
 interface IgdRanapOperasiViewProps {
@@ -12,15 +13,24 @@ interface IgdRanapOperasiViewProps {
 }
 
 export const IgdRanapOperasiView: React.FC<IgdRanapOperasiViewProps> = ({ effectiveProfile }) => {
-  const [subtab, setSubtab] = useState<'igd' | 'ranap' | 'operasi' | 'ambulans'>('igd');
+  const perms = getRolePermissions(effectiveProfile);
+  const [subtab, setSubtab] = useState<'igd' | 'ranap' | 'operasi' | 'ambulans'>(
+    perms.igdRanapSubtabs[0] ?? 'igd'
+  );
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const isKlinis = ['SUPERADMIN', 'DOKTER', 'STAFF:PERAWAT'].includes(effectiveProfile);
-  const isDokter = ['SUPERADMIN', 'DOKTER'].includes(effectiveProfile);
-  const canAdmisiBed = ['SUPERADMIN', 'STAFF:PERAWAT', 'STAFF:RESEPSIONIS'].includes(effectiveProfile);
-  const canPindahBed = ['SUPERADMIN', 'STAFF:PERAWAT'].includes(effectiveProfile);
-  const canAmbulansAdmin = ['SUPERADMIN', 'ADMIN_LOKAL'].includes(effectiveProfile);
-  const canAmbulansTrip = ['SUPERADMIN', 'ADMIN_LOKAL', 'STAFF:RESEPSIONIS'].includes(effectiveProfile);
+  useEffect(() => {
+    if (!perms.igdRanapSubtabs.includes(subtab)) {
+      setSubtab(perms.igdRanapSubtabs[0] ?? 'igd');
+    }
+  }, [subtab, perms.igdRanapSubtabs]);
+
+  const isKlinis = perms.canViewTriaseQueue;
+  const isDokter = perms.canScheduleOperasi;
+  const canAdmisiBed = perms.canAdmisiBed;
+  const canPindahBed = perms.canPindahBed;
+  const canAmbulansAdmin = perms.canManageAmbulans;
+  const canAmbulansTrip = perms.canDispatchAmbulans;
 
   // Shared refs
   const [beds, setBeds] = useState<Record<string, unknown>[]>([]);
@@ -342,42 +352,50 @@ export const IgdRanapOperasiView: React.FC<IgdRanapOperasiViewProps> = ({ effect
   return (
     <div>
       <div className="simrs-subtabs" role="tablist" aria-label="Submodul instalasi rumah sakit">
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'igd'}
-          onClick={() => setSubtab('igd')}
-        >
-          IGD 24 Jam &amp; Episode Kunjungan
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'ranap'}
-          onClick={() => setSubtab('ranap')}
-        >
-          Bangsal &amp; Tempat Tidur Rawat Inap
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'operasi'}
-          onClick={() => setSubtab('operasi')}
-        >
-          Kamar Operasi (IBS)
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'ambulans'}
-          onClick={() => setSubtab('ambulans')}
-        >
-          Armada &amp; Evakuasi Ambulans
-        </button>
+        {perms.igdRanapSubtabs.includes('igd') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'igd'}
+            onClick={() => setSubtab('igd')}
+          >
+            {perms.canViewTriaseQueue ? 'IGD 24 Jam & Episode Kunjungan' : 'Episode Kunjungan & Admisi'}
+          </button>
+        )}
+        {perms.igdRanapSubtabs.includes('ranap') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'ranap'}
+            onClick={() => setSubtab('ranap')}
+          >
+            Bangsal &amp; Tempat Tidur Rawat Inap
+          </button>
+        )}
+        {perms.igdRanapSubtabs.includes('operasi') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'operasi'}
+            onClick={() => setSubtab('operasi')}
+          >
+            Kamar Operasi (IBS)
+          </button>
+        )}
+        {perms.igdRanapSubtabs.includes('ambulans') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'ambulans'}
+            onClick={() => setSubtab('ambulans')}
+          >
+            Armada &amp; Evakuasi Ambulans
+          </button>
+        )}
       </div>
 
       {feedback && (
@@ -674,7 +692,7 @@ export const IgdRanapOperasiView: React.FC<IgdRanapOperasiViewProps> = ({ effect
                         </td>
                         <td>
                           <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                            {occupied && isKlinis && (
+                            {occupied && perms.canVisiteDanPulang && (
                               <button
                                 type="button"
                                 className="btn btn-outline btn-sm"
@@ -698,7 +716,7 @@ export const IgdRanapOperasiView: React.FC<IgdRanapOperasiViewProps> = ({ effect
                                 Pindah Bed
                               </button>
                             )}
-                            {occupied && isKlinis && (
+                            {occupied && perms.canVisiteDanPulang && (
                               <button
                                 type="button"
                                 className="btn btn-navy btn-sm"
@@ -707,7 +725,7 @@ export const IgdRanapOperasiView: React.FC<IgdRanapOperasiViewProps> = ({ effect
                                 Pulangkan
                               </button>
                             )}
-                            {!occupied && st !== 'KOSONG' && (
+                            {!occupied && st !== 'KOSONG' && perms.canBedMaintenance && (
                               <button
                                 type="button"
                                 className="btn btn-teal btn-sm"
@@ -771,7 +789,7 @@ export const IgdRanapOperasiView: React.FC<IgdRanapOperasiViewProps> = ({ effect
                     <th>Tindakan &amp; Kamar OK</th>
                     <th>Anestesi</th>
                     <th>Status</th>
-                    {isKlinis && <th>Pembaruan Status</th>}
+                    {perms.canUpdateOperasi && <th>Pembaruan Status</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -798,7 +816,7 @@ export const IgdRanapOperasiView: React.FC<IgdRanapOperasiViewProps> = ({ effect
                             {st}
                           </span>
                         </td>
-                        {isKlinis && (
+                        {perms.canUpdateOperasi && (
                           <td>
                             <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                               {st === 'DIJADWALKAN' && (

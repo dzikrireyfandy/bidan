@@ -323,6 +323,27 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Akun_Pengguna WHERE username = 'resepsionis')
 ELSE
     UPDATE dbo.Akun_Pengguna SET password_hash = @hash, aktif = 1, percobaan_gagal = 0, terkunci_sampai = NULL WHERE username = 'resepsionis';
 
+DECLARE @pr_pasien UNIQUEIDENTIFIER = (SELECT TOP 1 peran_id FROM dbo.Peran WHERE kode = 'PASIEN');
+DECLARE @pasien_demo UNIQUEIDENTIFIER = COALESCE(
+    (SELECT TOP 1 pasien_id FROM dbo.Pasien WHERE nik = '1571010101010001'),
+    (SELECT TOP 1 pasien_id FROM dbo.Pasien ORDER BY created_at DESC)
+);
+IF @pr_pasien IS NOT NULL AND @pasien_demo IS NOT NULL
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM dbo.Akun_Pengguna WHERE username = 'pasien_rs')
+        INSERT INTO dbo.Akun_Pengguna (akun_id, pasien_id, peran_id, username, password_hash, aktif, percobaan_gagal)
+        VALUES (NEWID(), @pasien_demo, @pr_pasien, 'pasien_rs', @hash, 1, 0);
+    ELSE
+        UPDATE dbo.Akun_Pengguna
+           SET pasien_id = COALESCE(pasien_id, @pasien_demo),
+               peran_id = @pr_pasien,
+               password_hash = @hash,
+               aktif = 1,
+               percobaan_gagal = 0,
+               terkunci_sampai = NULL
+         WHERE username = 'pasien_rs';
+END
+
 -- 10. Layanan Medis Spesialis, IGD, Bedah, Lab, Radiologi & Ambulans + Tarif
 DECLARE @admin_staf UNIQUEIDENTIFIER = COALESCE(
     (SELECT TOP 1 staf_id FROM dbo.Akun_Pengguna WHERE username IN ('admin', 'superadmin') AND staf_id IS NOT NULL),

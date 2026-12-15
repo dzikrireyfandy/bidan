@@ -6,6 +6,7 @@ import { AddressInput, EMPTY_ADDRESS, type StructuredAddressValue } from '../com
 import { ModalDialog } from '../common/ModalDialog';
 import { PaginationBar } from '../common/PaginationBar';
 import { StatePanel } from '../common/StatePanel';
+import { getRolePermissions } from '../../utils/rbac';
 import {
   formatRupiah,
   formatTanggalId,
@@ -23,13 +24,20 @@ interface ManajemenMutuAuditViewProps {
 }
 
 export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ effectiveProfile }) => {
-  const isSuperadmin = effectiveProfile === 'SUPERADMIN';
-  const isAdmin = ['SUPERADMIN', 'ADMIN_LOKAL'].includes(effectiveProfile);
+  const perms = getRolePermissions(effectiveProfile);
+  const isSuperadmin = perms.canCreateAkunStaf;
+  const isAdmin = perms.canAuditDanLaporan;
 
   const [subtab, setSubtab] = useState<'sdm' | 'fasilitas' | 'mutu-aset' | 'audit-laporan'>(
-    isAdmin ? 'sdm' : 'mutu-aset'
+    perms.manajemenSubtabs[0] ?? 'mutu-aset'
   );
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!perms.manajemenSubtabs.includes(subtab)) {
+      setSubtab(perms.manajemenSubtabs[0] ?? 'mutu-aset');
+    }
+  }, [subtab, perms.manajemenSubtabs]);
 
   // References
   const [units, setUnits] = useState<UnitPelayananItem[]>([]);
@@ -460,7 +468,7 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
   return (
     <div>
       <div className="simrs-subtabs" role="tablist" aria-label="Submodul manajemen, mutu, dan audit">
-        {isAdmin && (
+        {perms.manajemenSubtabs.includes('sdm') && (
           <button
             type="button"
             role="tab"
@@ -471,25 +479,29 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
             SDM Pegawai &amp; Akun Staf
           </button>
         )}
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'fasilitas'}
-          onClick={() => setSubtab('fasilitas')}
-        >
-          Master Unit, Ruangan &amp; Layanan
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'mutu-aset'}
-          onClick={() => setSubtab('mutu-aset')}
-        >
-          Aset Medis &amp; Insiden Keselamatan
-        </button>
-        {isAdmin && (
+        {perms.manajemenSubtabs.includes('fasilitas') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'fasilitas'}
+            onClick={() => setSubtab('fasilitas')}
+          >
+            Master Unit, Ruangan &amp; Layanan
+          </button>
+        )}
+        {perms.manajemenSubtabs.includes('mutu-aset') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'mutu-aset'}
+            onClick={() => setSubtab('mutu-aset')}
+          >
+            Aset Medis &amp; Insiden Keselamatan
+          </button>
+        )}
+        {perms.manajemenSubtabs.includes('audit-laporan') && (
           <button
             type="button"
             role="tab"
@@ -633,7 +645,7 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
           <div className="surface-card">
             <div className="surface-card-header">
               <h2 style={{ fontSize: '1.08rem' }}>Master Ruangan &amp; Instalasi Rumah Sakit ({rooms.length})</h2>
-              {isAdmin && (
+              {perms.canCreateRuangan && (
                 <button type="button" className="btn btn-navy btn-sm" onClick={() => setModalRuangOpen(true)}>
                   Tambah Ruangan Baru
                 </button>
@@ -723,7 +735,7 @@ export const ManajemenMutuAuditView: React.FC<ManajemenMutuAuditViewProps> = ({ 
             <StatePanel kind="error" title="Gagal Memuat Modul Mutu" description={mutuError} onRetry={loadMutuDanAset} />
           ) : (
             <>
-              {isAdmin && (
+              {perms.canManageAset && (
                 <div className="surface-card">
                   <div className="surface-card-header">
                     <h2 style={{ fontSize: '1.08rem' }}>Inventaris Aset Alat Medis &amp; Kalibrasi</h2>

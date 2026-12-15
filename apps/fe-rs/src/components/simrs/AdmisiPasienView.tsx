@@ -6,6 +6,7 @@ import { AddressInput, EMPTY_ADDRESS, type StructuredAddressValue } from '../com
 import { ModalDialog } from '../common/ModalDialog';
 import { PaginationBar } from '../common/PaginationBar';
 import { StatePanel } from '../common/StatePanel';
+import { getRolePermissions } from '../../utils/rbac';
 import {
   formatTanggalId,
   getMinBirthDateIsoWib,
@@ -24,8 +25,15 @@ interface AdmisiPasienViewProps {
 }
 
 export const AdmisiPasienView: React.FC<AdmisiPasienViewProps> = ({ effectiveProfile }) => {
-  const [subtab, setSubtab] = useState<'pasien' | 'antrean' | 'jadwal'>('pasien');
+  const perms = getRolePermissions(effectiveProfile);
+  const [subtab, setSubtab] = useState<'pasien' | 'antrean' | 'jadwal'>(perms.admisiSubtabs[0] ?? 'antrean');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!perms.admisiSubtabs.includes(subtab)) {
+      setSubtab(perms.admisiSubtabs[0] ?? 'antrean');
+    }
+  }, [subtab, perms.admisiSubtabs]);
 
   // Master Refs
   const [units, setUnits] = useState<UnitPelayananItem[]>([]);
@@ -99,8 +107,8 @@ export const AdmisiPasienView: React.FC<AdmisiPasienViewProps> = ({ effectivePro
   const [jdKuota, setJdKuota] = useState(20);
   const [savingJadwal, setSavingJadwal] = useState(false);
 
-  const canWalkIn = ['SUPERADMIN', 'ADMIN_LOKAL', 'STAFF:RESEPSIONIS'].includes(effectiveProfile);
-  const canManageJadwal = ['SUPERADMIN', 'ADMIN_LOKAL'].includes(effectiveProfile);
+  const canWalkIn = perms.canWalkInPasien;
+  const canManageJadwal = perms.canManageJadwal;
 
   const loadMasterRefs = useCallback(async () => {
     try {
@@ -432,33 +440,39 @@ export const AdmisiPasienView: React.FC<AdmisiPasienViewProps> = ({ effectivePro
   return (
     <div>
       <div className="simrs-subtabs" role="tablist" aria-label="Submodul admisi dan rawat jalan">
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'pasien'}
-          onClick={() => setSubtab('pasien')}
-        >
-          Data Master Pasien &amp; Walk-In
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'antrean'}
-          onClick={() => setSubtab('antrean')}
-        >
-          Antrean &amp; Reservasi Poliklinik
-        </button>
-        <button
-          type="button"
-          role="tab"
-          className="subtab-btn"
-          aria-selected={subtab === 'jadwal'}
-          onClick={() => setSubtab('jadwal')}
-        >
-          Jadwal Praktik Spesialis
-        </button>
+        {perms.admisiSubtabs.includes('pasien') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'pasien'}
+            onClick={() => setSubtab('pasien')}
+          >
+            Data Master Pasien &amp; Walk-In
+          </button>
+        )}
+        {perms.admisiSubtabs.includes('antrean') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'antrean'}
+            onClick={() => setSubtab('antrean')}
+          >
+            Antrean &amp; Reservasi Poliklinik
+          </button>
+        )}
+        {perms.admisiSubtabs.includes('jadwal') && (
+          <button
+            type="button"
+            role="tab"
+            className="subtab-btn"
+            aria-selected={subtab === 'jadwal'}
+            onClick={() => setSubtab('jadwal')}
+          >
+            Jadwal Praktik Spesialis
+          </button>
+        )}
       </div>
 
       {feedback && (

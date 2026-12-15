@@ -69,7 +69,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [regTempatLahir, setRegTempatLahir] = useState('');
   const [regHp, setRegHp] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regAddress, setRegAddress] = useState<StructuredAddressValue>({ ...EMPTY_ADDRESS });
 
@@ -181,10 +180,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setError(dupWarnings[0] ?? 'Perbaiki duplikasi wilayah pada alamat.');
       return;
     }
-    if (regUsername.trim().length < 3) {
-      setError('Username minimal 3 karakter.');
-      return;
-    }
     if (regPassword.length < 8) {
       setError('Kata sandi minimal 8 karakter.');
       return;
@@ -192,15 +187,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     setLoading(true);
     try {
-      await authApi.registerPasien({
+      const regRes = await authApi.registerPasien({
         nik: regNik.trim(),
         nama: regNama.trim(),
         jenis_kelamin: regJk,
         tgl_lahir: regTglLahir,
-        ...(regTempatLahir.trim() ? { tempat_lahir: regTempatLahir.trim() } : {}),
-        no_telepon: regHp.trim(),
+        no_hp: regHp.trim(),
         email: regEmail.trim().toLowerCase(),
-        username: regUsername.trim(),
         password: regPassword,
         province_id: regAddress.province_id,
         regency_id: regAddress.regency_id,
@@ -212,8 +205,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         rw: regAddress.rw.trim(),
         ...(regAddress.postal_code.trim() ? { postal_code: regAddress.postal_code.trim() } : {})
       });
-      setNotice('Registrasi akun pasien berhasil. Silakan masuk menggunakan username dan kata sandi baru Anda.');
-      setUsername(regUsername.trim());
+      const noRm = regRes.data?.data?.no_rm ? ` (No. RM: ${String(regRes.data.data.no_rm)})` : '';
+      setNotice(`Registrasi akun pasien berhasil${noRm}. Silakan masuk menggunakan NIK atau email dan kata sandi baru Anda.`);
+      setUsername(regNik.trim());
       setPassword('');
       setAuthTab('login');
     } catch (err) {
@@ -523,35 +517,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                 <AddressInput value={regAddress} onChange={setRegAddress} required />
 
-                <div className="form-grid-2">
-                  <div className="field-group">
-                    <label className="field-label" htmlFor="reg-user">
-                      Username Portal Pasien *
-                    </label>
-                    <input
-                      id="reg-user"
-                      type="text"
-                      className="field-input"
-                      placeholder="Minimal 3 karakter tanpa spasi"
-                      value={regUsername}
-                      onChange={(e) => setRegUsername(e.target.value.replace(/\s+/g, ''))}
-                      required
-                    />
-                  </div>
-                  <div className="field-group">
-                    <label className="field-label" htmlFor="reg-pass">
-                      Kata Sandi *
-                    </label>
-                    <input
-                      id="reg-pass"
-                      type="password"
-                      className="field-input"
-                      placeholder="Minimal 8 karakter"
-                      minLength={8}
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      required
-                    />
+                <div className="field-group">
+                  <label className="field-label" htmlFor="reg-pass">
+                    Kata Sandi Portal Pasien *
+                  </label>
+                  <input
+                    id="reg-pass"
+                    type="password"
+                    className="field-input"
+                    placeholder="Minimal 8 karakter"
+                    minLength={8}
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    required
+                  />
+                  <div className="field-hint">
+                    Setelah mendaftar, Anda dapat masuk ke Portal Pasien menggunakan <strong>NIK (16 digit)</strong> atau <strong>Email</strong> dan kata sandi ini.
                   </div>
                 </div>
 
